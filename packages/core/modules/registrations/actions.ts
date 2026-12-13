@@ -1,0 +1,66 @@
+"use server";
+
+import { revalidateTag } from "next/cache";
+import { db } from "@gdg/core/lib/db";
+import { requireUser } from "@gdg/core/lib/auth/session";
+import { eventTags } from "@gdg/core/modules/events/cached";
+import { kickOutbox } from "@gdg/core/modules/notifications";
+import { cancel, register } from "./commands";
+import { RegistrationError } from "./errors";
+
+export type ActionState =
+  | { ok: true; message: string; celebrate?: boolean }
+  | { ok: false; message: string; fieldErrors?: Record<string, string> }
+  | null;
+
+/**
+ * Server action behind the Register button. Phase 1 adds: captcha verification and a
+ * per-user rate limit BEFORE calling `register` (never inside its transaction).
+ */
+export async function registerAction(eventId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
+  const user = await requireUser();
+  const answers: Record<string, unknown> = {};
+  for (const [key, value] of formData.entries()) {
+    if (!key.startsWith("q:")) continue;
+    answers[key.slice(2)] = value === "on" ? true : String(value);
+  }
+
+  try {
+    const result = await register(db, { eventId, userId: user.id, answers, source: String(formData.get("source") ?? "") || null });
+    revalidateTag(eventTags.seats(eventId), "max");
+    if (result.outcome !== "already_registered") kickOutbox();
+    const message =
+      result.outcome === "confirmed"
+        ? "You're in! Your ticket is on your dashboard."
+        : result.outcome === "waitlisted"
+          ? "The event is full, so you're on the waitlist. We'll email you if a seat frees up."
+          : "You're already registered for this event.";
+    return { ok: true, message, celebrate: result.outcome === "confirmed" };
+  } catch (err) {
+    if (err instanceof RegistrationError) {
+      const fieldErrors: Record<string, string> = {};
+      if (err.code === "invalid_answers" && Array.isArray(err.details)) {
+        for (const issue of err.details as { path: PropertyKey[]; message: string }[]) {
+          fieldErrors[String(issue.path[0])] = issue.message;
+        }
+      }
+      return { ok: false, message: err.message, fieldErrors };
+    }
+    console.error("registerAction failed", err);
+    return { ok: false, message: "Something went wrong. Please try again." };
+  }
+}
+
+export async function cancelAction(registrationId: string, eventId: string): Promise<ActionState> {
+  const user = await requireUser();
+  try {
+    await cancel(db, { registrationId, userId: user.id });
+    revalidateTag(eventTags.seats(eventId), "max");
+    kickOutbox();
+    return { ok: true, message: "Registration cancelled." };
+  } catch (err) {
+    if (err instanceof RegistrationError) return { ok: false, message: err.message };
+    console.error("cancelAction failed", err);
+    return { ok: false, message: "Something went wrong. Please try again." };
+  }
+}

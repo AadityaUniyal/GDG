@@ -1,0 +1,202 @@
+/**
+ * Registration commands: the hot path during a registration rush (DESIGN.md §9.1, §9.2).
+ *
+ * Correctness rules, all enforced by the database rather than by "check then write" in JS:
+ *  - No overselling: the seat is taken by ONE conditional UPDATE (`confirmed_count < capacity`),
+ *    and a CHECK constraint backs it up.
+ *  - No duplicates: UNIQUE (event_id, user_id) + ON CONFLICT DO NOTHING.
+ *  - No lost side effects: outbox + audit rows commit in the same transaction.
+ * Keep external calls (captcha, email, storage) OUT of these transactions.
+ */
+import { and, eq, isNull, lt, or, sql } from "drizzle-orm";
+import { events, registrations } from "@gdg/core/db/schema";
+import type { RegistrationStatus } from "@gdg/core/db/schema";
+import { audit } from "@gdg/core/lib/audit";
+import { newTicketCode } from "@gdg/core/lib/codes";
+import type { Db } from "@gdg/core/lib/db/types";
+import { enqueue } from "@gdg/core/lib/outbox";
+import { registrationState } from "@gdg/core/modules/events/policies";
+import { buildAnswersSchema } from "./answers";
+import { RegistrationError } from "./errors";
+import { promoteNext } from "./waitlist";
+
+export type RegisterInput = {
+  eventId: string;
+  userId: string;
+  answers?: Record<string, unknown>;
+  source?: string | null;
+};
+
+export type RegisterResult = {
+  outcome: "confirmed" | "waitlisted" | "already_registered";
+  registrationId: string;
+  status: RegistrationStatus;
+  ticketCode: string;
+};
+
+export async function register(db: Db, input: RegisterInput, now: Date = new Date()): Promise<RegisterResult> {
+  // 1. Read the event and validate OUTSIDE the transaction (no locks held while validating).
+  const [event] = await db
+    .select({
+      id: events.id,
+      status: events.status,
+      endsAt: events.endsAt,
+      registrationOpensAt: events.registrationOpensAt,
+      registrationClosesAt: events.registrationClosesAt,
+      waitlistEnabled: events.waitlistEnabled,
+      registrationForm: events.registrationForm,
+    })
+    .from(events)
+    .where(eq(events.id, input.eventId))
+    .limit(1);
+
+  if (!event) throw new RegistrationError("not_found", "Event not found");
+  const state = registrationState(event, now);
+  if (state !== "open") throw new RegistrationError("not_open", `Registration is ${state.replaceAll("_", " ")}`);
+
+  const parsed = buildAnswersSchema(event.registrationForm).safeParse(input.answers ?? {});
+  if (!parsed.success) {
+    throw new RegistrationError("invalid_answers", "Some answers need fixing", parsed.error.issues);
+  }
+  const answers = parsed.data as Record<string, string | boolean>;
+
+  return db.transaction(async (tx) => {
+    // 2. Claim the (event, user) slot. Starts as 'waitlisted' until a seat is secured.
+    const [inserted] = await tx
+      .insert(registrations)
+      .values({
+        eventId: event.id,
+        userId: input.userId,
+        status: "waitlisted",
+        answers,
+        ticketCode: newTicketCode(),
+        source: input.source ?? null,
+      })
+      .onConflictDoNothing({ target: [registrations.eventId, registrations.userId] })
+      .returning({ id: registrations.id, ticketCode: registrations.ticketCode });
+
+    let regId: string;
+    let ticketCode: string;
+
+    if (inserted) {
+      regId = inserted.id;
+      ticketCode = inserted.ticketCode;
+    } else {
+      const [existing] = await tx
+        .select({ id: registrations.id, status: registrations.status, ticketCode: registrations.ticketCode })
+        .from(registrations)
+        .where(and(eq(registrations.eventId, event.id), eq(registrations.userId, input.userId)))
+        .for("update")
+        .limit(1);
+
+      if (existing.status !== "cancelled") {
+        // Idempotent: double-clicks, retries and second tabs all land here.
+        return { outcome: "already_registered", registrationId: existing.id, status: existing.status, ticketCode: existing.ticketCode };
+      }
+      // Re-registering after cancelling: reuse the row, go to the back of the queue, new ticket.
+      const [revived] = await tx
+        .update(registrations)
+        .set({ status: "waitlisted", answers, ticketCode: newTicketCode(), createdAt: sql`now()`, checkedInAt: null })
+        .where(eq(registrations.id, existing.id))
+        .returning({ id: registrations.id, ticketCode: registrations.ticketCode });
+      regId = revived.id;
+      ticketCode = revived.ticketCode;
+    }
+
+    // 3. Take a seat atomically. The WHERE clause IS the capacity check.
+    const seat = await tx
+      .update(events)
+      .set({ confirmedCount: sql`${events.confirmedCount} + 1` })
+      .where(and(eq(events.id, event.id), or(isNull(events.capacity), lt(events.confirmedCount, events.capacity))))
+      .returning({ confirmedCount: events.confirmedCount });
+
+    let status: "confirmed" | "waitlisted" = "waitlisted";
+    if (seat.length === 1) {
+      status = "confirmed";
+      await tx.update(registrations).set({ status: "confirmed" }).where(eq(registrations.id, regId));
+    } else if (!event.waitlistEnabled) {
+      throw new RegistrationError("full", "This event is full"); // rolls back the claim
+    }
+
+    // 4. Side effects as data, in the same transaction.
+    await enqueue(tx, `registration.${status}`, { registrationId: regId }, `reg:${regId}:${status}:${ticketCode}`);
+    await audit(tx, {
+      actorId: input.userId,
+      action: "registration.create",
+      entity: "registration",
+      entityId: regId,
+      after: { status, eventId: event.id },
+    });
+
+    return { outcome: status, registrationId: regId, status, ticketCode };
+  });
+}
+
+export type CancelResult = { cancelled: boolean; promotedRegistrationId: string | null };
+
+/** Cancels the user's own registration and, if it held a seat, promotes the oldest waitlisted person. */
+export async function cancel(db: Db, input: { registrationId: string; userId: string }): Promise<CancelResult> {
+  return cancelInternal(db, { registrationId: input.registrationId, ownerId: input.userId, actorId: input.userId });
+}
+
+/** Staff cancelling someone's registration from the admin table (permission checked by the caller). */
+export async function adminCancel(db: Db, input: { registrationId: string; actorId: string }): Promise<CancelResult> {
+  return cancelInternal(db, { registrationId: input.registrationId, ownerId: null, actorId: input.actorId });
+}
+
+async function cancelInternal(
+  db: Db,
+  input: { registrationId: string; ownerId: string | null; actorId: string },
+): Promise<CancelResult> {
+  return db.transaction(async (tx) => {
+    // Lock the row so two cancels (or a cancel and a check-in) can't interleave.
+    const [current] = await tx
+      .select({
+        id: registrations.id,
+        eventId: registrations.eventId,
+        status: registrations.status,
+        checkedInAt: registrations.checkedInAt,
+      })
+      .from(registrations)
+      .where(
+        input.ownerId
+          ? and(eq(registrations.id, input.registrationId), eq(registrations.userId, input.ownerId))
+          : eq(registrations.id, input.registrationId),
+      )
+      .for("update")
+      .limit(1);
+
+    if (!current || current.status === "cancelled" || current.checkedInAt) {
+      throw new RegistrationError("not_registered", "No active registration to cancel");
+    }
+
+    await tx.update(registrations).set({ status: "cancelled" }).where(eq(registrations.id, current.id));
+
+    let promotedRegistrationId: string | null = null;
+    if (current.status === "confirmed") {
+      // The seat passes to the next person in line; only if nobody is waiting does the count drop.
+      promotedRegistrationId = await promoteNext(tx, current.eventId);
+      if (!promotedRegistrationId) {
+        await tx
+          .update(events)
+          .set({ confirmedCount: sql`${events.confirmedCount} - 1` })
+          .where(eq(events.id, current.eventId));
+      }
+    }
+
+    await enqueue(tx, "registration.cancelled", { registrationId: current.id }, `reg:${current.id}:cancelled:${Date.now()}`);
+    if (promotedRegistrationId) {
+      await enqueue(tx, "registration.promoted", { registrationId: promotedRegistrationId }, `reg:${promotedRegistrationId}:promoted:${Date.now()}`);
+    }
+    await audit(tx, {
+      actorId: input.actorId,
+      action: input.ownerId ? "registration.cancel" : "registration.admin_cancel",
+      entity: "registration",
+      entityId: current.id,
+      before: { status: current.status },
+      after: { status: "cancelled", promoted: promotedRegistrationId },
+    });
+
+    return { cancelled: true, promotedRegistrationId };
+  });
+}

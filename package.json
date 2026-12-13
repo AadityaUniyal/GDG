@@ -1,0 +1,51 @@
+{
+  "name": "gdg-geu",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Community platform for Google Developer Groups on Campus, Graphic Era University",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "packageManager": "npm@10.9.2",
+  "scripts": {
+    "dev": "turbo run dev",
+    "dev:web": "turbo run dev --filter=gdg-geu-portal",
+    "build": "turbo run build",
+    "lint": "eslint",
+    "typecheck": "turbo run typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "npm run lint && npm run typecheck && npm run test",
+    "db:start": "pglite-server --db=./.data/pglite --port=5433 --max-connections=8",
+    "db:generate": "npm run db:generate -w @gdg/core",
+    "db:migrate": "npm run db:migrate -w @gdg/core",
+    "db:seed": "npm run db:seed -w @gdg/core --",
+    "db:studio": "npm run db:studio -w @gdg/core",
+    "grant": "npm run grant -w @gdg/core --",
+    "jobs:outbox": "npm run jobs:outbox -w @gdg/core",
+    "db:demo": "npm run db:demo -w @gdg/core --"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@electric-sql/pglite-socket": "^0.3.3",
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "dotenv": "^18.0.10",
+    "drizzle-kit": "^0.31.11",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.1",
+    "tailwindcss": "4.3.3",
+    "tsx": "^4.23.16",
+    "turbo": "^2.5.0",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22.12"
+  }
+}

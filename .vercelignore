@@ -1,0 +1,16 @@
+# Files the Vercel CLI must never upload when deploying from the repo root.
+# Secrets and local config: production values live in each Vercel project's env vars.
+.env
+.env.*
+!.env.example
+# Local database, build output and caches.
+.data
+.turbo
+**/.next
+**/node_modules
+**/.vercel
+coverage
+*.tsbuildinfo
+# Tooling that the build doesn't need.
+.claude
+docker-compose.yml

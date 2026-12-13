@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: gdg
+          POSTGRES_PASSWORD: gdg
+          POSTGRES_DB: gdg
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U gdg"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://gdg:gdg@localhost:5432/gdg
+      DB_POOL_MAX: "5"
+      BETTER_AUTH_SECRET: ci-only-not-a-real-secret-0123456789abcdef
+      BETTER_AUTH_URL: http://localhost:3000
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Lint (includes module-boundary rules)
+        run: npm run lint
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Check migrations match the schema
+        run: |
+          npx drizzle-kit generate --name ci-drift-check
+          if [ -n "$(git status --porcelain db/migrations)" ]; then
+            echo "::error::db/schema changed without a migration. Run 'npm run db:generate' and commit the result."
+            git status --porcelain db/migrations
+            exit 1
+          fi
+      - name: Unit + integration tests against real PostgreSQL (true concurrency)
+        run: npm test
+        env:
+          TEST_DATABASE_URL: postgres://gdg:gdg@localhost:5432/gdg
+      - name: Migrate and seed (the build prerenders pages from the database)
+        run: npm run db:migrate && npm run db:seed
+      - name: Build
+        run: npm run build
+
+  audit:
+    runs-on: ubuntu-latest
+    continue-on-error: true # report, don't block; Dependabot opens the fix PRs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm audit --audit-level=high --omit=dev

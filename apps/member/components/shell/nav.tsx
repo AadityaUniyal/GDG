@@ -1,0 +1,87 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { cn } from "@gdg/ui/ui/cn";
+import { Icon, type IconName } from "../icons";
+
+type Item = { href: string; label: string; icon: IconName; tone: string; primary?: boolean };
+
+/**
+ * Each section wears its Launchpad colour role (packages/ui/ui/roles.ts) in the rail tile and page header:
+ * blue = Learn (tickets, events), yellow = Celebrate (badges, certificates), green = Build (profile and portfolio).
+ * Home and Byte are neutral.
+ */
+export const NAV: Item[] = [
+  { href: "/app", label: "Home", icon: "home", tone: "bg-white", primary: true },
+  { href: "/app/tickets", label: "Tickets", icon: "ticket", tone: "bg-g-blue-pastel", primary: true },
+  { href: "/app/events", label: "Events", icon: "calendar", tone: "bg-g-blue-pastel" },
+  { href: "/app/badges", label: "Badges", icon: "medal", tone: "bg-g-yellow-pastel", primary: true },
+  { href: "/app/certificates", label: "Certificates", icon: "scroll", tone: "bg-g-yellow-pastel" },
+  { href: "/app/profile", label: "Profile", icon: "user", tone: "bg-g-green-pastel", primary: true },
+  { href: "/app/byte", label: "Ask Byte", icon: "bot", tone: "bg-white", primary: true },
+];
+
+function isActive(pathname: string, href: string) {
+  return href === "/app" ? pathname === "/app" : pathname === href || pathname.startsWith(`${href}/`);
+}
+
+export function RailNav() {
+  return <RailNavList pathname={usePathname()} />;
+}
+
+/** Rendered on its own (pathname "") as the Suspense fallback while the URL streams in. */
+export function RailNavList({ pathname }: { pathname: string }) {
+  return (
+    <nav aria-label="Member" className="mt-6 flex flex-col gap-1">
+      {NAV.map((item) => {
+        const active = isActive(pathname, item.href);
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={active ? "page" : undefined}
+            className={cn(
+              "group flex min-h-11 items-center gap-3 rounded-2xl px-2 py-1.5 font-medium transition-colors",
+              active ? "bg-ink text-white" : "hover:bg-off-white",
+            )}
+          >
+            <span className={cn("grid size-9 place-items-center rounded-xl border-2 border-ink text-ink transition-transform group-hover:-rotate-6", item.tone)}>
+              <Icon name={item.icon} size={18} />
+            </span>
+            {item.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** Phones: the five most-used sections as a bottom tab bar. */
+export function TabBar() {
+  return <TabBarList pathname={usePathname()} />;
+}
+
+export function TabBarList({ pathname }: { pathname: string }) {
+  return (
+    <nav aria-label="Member" className="fixed inset-x-3 bottom-3 z-40 rounded-3xl border-2 border-ink bg-white/95 p-1.5 shadow-hard backdrop-blur lg:hidden">
+      <ul className="grid grid-cols-5">
+        {NAV.filter((i) => i.primary).map((item) => {
+          const active = isActive(pathname, item.href);
+          return (
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={cn("flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-medium", active && "bg-ink text-white")}
+              >
+                <Icon name={item.icon} size={20} />
+                {item.label.replace("Ask ", "")}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}

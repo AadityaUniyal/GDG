@@ -1,0 +1,42 @@
+{
+  "$schema": "https://openapi.vercel.sh/microfrontends.json",
+  "applications": {
+    "gdg-geu-portal": {
+      "development": {
+        "local": 3100,
+        "fallback": "gdg-geu-portal.vercel.app"
+      }
+    },
+    "gdg-geu-member": {
+      "routing": [
+        {
+          "group": "member app",
+          "paths": [
+            "/app",
+            "/app/:path*"
+          ]
+        }
+      ],
+      "development": {
+        "local": 3101
+      }
+    },
+    "gdg-geu-admin": {
+      "routing": [
+        {
+          "group": "admin app",
+          "paths": [
+            "/admin",
+            "/admin/:path*"
+          ]
+        }
+      ],
+      "development": {
+        "local": 3102
+      }
+    }
+  },
+  "options": {
+    "localProxyPort": 3000
+  }
+}

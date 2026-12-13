@@ -1,0 +1,46 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "globalDependencies": [
+    ".env",
+    ".env.local"
+  ],
+  "tasks": {
+    "build": {
+      "env": [
+        "DATABASE_URL",
+        "DB_POOL_MAX",
+        "BETTER_AUTH_SECRET",
+        "BETTER_AUTH_URL",
+        "SITE_URL",
+        "MEMBER_APP_URL",
+        "ADMIN_APP_URL",
+        "VERCEL",
+        "GOOGLE_CLIENT_ID",
+        "GOOGLE_CLIENT_SECRET",
+        "DEV_LOGIN",
+        "JOBS_SECRET",
+        "MAIL_TRANSPORT",
+        "MAIL_FROM",
+        "SES_REGION",
+        "SES_CONFIGURATION_SET",
+        "AWS_REGION",
+        "AWS_ROLE_ARN",
+        "BUDDY_AI",
+        "BUDDY_AWS_REGION",
+        "BUDDY_MODEL_ID",
+        "BUDDY_DAILY_CAP"
+      ],
+      "outputs": [
+        ".next/**",
+        "!.next/cache/**"
+      ]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "typecheck": {
+      "outputs": []
+    }
+  }
+}

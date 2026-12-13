@@ -1,0 +1,85 @@
+@import "tailwindcss";
+@import "../../../packages/ui/styles/brand.css";
+@source "../../../packages/ui";
+
+/* ---------- Console (admin app) ---------- */
+.console-surface {
+  animation: console-open 480ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.06);
+}
+.console-rail {
+  animation: console-rail 480ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes console-open {
+  from {
+    opacity: 0;
+    scale: 0.99;
+    translate: 0 8px;
+  }
+}
+@keyframes console-rail {
+  from {
+    opacity: 0;
+    translate: -12px 0;
+  }
+}
+.console-menu[open] summary svg {
+  rotate: 180deg;
+}
+
+/* Bar charts: a mark lifts and shows its tooltip on hover or keyboard focus. */
+.bar-col:hover .bar-mark,
+.bar-col:focus-visible .bar-mark {
+  filter: brightness(0.88);
+}
+.bar-tip {
+  opacity: 0;
+  translate: -50% 4px;
+  transition: opacity 120ms, translate 120ms;
+  pointer-events: none;
+}
+.bar-col:hover .bar-tip,
+.bar-col:focus-visible .bar-tip {
+  opacity: 1;
+  translate: -50% 0;
+}
+.bar-tip-start,
+.bar-tip-end {
+  translate: 0 4px;
+}
+.bar-col:hover :is(.bar-tip-start, .bar-tip-end),
+.bar-col:focus-visible :is(.bar-tip-start, .bar-tip-end) {
+  translate: 0 0;
+}
+.bar-grow {
+  transform-origin: bottom;
+  animation: bar-grow 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.hbar-grow {
+  transform-origin: left;
+  animation: hbar-grow 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes hbar-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Task cards being moved fade while the server confirms. */
+.task-pending {
+  opacity: 0.55;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .console-surface,
+  .console-rail,
+  .bar-grow,
+  .hbar-grow {
+    animation: none !important;
+  }
+}

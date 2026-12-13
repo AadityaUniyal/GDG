@@ -1,0 +1,826 @@
+/* Shared brand tokens, utilities and motion for every GDG app. Imported after tailwindcss. */
+/*
+ * Design tokens from the GDG on Campus Brand Guide (DESIGN.md §16).
+ * Rule: brand colours carry fills and illustrations; Black 02 carries text.
+ * The `-text` variants are NOT in the guide: they are darker shades added so text passes WCAG AA.
+ */
+@theme {
+  /* Core */
+  --color-g-blue: #4285f4;
+  --color-g-green: #34a853;
+  --color-g-yellow: #f9ab00;
+  --color-g-red: #ea4335;
+  /* Halftones */
+  --color-g-blue-ht: #57caff;
+  --color-g-green-ht: #5cdb6d;
+  --color-g-yellow-ht: #ffd427;
+  --color-g-red-ht: #ff7daf;
+  /* Pastels (section backgrounds) */
+  --color-g-blue-pastel: #c3ecf6;
+  --color-g-green-pastel: #ccf6c5;
+  --color-g-yellow-pastel: #ffe7a5;
+  --color-g-red-pastel: #f8d8d8;
+  /* Greyscale */
+  --color-off-white: #f0f0f0;
+  --color-ink: #1e1e1e; /* Black 02 */
+  --color-ink-muted: #5f5f5f; /* ≥ 4.8:1 on white, off-white and every pastel */
+  /* Accessible text variants */
+  --color-g-blue-text: #1967d2;
+  --color-g-green-text: #188038;
+  --color-g-red-text: #c5221f;
+  --color-g-yellow-text: #b06000;
+
+  --radius-card: 2rem;
+  --radius-tile: 1.25rem;
+
+  /* Motion. Every animation below is switched off under prefers-reduced-motion (see the end of this file). */
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-marquee: marquee 40s linear infinite;
+  --animate-spin-slow: spin 24s linear infinite;
+  --animate-blink: blink 1.1s steps(1) infinite;
+
+  @keyframes float {
+    0%,
+    100% {
+      translate: 0 0;
+    }
+    50% {
+      translate: 0 -10px;
+    }
+  }
+  --animate-marquee-rev: marquee-rev 46s linear infinite;
+  --animate-wobble: wobble 600ms ease-in-out;
+
+  @keyframes marquee {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  @keyframes marquee-rev {
+    from {
+      transform: translateX(-50%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+  @keyframes wobble {
+    25% {
+      rotate: -4deg;
+    }
+    50% {
+      rotate: 3deg;
+    }
+    75% {
+      rotate: -1.5deg;
+    }
+  }
+  @keyframes blink {
+    50% {
+      opacity: 0;
+    }
+  }
+}
+
+/* Faint dot grid, like graph paper; used behind hero and CTA sections. */
+@utility bg-dots {
+  background-image: radial-gradient(rgb(30 30 30 / 0.16) 1.2px, transparent 1.6px);
+  background-size: 22px 22px;
+}
+
+/* Highlighter-pen underline behind a word. Set the colour with --mark. */
+@utility marker {
+  background-image: linear-gradient(transparent 62%, var(--mark, var(--color-g-yellow-ht)) 62%, var(--mark, var(--color-g-yellow-ht)) 92%, transparent 92%);
+  box-decoration-break: clone;
+  padding-inline: 0.08em;
+}
+
+/* Hard offset shadow in ink, the "sticker" look. */
+@utility shadow-hard {
+  box-shadow: 4px 4px 0 0 var(--color-ink);
+}
+@utility shadow-hard-lg {
+  box-shadow: 8px 8px 0 0 var(--color-ink);
+}
+
+/* Fade-and-rise as a section scrolls into view. CSS only (scroll-driven animations);
+   browsers without support simply show the content. */
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    translate: 0 28px;
+  }
+}
+@utility reveal {
+  @supports (animation-timeline: view()) {
+    animation: reveal-up linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 35%;
+  }
+}
+
+/* ===================== Motion system (DESIGN.md §16) =====================
+ * Rules: motion explains (arrival, continuity, feedback), never blocks reading; every effect has a
+ * reduced-motion fallback at the end of this file; pointer effects run only for fine pointers. */
+
+/* --- Entrances on page load. Set the stagger with style={{"--d": "120ms"}}. --- */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    translate: 0 0.55em;
+    rotate: 3deg;
+    filter: blur(6px);
+  }
+}
+/* Inline words need inline-block so the transform applies; block elements keep their display. */
+span.rise-in {
+  display: inline-block;
+}
+.rise-in {
+  animation: rise-in 800ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes marker-draw {
+  from {
+    background-size: 0% 100%;
+  }
+}
+.marker-draw {
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  animation: marker-draw 700ms cubic-bezier(0.65, 0, 0.25, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    scale: 0.3;
+  }
+  65% {
+    opacity: 1;
+    scale: 1.08;
+  }
+  100% {
+    scale: 1;
+  }
+}
+.pop-in {
+  animation: pop-in 650ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+
+/* --- Pointer-driven (values written by components/motion/*). --- */
+/* Brand-blue dots that light up around the cursor, on top of .bg-dots. */
+@utility bg-dots-spot {
+  background-image: radial-gradient(var(--color-g-blue) 1.9px, transparent 2.3px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(260px circle at var(--mx, -999px) var(--my, -999px), #000 0%, transparent 72%);
+}
+/* Layers shift against the cursor by --depth; --px/--py run from -1 to 1. */
+.parallax {
+  transform: translate3d(calc(var(--px, 0) * var(--depth, 1) * -16px), calc(var(--py, 0) * var(--depth, 1) * -16px), 0);
+  transition: transform 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* 3D card tilt with a moving glare. */
+.tilt {
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 450ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.tilt[data-active] {
+  transition-duration: 90ms;
+}
+.tilt-glare {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(420px circle at var(--gx, 50%) var(--gy, 50%), rgb(255 255 255 / 0.7), transparent 45%);
+  mix-blend-mode: soft-light;
+  opacity: 0;
+  transition: opacity 300ms;
+}
+.tilt[data-active] .tilt-glare {
+  opacity: 1;
+}
+.magnetic {
+  translate: var(--tx, 0) var(--ty, 0);
+  transition: translate 350ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Footer slogan: outlined letters that fill on hover and fade back slowly (a colour trail). */
+.slogan-letter {
+  display: inline-block;
+  color: transparent;
+  -webkit-text-stroke: 2px var(--color-ink);
+  transition:
+    color 1.2s ease 0.3s,
+    translate 0.6s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.slogan-letter:hover {
+  color: var(--c);
+  translate: 0 -0.08em;
+  transition-duration: 0s, 0.15s;
+  transition-delay: 0s;
+}
+
+/* --- Scroll-driven. Browsers without scroll timelines show the final state. --- */
+/* Animations below only define their start; the end is the element's resting style. */
+@keyframes grow-x {
+  from {
+    scale: 0 1;
+  }
+}
+/* Rests at full width and only appears where scroll timelines exist, so it is never stuck full. */
+.scroll-progress {
+  display: none;
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 60;
+  height: 4px;
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, var(--color-g-blue) 0 25%, var(--color-g-red) 0 50%, var(--color-g-yellow) 0 75%, var(--color-g-green) 0);
+  pointer-events: none;
+}
+@supports (animation-timeline: scroll()) {
+  .scroll-progress {
+    display: block;
+    animation: grow-x linear both;
+    animation-timeline: scroll(root);
+  }
+}
+@keyframes drift-up {
+  to {
+    translate: 0 -90px;
+    rotate: -3deg;
+    opacity: 0.25;
+  }
+}
+@utility scroll-drift {
+  @supports (animation-timeline: view()) {
+    animation: drift-up linear both;
+    animation-timeline: view();
+    animation-range: exit 0% exit 100%;
+  }
+}
+@utility draw-x {
+  transform-origin: 0 50%;
+  @supports (animation-timeline: view()) {
+    animation: grow-x linear both;
+    animation-timeline: view();
+    animation-range: entry 30% cover 50%;
+  }
+}
+@keyframes spin-in {
+  from {
+    opacity: 0;
+    scale: 0.4;
+    rotate: -90deg;
+  }
+}
+@utility spin-in {
+  @supports (animation-timeline: view()) {
+    animation: spin-in linear both;
+    animation-timeline: view();
+    animation-range: entry 10% entry 70%;
+  }
+}
+
+/* --- Page transitions (React <ViewTransition>, see app/(site)/template.tsx). --- */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(.page-out) {
+  animation: 180ms ease-in both vt-fade reverse, 180ms ease-in both vt-lift reverse;
+}
+::view-transition-new(.page-in) {
+  animation: 340ms cubic-bezier(0.2, 0.8, 0.2, 1) 120ms both vt-fade, 480ms cubic-bezier(0.2, 0.8, 0.2, 1) both vt-rise;
+}
+@keyframes vt-fade {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+  }
+}
+@keyframes vt-rise {
+  from {
+    translate: 0 28px;
+  }
+}
+@keyframes vt-lift {
+  from {
+    translate: 0 -14px;
+  }
+}
+/* Shared elements (event title, kind chip) morph from card to page. */
+::view-transition-group(.morph) {
+  animation-duration: 480ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+::view-transition-image-pair(.morph) {
+  animation-name: via-blur;
+}
+@keyframes via-blur {
+  30% {
+    filter: blur(2px);
+  }
+}
+/* The header is the spatial anchor: it never animates. */
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+/*
+ * Cross-app launches. The site, GDG Pass (/app) and the Console (/admin) are separate Next apps on
+ * one origin, so moving between them is a full page load. Opting every document in turns that load
+ * into a cross-document view transition: the Dashboard button (view-transition-name: app-frame)
+ * grows into GDG Pass's frame, and "Open Console" grows into the Console's frame.
+ */
+@view-transition {
+  navigation: auto;
+}
+::view-transition-group(app-frame),
+::view-transition-group(console-frame) {
+  animation-duration: 620ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  z-index: 50;
+}
+::view-transition-old(app-frame),
+::view-transition-old(console-frame) {
+  animation: 220ms ease-in both vt-fade reverse;
+}
+::view-transition-new(app-frame),
+::view-transition-new(console-frame) {
+  animation: 460ms cubic-bezier(0.2, 0.8, 0.2, 1) 140ms both vt-fade;
+}
+
+/* ---------- Byte, the buddy bot (components/buddy) ---------- */
+.buddy :is(.buddy-body, .buddy-eyes, .buddy-blink, .buddy-mouth-talk, .buddy-antenna, .buddy-think circle, .buddy-sparkles path) {
+  transform-box: fill-box;
+}
+.buddy-body {
+  transform-origin: 50% 100%;
+  animation: buddy-float 3.2s ease-in-out infinite;
+}
+.buddy-shadow {
+  animation: buddy-shadow 3.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.buddy-eyes {
+  translate: var(--ex, 0px) var(--ey, 0px);
+  transition: translate 120ms ease-out;
+}
+.buddy-blink {
+  transform-origin: center;
+  animation: buddy-blink 4.6s infinite;
+}
+.buddy-antenna {
+  animation: buddy-antenna 4s steps(1) infinite;
+}
+/* Arm rig: outer group = pose (springs between poses), inner group = loop layered on top.
+   Angles are relative to the resting arm; the pivots are the shoulders in viewBox units. */
+.buddy :is(.buddy-arm-l, .buddy-arm-r, .buddy-arm-l > g, .buddy-arm-r > g) {
+  transform-box: view-box;
+}
+.buddy :is(.buddy-arm-l, .buddy-arm-l > g) {
+  transform-origin: 22px 74px;
+}
+.buddy :is(.buddy-arm-r, .buddy-arm-r > g) {
+  transform-origin: 98px 74px;
+}
+.buddy-arm-l,
+.buddy-arm-r {
+  transition: rotate 460ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.buddy-arm-l > g {
+  animation: buddy-sway 3.2s ease-in-out infinite;
+}
+.buddy-arm-r > g {
+  animation: buddy-sway 3.2s ease-in-out -1.6s infinite;
+}
+.buddy-finger {
+  opacity: 0;
+  transition: opacity 120ms;
+}
+/* wave: right hand up, a quick burst then a lazy wave */
+.buddy[data-mood="wave"] .buddy-arm-r { rotate: -131deg; }
+.buddy[data-mood="wave"] .buddy-arm-r > g {
+  animation: buddy-wave 0.3s ease-in-out 6 alternate, buddy-wave 0.9s ease-in-out 1.8s infinite alternate;
+}
+/* point: right arm out to the side, finger out, eyes follow it */
+.buddy[data-mood="point"] .buddy-arm-r { rotate: -66deg; }
+.buddy[data-mood="point"] .buddy-arm-r > g { animation: buddy-jab 0.7s ease-in-out infinite alternate; }
+.buddy[data-mood="point"] .buddy-finger { opacity: 1; }
+.buddy[data-mood="point"] .buddy-eyes { translate: 4px 1px; }
+/* thinking: left hand to the chin, tapping */
+.buddy[data-mood="thinking"] .buddy-arm-l { rotate: -90deg; }
+.buddy[data-mood="thinking"] .buddy-arm-l > g { animation: buddy-tap 1.1s ease-in-out infinite; }
+/* talking: hands gesture while words stream */
+.buddy[data-mood="talking"] .buddy-arm-r { rotate: -32deg; }
+.buddy[data-mood="talking"] .buddy-arm-r > g { animation: buddy-gesture 0.8s ease-in-out infinite alternate; }
+.buddy[data-mood="talking"] .buddy-arm-l { rotate: 12deg; }
+.buddy[data-mood="talking"] .buddy-arm-l > g { animation: buddy-gesture-l 1.1s ease-in-out infinite alternate; }
+/* happy: arms open; celebrate: both arms up, cheering */
+.buddy[data-mood="happy"] .buddy-arm-r { rotate: -28deg; }
+.buddy[data-mood="happy"] .buddy-arm-l { rotate: 28deg; }
+.buddy[data-mood="celebrate"] .buddy-arm-r { rotate: -125deg; }
+.buddy[data-mood="celebrate"] .buddy-arm-l { rotate: 125deg; }
+.buddy[data-mood="celebrate"] :is(.buddy-arm-l, .buddy-arm-r) > g { animation: buddy-cheer 0.36s ease-in-out infinite alternate; }
+.buddy[data-mood="celebrate"] .buddy-arm-l > g { animation-delay: -0.18s; }
+.buddy[data-mood="celebrate"] .buddy-body { animation: buddy-hop 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) 3; }
+.buddy[data-mood="celebrate"] .buddy-antenna { animation-duration: 0.6s; }
+/* oops: a shrug */
+.buddy[data-mood="oops"] .buddy-arm-r { rotate: -48deg; }
+.buddy[data-mood="oops"] .buddy-arm-l { rotate: 48deg; }
+.buddy[data-mood="happy"] .buddy-body {
+  animation: buddy-hop 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) 2;
+}
+.buddy[data-mood="thinking"] .buddy-antenna {
+  animation-duration: 0.8s;
+}
+.buddy[data-mood="thinking"] .buddy-eyes {
+  translate: 3px -3px;
+}
+.buddy[data-mood="oops"] .buddy-body {
+  animation: buddy-shake 0.4s ease-in-out 2;
+}
+.buddy-mouth-talk {
+  transform-origin: center;
+  animation: buddy-talk 0.24s ease-in-out infinite alternate;
+}
+.buddy-think circle {
+  transform-origin: center;
+  animation: buddy-pulse 0.9s ease-in-out infinite;
+}
+.buddy-think circle:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.buddy-think circle:nth-child(3) {
+  animation-delay: 0.3s;
+}
+.buddy-sparkles path {
+  transform-origin: center;
+  animation: buddy-pulse 1.2s ease-in-out infinite;
+}
+@keyframes buddy-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -4px; }
+}
+@keyframes buddy-shadow {
+  0%, 100% { scale: 1; opacity: 0.15; }
+  50% { scale: 0.85; opacity: 0.1; }
+}
+@keyframes buddy-blink {
+  0%, 92%, 100% { scale: 1 1; }
+  95% { scale: 1 0.1; }
+}
+@keyframes buddy-antenna {
+  0% { fill: #4285f4; }
+  25% { fill: #ea4335; }
+  50% { fill: #f9ab00; }
+  75% { fill: #34a853; }
+}
+@keyframes buddy-wave {
+  from { rotate: 14deg; }
+  to { rotate: -14deg; }
+}
+@keyframes buddy-sway {
+  0%, 100% { rotate: 0deg; }
+  50% { rotate: 4deg; }
+}
+@keyframes buddy-jab {
+  from { rotate: 0deg; }
+  to { rotate: -5deg; }
+}
+@keyframes buddy-tap {
+  0%, 60%, 100% { rotate: 0deg; }
+  30% { rotate: -7deg; }
+}
+@keyframes buddy-gesture {
+  from { rotate: 0deg; }
+  to { rotate: -18deg; }
+}
+@keyframes buddy-gesture-l {
+  from { rotate: 0deg; }
+  to { rotate: 10deg; }
+}
+@keyframes buddy-cheer {
+  from { rotate: -9deg; }
+  to { rotate: 9deg; }
+}
+@keyframes buddy-hop {
+  0%, 100% { translate: 0 0; }
+  40% { translate: 0 -12px; }
+}
+@keyframes buddy-shake {
+  0%, 100% { rotate: 0deg; }
+  25% { rotate: -6deg; }
+  75% { rotate: 6deg; }
+}
+@keyframes buddy-talk {
+  from { scale: 1 0.35; }
+  to { scale: 1 1; }
+}
+@keyframes buddy-pulse {
+  0%, 100% { scale: 1; }
+  50% { scale: 1.25; }
+}
+.buddy-panel {
+  transform-origin: calc(100% - 2.5rem) 100%;
+  animation: buddy-panel-in 320ms cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+@keyframes buddy-panel-in {
+  from { opacity: 0; scale: 0.6; translate: 0 24px; }
+}
+.buddy-msg {
+  animation: buddy-msg-in 260ms cubic-bezier(0.2, 1.2, 0.4, 1) both;
+}
+@keyframes buddy-msg-in {
+  from { opacity: 0; translate: 0 8px; scale: 0.96; }
+}
+
+@theme inline {
+  --font-sans: var(--font-google-sans), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-google-sans-code), ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+
+:root {
+  color-scheme: light; /* The brand guide is light-first; dark mode is a Phase 4 item. */
+}
+
+body {
+  background: #ffffff;
+  color: var(--color-ink);
+}
+
+/* One visible focus style everywhere (WCAG 2.4.7 / 2.4.11). */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--color-g-blue-text);
+  outline-offset: 3px;
+  border-radius: 0.375rem;
+}
+
+/* ---------- Launchpad: launch screen, block loader, skeletons (motion/launch-screen.tsx) ---------- */
+
+.launch {
+  --b: 58px; /* block size */
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  background-color: var(--color-off-white);
+  background-image: radial-gradient(rgb(30 30 30 / 0.14) 1.2px, transparent 1.6px);
+  background-size: 22px 22px;
+  clip-path: circle(150% at 50% 42%);
+  transition: clip-path 560ms cubic-bezier(0.7, 0, 0.3, 1);
+  cursor: pointer;
+}
+.launch-contained {
+  position: absolute;
+}
+.launch[data-phase="exit"] {
+  clip-path: circle(0% at 50% 42%);
+}
+.launch[data-phase="done"] {
+  display: none;
+}
+.launch-pad {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, var(--b));
+  gap: 10px;
+}
+.launch-block {
+  --dx: -1;
+  --dy: -1;
+  width: var(--b);
+  height: var(--b);
+  border-radius: 18px;
+  border: 2px solid var(--color-ink);
+  background: var(--c);
+  box-shadow: 4px 4px 0 0 var(--color-ink);
+  animation:
+    launch-drop 520ms cubic-bezier(0.3, 1.4, 0.5, 1) calc(var(--i) * 90ms) both,
+    launch-open 520ms cubic-bezier(0.5, 1.6, 0.4, 1) 820ms forwards;
+}
+.launch-block:nth-child(2) {
+  --dx: 1;
+}
+.launch-block:nth-child(3) {
+  --dy: 1;
+}
+.launch-block:nth-child(4) {
+  --dx: 1;
+  --dy: 1;
+}
+@keyframes launch-drop {
+  from {
+    opacity: 0;
+    translate: 0 -220px;
+    rotate: -24deg;
+    scale: 0.6;
+  }
+  70% {
+    opacity: 1;
+    translate: 0 6px;
+  }
+}
+@keyframes launch-open {
+  to {
+    translate: calc(var(--dx) * 38px) calc(var(--dy) * 38px);
+    rotate: calc(var(--dx) * var(--dy) * 12deg);
+    scale: 0.8;
+  }
+}
+.launch-byte {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -54%;
+  animation: launch-rise 560ms cubic-bezier(0.3, 1.6, 0.5, 1) 900ms both;
+}
+@keyframes launch-rise {
+  from {
+    opacity: 0;
+    scale: 0.2;
+    translate: -50% -10%;
+  }
+}
+.launch-line {
+  margin-top: 56px;
+  font-family: var(--font-google-sans-code), ui-monospace, monospace;
+  font-size: 15px;
+  color: var(--color-ink);
+}
+.launch-line b {
+  font-weight: 500;
+  color: var(--color-g-green-text);
+}
+/* Types on one character at a time (--n characters; the code face is monospaced, so 1ch is exact).
+   The right border is the caret: it follows the text and blinks on its own. */
+.launch-type {
+  display: inline-block;
+  box-sizing: content-box;
+  width: 0;
+  overflow: hidden;
+  vertical-align: bottom;
+  white-space: nowrap;
+  border-right: 2px solid var(--color-ink);
+  padding-right: 2px;
+  animation:
+    launch-type 560ms steps(var(--n), end) 1100ms forwards,
+    launch-caret 1.1s steps(1) infinite;
+}
+@keyframes launch-type {
+  to {
+    width: calc(var(--n) * 1ch);
+  }
+}
+@keyframes launch-caret {
+  50% {
+    border-color: transparent;
+  }
+}
+.launch-bar {
+  display: flex;
+  gap: 4px;
+  width: 168px;
+  margin-top: 14px;
+}
+.launch-bar i {
+  flex: 1;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--c);
+  transform-origin: left;
+  animation: launch-fill 280ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(1150ms + var(--i) * 170ms) both;
+}
+@keyframes launch-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Three blocks circle a 2×2 grid, always leaving one gap. --s is the loader's size. */
+.block-loader {
+  --d: calc(var(--s) * 0.56);
+  position: relative;
+  display: inline-block;
+  flex: none; /* its blocks are absolutely placed, so in a flex row it would otherwise shrink to nothing */
+  width: var(--s);
+  height: var(--s);
+}
+.block-loader i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--s) * 0.44);
+  height: calc(var(--s) * 0.44);
+  border-radius: 28%;
+  background: var(--c);
+  animation: block-circle 1.6s cubic-bezier(0.6, 0, 0.3, 1) calc(var(--i) * -0.4s) infinite;
+}
+@keyframes block-circle {
+  0%,
+  18% {
+    translate: 0 0;
+  }
+  25%,
+  43% {
+    translate: var(--d) 0;
+  }
+  50%,
+  68% {
+    translate: var(--d) var(--d);
+  }
+  75%,
+  93% {
+    translate: 0 var(--d);
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+
+/* Placeholder blocks while content loads: a soft sheen sweeps across. */
+/* Set the shape with a rounded-* class; this utility only paints. */
+@utility skeleton {
+  background: linear-gradient(100deg, rgb(30 30 30 / 0.07) 40%, rgb(255 255 255 / 0.7) 50%, rgb(30 30 30 / 0.07) 60%) 0 0 / 300% 100%;
+  animation: skeleton-sheen 1.4s linear infinite;
+}
+@keyframes skeleton-sheen {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .launch {
+    display: none;
+  }
+  .block-loader i {
+    animation: none !important;
+  }
+  .block-loader i:nth-child(2) {
+    translate: var(--d) 0;
+  }
+  .block-loader i:nth-child(3) {
+    translate: var(--d) var(--d);
+  }
+  .skeleton {
+    animation: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  /* Looping and scroll-linked effects stop entirely rather than jumping to their end frame. */
+  .animate-float,
+  .animate-marquee,
+  .animate-marquee-rev,
+  .animate-spin-slow,
+  .animate-blink,
+  .reveal,
+  .rise-in,
+  .marker-draw,
+  .pop-in,
+  .scroll-drift,
+  .draw-x,
+  .spin-in,
+  .buddy *,
+  .buddy-panel,
+  .buddy-msg {
+    animation: none !important;
+  }
+  .buddy-eyes {
+    translate: none !important;
+  }
+  .scroll-progress {
+    display: none;
+  }
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}

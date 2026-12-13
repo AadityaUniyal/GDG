@@ -1,0 +1,182 @@
+/**
+ * Event management commands (admin). Every change is audited in the same transaction.
+ * Authorisation is checked by the caller (server action) with `requirePermission`.
+ */
+import { and, eq, inArray } from "drizzle-orm";
+import { events, registrations } from "@gdg/core/db/schema";
+import type { EventStatus, FormQuestion } from "@gdg/core/db/schema";
+import { audit } from "@gdg/core/lib/audit";
+import type { Db } from "@gdg/core/lib/db/types";
+import { enqueue } from "@gdg/core/lib/outbox";
+import { fillSeats } from "@gdg/core/modules/registrations/waitlist";
+import { publishChecklist, registrationFormSchema, type EventInput } from "./admin-schema";
+
+export type EventAdminErrorCode = "not_found" | "slug_taken" | "invalid" | "bad_transition" | "checklist";
+
+export class EventAdminError extends Error {
+  constructor(
+    public code: EventAdminErrorCode,
+    message: string,
+    public details?: string[],
+  ) {
+    super(message);
+    this.name = "EventAdminError";
+  }
+}
+
+function isUniqueViolation(err: unknown): boolean {
+  const e = err as { code?: string; cause?: { code?: string } };
+  return e?.code === "23505" || e?.cause?.code === "23505";
+}
+
+export async function createEvent(db: Db, actorId: string, input: EventInput): Promise<{ id: string; slug: string }> {
+  try {
+    return await db.transaction(async (tx) => {
+      const [row] = await tx
+        .insert(events)
+        .values({ ...input, status: "draft", createdBy: actorId })
+        .returning({ id: events.id, slug: events.slug });
+      await audit(tx, { actorId, action: "event.create", entity: "event", entityId: row.id, after: { slug: row.slug, title: input.title } });
+      return row;
+    });
+  } catch (err) {
+    if (isUniqueViolation(err)) throw new EventAdminError("slug_taken", "That URL slug is already used by another event");
+    throw err;
+  }
+}
+
+export async function updateEvent(
+  db: Db,
+  actorId: string,
+  eventId: string,
+  input: EventInput,
+): Promise<{ slug: string; previousSlug: string; promoted: string[] }> {
+  try {
+    return await db.transaction(async (tx) => {
+      const [current] = await tx.select().from(events).where(eq(events.id, eventId)).for("update").limit(1);
+      if (!current) throw new EventAdminError("not_found", "Event not found");
+
+      if (input.capacity !== null && input.capacity < current.confirmedCount) {
+        throw new EventAdminError(
+          "invalid",
+          `Capacity can't go below the ${current.confirmedCount} people already confirmed. Cancel registrations first.`,
+        );
+      }
+      if (current.status !== "draft" && input.slug !== current.slug && current.publishedAt) {
+        // Changing a public URL breaks links already shared on Instagram/WhatsApp.
+        throw new EventAdminError("invalid", "The URL of a published event can't change");
+      }
+
+      await tx.update(events).set(input).where(eq(events.id, eventId));
+      const promoted = await fillSeats(tx, eventId);
+
+      const changed = Object.fromEntries(
+        Object.entries(input).filter(([k, v]) => String(current[k as keyof typeof current]) !== String(v)),
+      );
+      await audit(tx, {
+        actorId,
+        action: "event.update",
+        entity: "event",
+        entityId: eventId,
+        before: Object.fromEntries(Object.keys(changed).map((k) => [k, current[k as keyof typeof current]])),
+        after: { ...changed, promoted: promoted.length || undefined },
+      });
+      return { slug: input.slug, previousSlug: current.slug, promoted };
+    });
+  } catch (err) {
+    if (isUniqueViolation(err)) throw new EventAdminError("slug_taken", "That URL slug is already used by another event");
+    throw err;
+  }
+}
+
+export async function updateRegistrationForm(db: Db, actorId: string, eventId: string, questions: unknown): Promise<FormQuestion[]> {
+  const parsed = registrationFormSchema.safeParse(questions);
+  if (!parsed.success) {
+    throw new EventAdminError("invalid", "The form has problems", parsed.error.issues.map((i) => i.message));
+  }
+  return db.transaction(async (tx) => {
+    const [current] = await tx
+      .select({ id: events.id, form: events.registrationForm })
+      .from(events)
+      .where(eq(events.id, eventId))
+      .for("update")
+      .limit(1);
+    if (!current) throw new EventAdminError("not_found", "Event not found");
+    await tx.update(events).set({ registrationForm: parsed.data }).where(eq(events.id, eventId));
+    await audit(tx, {
+      actorId,
+      action: "event.form.update",
+      entity: "event",
+      entityId: eventId,
+      before: { questions: current.form.map((q) => q.id) },
+      after: { questions: parsed.data.map((q) => q.id) },
+    });
+    return parsed.data;
+  });
+}
+
+export type EventTransition = "publish" | "open" | "close" | "reopen" | "complete" | "cancel" | "unpublish";
+
+const TRANSITIONS: Record<EventTransition, { from: EventStatus[]; to: EventStatus }> = {
+  publish: { from: ["draft"], to: "published" },
+  open: { from: ["draft", "published"], to: "registration_open" },
+  close: { from: ["published", "registration_open"], to: "registration_closed" },
+  reopen: { from: ["registration_closed"], to: "registration_open" },
+  complete: { from: ["published", "registration_open", "registration_closed"], to: "completed" },
+  cancel: { from: ["draft", "published", "registration_open", "registration_closed"], to: "cancelled" },
+  unpublish: { from: ["published", "registration_open", "registration_closed"], to: "draft" },
+};
+
+export function allowedTransitions(status: EventStatus): EventTransition[] {
+  return (Object.keys(TRANSITIONS) as EventTransition[]).filter((t) => TRANSITIONS[t].from.includes(status));
+}
+
+export async function transitionEvent(
+  db: Db,
+  actorId: string,
+  eventId: string,
+  transition: EventTransition,
+  now: Date = new Date(),
+): Promise<{ slug: string; status: EventStatus; notified: number }> {
+  return db.transaction(async (tx) => {
+    const [ev] = await tx.select().from(events).where(eq(events.id, eventId)).for("update").limit(1);
+    if (!ev) throw new EventAdminError("not_found", "Event not found");
+    const rule = TRANSITIONS[transition];
+    if (!rule.from.includes(ev.status)) {
+      throw new EventAdminError("bad_transition", `Can't ${transition} an event that is ${ev.status.replaceAll("_", " ")}`);
+    }
+
+    if (transition === "publish" || (transition === "open" && ev.status === "draft")) {
+      const problems = publishChecklist(ev, now);
+      if (problems.length) throw new EventAdminError("checklist", "Finish the checklist before publishing", problems);
+    }
+
+    let notified = 0;
+    if (transition === "unpublish") {
+      const [anyReg] = await tx.select({ id: registrations.id }).from(registrations).where(eq(registrations.eventId, eventId)).limit(1);
+      if (anyReg) throw new EventAdminError("bad_transition", "People have registered, so cancel the event instead of unpublishing it");
+    }
+    if (transition === "cancel") {
+      const active = await tx
+        .select({ id: registrations.id })
+        .from(registrations)
+        .where(and(eq(registrations.eventId, eventId), inArray(registrations.status, ["confirmed", "waitlisted"])));
+      for (const r of active) {
+        await enqueue(tx, "event.cancelled", { registrationId: r.id, eventId }, `event:${eventId}:cancelled:${r.id}`);
+      }
+      notified = active.length;
+    }
+
+    const publishedAt = ev.publishedAt ?? (rule.to !== "draft" && rule.to !== "cancelled" ? now : null);
+    await tx.update(events).set({ status: rule.to, publishedAt }).where(eq(events.id, eventId));
+    await audit(tx, {
+      actorId,
+      action: `event.${transition}`,
+      entity: "event",
+      entityId: eventId,
+      before: { status: ev.status },
+      after: { status: rule.to, notified: notified || undefined },
+    });
+    return { slug: ev.slug, status: rule.to, notified };
+  });
+}

@@ -1,0 +1,13 @@
+# Never upload local secrets, local data or build output to Vercel.
+.env*
+!.env.example
+.data
+.next
+node_modules
+.git
+.claude
+coverage
+test-results
+playwright-report
+infra
+*.tsbuildinfo
