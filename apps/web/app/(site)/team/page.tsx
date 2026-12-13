@@ -103,7 +103,7 @@ export default async function TeamPage() {
           {organizers.length === 0 ? (
             <p className="text-center text-ink-muted">The {term} organizers will be announced soon.</p>
           ) : (
-            <ul className="mx-auto grid max-w-5xl gap-8 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="stagger mx-auto grid max-w-5xl gap-8 sm:grid-cols-2 lg:grid-cols-3">
               {organizers.map((p, i) => (
                 <li key={p.id}>
                   <OrganizerCard person={p} i={i} />
@@ -117,13 +117,13 @@ export default async function TeamPage() {
       {groups.length > 0 && (
         <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
           {groups.map((g) => (
-            <section key={g.domain} aria-labelledby={`d-${g.domain}`} className="reveal mt-10 first:mt-0">
-              <h2 id={`d-${g.domain}`} className="text-2xl font-medium">
+            <section key={g.domain} aria-labelledby={`d-${g.domain}`} className="mt-10 first:mt-0">
+              <h2 id={`d-${g.domain}`} className="reveal-clip text-2xl font-medium">
                 {domainLabel[g.domain] ?? g.domain}
               </h2>
-              <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <ul className="stagger mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {g.people.map((p, i) => (
-                  <li key={p.id} className="flex items-center gap-4 rounded-[var(--radius-tile)] border-2 border-ink bg-white p-4">
+                  <li key={p.id} className="flex items-center gap-4 rounded-[var(--radius-tile)] border-2 border-ink bg-white p-4 transition-[translate,box-shadow] duration-200 hover:-translate-y-1 hover:shadow-hard">
                     <Avatar person={p} tone={TONES[(i + 1) % TONES.length]} size={56} />
                     <div>
                       <p className="font-medium">{p.name}</p>

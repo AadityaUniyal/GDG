@@ -45,7 +45,7 @@ export function MeetByte() {
         {/* Copy */}
         <div>
           <p className="reveal font-mono text-sm tracking-wide text-ink-muted uppercase">{"// say hi"}</p>
-          <h2 id="meet-byte" className="reveal mt-2 text-4xl font-medium tracking-tight sm:text-5xl">
+          <h2 id="meet-byte" className="reveal-clip mt-2 text-4xl font-medium tracking-tight sm:text-5xl">
             Meet <span className="marker">Byte</span>, your GDG buddy
           </h2>
           <p className="reveal mt-4 max-w-lg text-lg text-ink-muted">

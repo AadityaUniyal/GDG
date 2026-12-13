@@ -285,15 +285,106 @@ span.rise-in {
   }
 }
 
+/* Section headings wipe up out of an invisible mask as they scroll in. */
+@keyframes clip-up {
+  from {
+    clip-path: inset(0 0 100% 0);
+    translate: 0 0.35em;
+  }
+}
+@utility reveal-clip {
+  @supports (animation-timeline: view()) {
+    animation: clip-up linear both;
+    animation-timeline: view();
+    animation-range: entry 10% entry 80%;
+  }
+}
+
+/* A grid's items arrive one after another instead of all at once: each child starts a little later
+   in its own entry range. Put .stagger on the list; up to 8 children are staggered, the rest share the last step. */
+.stagger > * {
+  --stagger: 0%;
+}
+.stagger > :nth-child(2) { --stagger: 8%; }
+.stagger > :nth-child(3) { --stagger: 16%; }
+.stagger > :nth-child(4) { --stagger: 24%; }
+.stagger > :nth-child(5) { --stagger: 32%; }
+.stagger > :nth-child(6) { --stagger: 40%; }
+.stagger > :nth-child(n + 7) { --stagger: 48%; }
+@keyframes stagger-in {
+  from {
+    opacity: 0;
+    translate: 0 36px;
+    scale: 0.96;
+  }
+}
+@supports (animation-timeline: view()) {
+  .stagger > * {
+    animation: stagger-in linear both;
+    animation-timeline: view();
+    animation-range: entry var(--stagger) entry calc(var(--stagger) + 45%);
+  }
+}
+
+/* A big closing card grows into place. */
+@keyframes zoom-reveal {
+  from {
+    opacity: 0;
+    scale: 0.9;
+  }
+}
+@utility zoom-reveal {
+  @supports (animation-timeline: view()) {
+    animation: zoom-reveal linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 35%;
+  }
+}
+
+/* The hero's headline card settles back as you scroll past, so the next section takes over. */
+@keyframes recede {
+  to {
+    translate: 0 -40px;
+    scale: 0.94;
+    opacity: 0.4;
+  }
+}
+@utility scroll-recede {
+  @supports (animation-timeline: view()) {
+    animation: recede linear both;
+    animation-timeline: view();
+    animation-range: exit 10% exit 100%;
+  }
+}
+
 /* --- Page transitions (React <ViewTransition>, see app/(site)/template.tsx). --- */
+/* The old page dips and fades; the new one slides up like a card being dealt, its rounded top edge
+   opening to full width as it lands. */
 ::view-transition {
   pointer-events: none;
 }
 ::view-transition-old(.page-out) {
-  animation: 180ms ease-in both vt-fade reverse, 180ms ease-in both vt-lift reverse;
+  animation: 200ms ease-in both vt-fade reverse, 200ms ease-in both vt-sink;
 }
 ::view-transition-new(.page-in) {
-  animation: 340ms cubic-bezier(0.2, 0.8, 0.2, 1) 120ms both vt-fade, 480ms cubic-bezier(0.2, 0.8, 0.2, 1) both vt-rise;
+  animation:
+    300ms cubic-bezier(0.2, 0.8, 0.2, 1) 100ms both vt-fade,
+    560ms cubic-bezier(0.2, 0.9, 0.2, 1) both vt-deal;
+}
+@keyframes vt-sink {
+  to {
+    translate: 0 12px;
+    scale: 0.985;
+  }
+}
+@keyframes vt-deal {
+  from {
+    translate: 0 56px;
+    clip-path: inset(0 3% 0 3% round 32px 32px 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 0);
+  }
 }
 @keyframes vt-fade {
   from {
@@ -304,11 +395,6 @@ span.rise-in {
 @keyframes vt-rise {
   from {
     translate: 0 28px;
-  }
-}
-@keyframes vt-lift {
-  from {
-    translate: 0 -14px;
   }
 }
 /* Shared elements (event title, kind chip) morph from card to page. */
@@ -806,6 +892,10 @@ body {
   .scroll-drift,
   .draw-x,
   .spin-in,
+  .reveal-clip,
+  .stagger > *,
+  .zoom-reveal,
+  .scroll-recede,
   .buddy *,
   .buddy-panel,
   .buddy-msg {

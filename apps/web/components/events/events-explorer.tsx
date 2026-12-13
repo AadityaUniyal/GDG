@@ -136,7 +136,7 @@ export function EventsExplorer({ items, cards }: { items: ExplorerItem[]; cards:
           </button>
         </div>
       ) : (
-        <ul className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <ul className="stagger mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {shown.map((i, n) => (
             <li key={`${when}-${kind}-${i.id}`} className={cn("pop-in", i.when === "past" && "opacity-90 saturate-[.85]")} style={{ "--d": `${Math.min(n, 8) * 50}ms` } as CSSProperties}>
               {cards[i.id]}

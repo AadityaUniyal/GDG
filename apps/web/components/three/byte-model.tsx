@@ -257,8 +257,11 @@ export function ByteModel({ pointer, poke, story }: ByteDriver) {
       } else {
         const a = t * 0.45 + (i * Math.PI) / 2;
         const intro = Math.min(1, age / 1.2);
-        const r = 2.05 * (0.4 + 0.6 * intro);
-        b.position.set(Math.cos(a) * r, Math.sin(t * 1.4 + i) * 0.35 + (i % 2 ? 0.55 : -0.35), Math.sin(a) * r * 0.55);
+        // Radius and height band are matched to the hero's dashed ring (hero-collage.tsx), so the blocks stay
+        // clear of the corner stickers.
+        const r = 1.85 * (0.4 + 0.6 * intro);
+        // A tilted ring: blocks pass in front of Byte low (at the belly) and behind him high, never across his face.
+        b.position.set(Math.cos(a) * r, -0.2 - Math.sin(a) * 0.5 + Math.sin(t * 1.4 + i) * 0.1, Math.sin(a) * r * 0.55);
         b.rotation.set(t * 0.6 + i, t * 0.8 + i * 2, 0);
         b.scale.setScalar(0.85 * intro);
       }

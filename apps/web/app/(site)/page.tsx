@@ -83,7 +83,7 @@ export default function HomePage() {
         {/* Brand-blue dots light up around the cursor */}
         <div aria-hidden="true" className="absolute inset-0 bg-dots-spot" />
         <div className="relative mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:py-20">
-          <div className="parallax" style={{ "--depth": 0.35 } as CSSProperties}>
+          <div className="parallax scroll-recede" style={{ "--depth": 0.35 } as CSSProperties}>
             <NotchCard notchWidth={140} notchHeight={76} className="pop-in drop-shadow-[8px_8px_0_var(--color-ink)]">
               <NextEventPill />
               <h1 className="mt-5 text-[2.75rem] leading-[1.05] font-medium tracking-tight text-balance sm:text-6xl lg:text-7xl">
@@ -135,7 +135,7 @@ export default function HomePage() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <MonoLabel>{"// what's happening"}</MonoLabel>
-            <h2 id="upcoming" className="mt-2 text-4xl font-medium tracking-tight sm:text-5xl">
+            <h2 id="upcoming" className="reveal-clip mt-2 text-4xl font-medium tracking-tight sm:text-5xl">
               Next up
             </h2>
           </div>
@@ -154,15 +154,15 @@ export default function HomePage() {
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
             <MonoLabel>{"// what we do"}</MonoLabel>
-            <h2 id="what-we-do" className="mt-2 text-4xl font-medium tracking-tight sm:text-5xl">
+            <h2 id="what-we-do" className="reveal-clip mt-2 text-4xl font-medium tracking-tight sm:text-5xl">
               Four ways to level up
             </h2>
           </div>
           <SquiggleMotif className="mb-3 hidden sm:block" />
         </div>
-        <ul className="mt-10 grid gap-5 md:grid-cols-3">
+        <ul className="stagger mt-10 grid gap-5 md:grid-cols-3">
           {programmes.map((p, i) => (
-            <li key={p.title} className={`reveal ${"wide" in p && p.wide ? "md:col-span-2" : ""}`}>
+            <li key={p.title} className={"wide" in p && p.wide ? "md:col-span-2" : undefined}>
               <Tilt
                 className={`group h-full overflow-hidden rounded-[var(--radius-card)] border-2 border-ink p-7 transition-shadow duration-200 hover:shadow-hard-lg ${p.bg}`}
               >
@@ -185,15 +185,15 @@ export default function HomePage() {
       <section aria-labelledby="how" className="border-y-2 border-ink bg-off-white">
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
           <MonoLabel>{"// how it works"}</MonoLabel>
-          <h2 id="how" className="mt-2 text-4xl font-medium tracking-tight sm:text-5xl">
+          <h2 id="how" className="reveal-clip mt-2 text-4xl font-medium tracking-tight sm:text-5xl">
             From curious to checked in
           </h2>
-          <ol className="relative mt-12 grid gap-10 md:grid-cols-3 md:gap-6">
+          <ol className="stagger relative mt-12 grid gap-10 md:grid-cols-3 md:gap-6">
             {/* dashed connector behind the step numbers */}
             {/* draws itself left to right as the section scrolls in */}
             <span aria-hidden="true" className="draw-x absolute top-8 right-[16%] left-[16%] hidden border-t-2 border-dashed border-ink md:block" />
             {steps.map((s) => (
-              <li key={s.n} className="reveal relative flex flex-col items-start md:items-center md:text-center">
+              <li key={s.n} className="relative flex flex-col items-start md:items-center md:text-center">
                 <span className={`spin-in relative grid size-16 place-items-center rounded-full border-2 border-ink text-2xl font-bold shadow-hard ${s.dot}`}>
                   {s.n}
                 </span>
@@ -226,7 +226,7 @@ export default function HomePage() {
           <div aria-hidden="true" className="parallax absolute top-1/2 left-6 hidden lg:block" style={{ "--depth": 3 } as CSSProperties}>
             <DotsMotif className="animate-float [animation-delay:-3s]" colors={["#34a853", "#5cdb6d", "#ffffff"]} />
           </div>
-          <NotchCard notch="bottom-left" notchWidth={160} notchHeight={64} className="reveal mx-auto max-w-3xl drop-shadow-[8px_8px_0_var(--color-ink)]">
+          <NotchCard notch="bottom-left" notchWidth={160} notchHeight={64} className="zoom-reveal mx-auto max-w-3xl drop-shadow-[8px_8px_0_var(--color-ink)]">
             <div className="text-center">
               <BracketsMotif className="spin-in mx-auto text-g-blue" />
               <h2 id="cta" className="mt-5 text-4xl font-medium tracking-tight text-balance sm:text-5xl">
@@ -300,9 +300,9 @@ async function UpcomingEvents() {
     );
   }
   return (
-    <ul className="mt-10 grid gap-6 md:grid-cols-3">
+    <ul className="stagger mt-10 grid gap-6 md:grid-cols-3">
       {events.map((e) => (
-        <li key={e.id} className="reveal">
+        <li key={e.id}>
           <EventCard event={e} />
         </li>
       ))}
@@ -355,17 +355,17 @@ async function Stats() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="font-mono text-sm tracking-wide text-white/70 uppercase">{"// by the numbers"}</p>
-            <h2 id="stats" className="mt-2 text-4xl font-medium tracking-tight sm:text-5xl">
+            <h2 id="stats" className="reveal-clip mt-2 text-4xl font-medium tracking-tight sm:text-5xl">
               A chapter that shows up
             </h2>
           </div>
           <SlashesMotif color="#57caff" className="hidden sm:block" />
         </div>
-        <dl className="mt-10 grid gap-6 sm:grid-cols-3">
+        <dl className="stagger mt-10 grid gap-6 sm:grid-cols-3">
           {items.map((i) => (
             <div
               key={i.label}
-              className={`reveal rounded-[var(--radius-card)] border-2 border-white p-7 text-ink hover:animate-wobble ${i.bg} ${i.rot}`}
+              className={`rounded-[var(--radius-card)] border-2 border-white p-7 text-ink hover:animate-wobble ${i.bg} ${i.rot}`}
             >
               <dt className="font-mono text-sm tracking-wide uppercase">{i.label}</dt>
               <dd className="mt-2 text-6xl font-bold tracking-tight">
