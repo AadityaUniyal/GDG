@@ -43,6 +43,9 @@ function input(overrides: Partial<EventInput> = {}): EventInput {
     waitlistEnabled: true,
     registrationOpensAt: null,
     registrationClosesAt: null,
+    level: null,
+    topics: [],
+    prepMd: "",
     ...overrides,
   };
 }
