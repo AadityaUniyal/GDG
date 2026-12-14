@@ -47,6 +47,8 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
       - name: Check migrations match the schema
+        # drizzle.config.ts and db/migrations live in the core package, not the repo root.
+        working-directory: packages/core
         run: |
           npx drizzle-kit generate --name ci-drift-check
           if [ -n "$(git status --porcelain db/migrations)" ]; then
