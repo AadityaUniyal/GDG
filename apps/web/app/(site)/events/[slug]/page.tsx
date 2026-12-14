@@ -6,8 +6,11 @@ import { eventVt } from "@/components/event-card";
 import { formatEventDate } from "@gdg/core/lib/format";
 import { KindChip } from "@gdg/ui/ui/kind-chip";
 import { MonoLabel } from "@gdg/ui/ui/mono-label";
-import { getEvent } from "@gdg/core/modules/events";
+import { getEvent, prepItems } from "@gdg/core/modules/events";
+import { getEventResources } from "@gdg/core/modules/engagement";
+import { LineIcon } from "@gdg/ui/ui/illustrations";
 import { SeatPanel } from "./seat-panel";
+import { googleCalendarUrl } from "@/lib/calendar";
 
 export async function generateMetadata({ params }: PageProps<"/events/[slug]">): Promise<Metadata> {
   const { slug } = await params;
@@ -73,6 +76,24 @@ async function EventDetails({ params }: Pick<PageProps<"/events/[slug]">, "param
         {/* Phase 1: render body_md through a sanitising Markdown renderer (DESIGN.md §12.2). */}
         {event.bodyMd && <div className="mt-6 whitespace-pre-line text-ink-muted">{event.bodyMd}</div>}
 
+        {(event.level || event.topics.length > 0) && (
+          <ul aria-label="Level and topics" className="mt-6 flex flex-wrap gap-2">
+            {event.level && (
+              <li className="rounded-full border-2 border-ink bg-g-green-pastel px-3 py-1 text-sm font-medium capitalize">{event.level}</li>
+            )}
+            {event.topics.map((t) => (
+              <li key={t} className="rounded-full border-2 border-ink bg-white px-3 py-1 text-sm">
+                {t}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <PrepChecklist items={prepItems(event.prepMd)} />
+        <Suspense fallback={null}>
+          <Resources eventId={event.id} slug={event.slug} />
+        </Suspense>
+
         {event.agenda.length > 0 && (
           <section aria-labelledby="agenda" className="mt-10">
             <h2 id="agenda" className="text-2xl font-medium">
@@ -81,8 +102,12 @@ async function EventDetails({ params }: Pick<PageProps<"/events/[slug]">, "param
             <ol className="mt-4 space-y-3">
               {event.agenda.map((s) => (
                 <li key={s.id} className="rounded-[var(--radius-tile)] border-2 border-ink p-4">
-                  <MonoLabel>{formatEventDate(s.startsAt, s.endsAt, event.timezone)}</MonoLabel>
+                  <MonoLabel>
+                    {formatEventDate(s.startsAt, s.endsAt, event.timezone)}
+                    {s.room ? ` · ${s.room}` : ""}
+                  </MonoLabel>
                   <p className="mt-1 font-medium">{s.title}</p>
+                  {s.description && <p className="mt-1 text-sm">{s.description}</p>}
                   {s.speakers.length > 0 && (
                     <p className="text-sm text-ink-muted">{s.speakers.map((sp) => [sp.name, sp.org].filter(Boolean).join(", ")).join(" · ")}</p>
                   )}
@@ -97,8 +122,70 @@ async function EventDetails({ params }: Pick<PageProps<"/events/[slug]">, "param
         <Suspense fallback={<div className="h-48 skeleton rounded-[var(--radius-card)] border-2 border-ink" />}>
           <SeatPanel eventId={event.id} slug={event.slug} form={event.registrationForm} />
         </Suspense>
+        {event.status !== "cancelled" && event.status !== "completed" && (
+          <a
+            href={googleCalendarUrl(event)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 flex items-center justify-center gap-2 rounded-full border-2 border-ink bg-white px-5 py-2.5 font-medium transition-[translate,background-color] hover:-translate-y-0.5 hover:bg-off-white"
+          >
+            Add to Google Calendar
+            <span className="sr-only">(opens in a new tab)</span>
+          </a>
+        )}
       </aside>
     </article>
+  );
+}
+
+/** "Before you come": what to install or bring, so the session isn't spent on setup. */
+function PrepChecklist({ items }: { items: string[] }) {
+  if (items.length === 0) return null;
+  return (
+    <section aria-labelledby="prep" className="mt-10 rounded-[var(--radius-tile)] border-2 border-ink bg-g-yellow-pastel p-5 shadow-hard">
+      <h2 id="prep" className="text-2xl font-medium">
+        Before you come
+      </h2>
+      <ul className="mt-3 space-y-2">
+        {items.map((item) => (
+          <li key={item} className="flex gap-3">
+            <span aria-hidden="true" className="mt-1 size-4 shrink-0 rounded border-2 border-ink bg-white" />
+            {item}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+const RESOURCE_LABEL: Record<string, string> = { slides: "Slides", code: "Code", recording: "Recording", doc: "Doc", link: "Link" };
+
+async function Resources({ eventId, slug }: { eventId: string; slug: string }) {
+  const resources = await getEventResources(eventId, slug);
+  if (resources.length === 0) return null;
+  return (
+    <section aria-labelledby="resources" className="mt-10">
+      <h2 id="resources" className="text-2xl font-medium">
+        Resources
+      </h2>
+      <ul className="stagger mt-4 grid gap-3 sm:grid-cols-2">
+        {resources.map((r) => (
+          <li key={r.id}>
+            <a
+              href={r.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group flex items-center gap-3 rounded-[var(--radius-tile)] border-2 border-ink bg-white p-4 transition-[translate,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-hard"
+            >
+              <span className="rounded-full border-2 border-ink bg-g-blue-pastel px-2 py-0.5 font-mono text-xs uppercase">{RESOURCE_LABEL[r.kind] ?? r.kind}</span>
+              <span className="min-w-0 flex-1 truncate font-medium">{r.title}</span>
+              <LineIcon name="arrow" size={18} className="shrink-0 transition-transform group-hover:translate-x-0.5" />
+              <span className="sr-only">(opens in a new tab)</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

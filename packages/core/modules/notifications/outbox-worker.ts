@@ -22,6 +22,7 @@ const TOPICS: Record<string, { kind: EmailKind; expect?: "confirmed" | "waitlist
   "registration.promoted": { kind: "promoted", expect: "confirmed" },
   "registration.waitlisted": { kind: "waitlisted", expect: "waitlisted" },
   "registration.cancelled": { kind: "cancelled", expect: "cancelled" },
+  "registration.reminder": { kind: "reminder", expect: "confirmed" },
   "event.cancelled": { kind: "event_cancelled" },
 };
 
@@ -88,7 +89,9 @@ export async function drainOutbox(
             venue: events.venue,
             isOnline: events.isOnline,
             meetingUrl: events.meetingUrl,
+            prepMd: events.prepMd,
           },
+          eventStatus: events.status,
         })
         .from(registrations)
         .innerJoin(users, eq(users.id, registrations.userId))
@@ -99,6 +102,13 @@ export async function drainOutbox(
       // Stale: e.g. "confirmed" email for someone who cancelled a second later. Don't send it.
       if (!row || row.user.deletedAt || (spec.expect && row.status !== spec.expect)) {
         await finish("done", row ? "skipped: state changed before sending" : "skipped: registration not found");
+        result.skipped++;
+        continue;
+      }
+
+      // A reminder is pointless once the event has started or was cancelled.
+      if (spec.kind === "reminder" && (row.eventStatus === "cancelled" || row.event.startsAt <= now)) {
+        await finish("done", "skipped: event started or cancelled");
         result.skipped++;
         continue;
       }

@@ -6,6 +6,7 @@ import { db } from "@gdg/core/lib/db";
 import { listForViewer } from "@gdg/core/modules/announcements";
 import { computeBadges, showUpRate } from "@gdg/core/modules/progress";
 import { listMyRegistrations } from "@gdg/core/modules/registrations";
+import { pendingFeedback } from "@gdg/core/modules/engagement";
 import { Countdown } from "@gdg/ui/events/countdown";
 import { RichText } from "@gdg/ui/buddy/rich-text";
 import { cn } from "@gdg/ui/ui/cn";
@@ -49,7 +50,11 @@ const SHORT = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short",
 async function Home() {
   const { user, profile, isStaff } = await getMember();
   const { now, history, level, streak } = await getProgress(user.id);
-  const [regs, news] = await Promise.all([listMyRegistrations(db, user.id), listForViewer(db, { isStaff, now, limit: 5 })]);
+  const [regs, news, toRate] = await Promise.all([
+    listMyRegistrations(db, user.id),
+    listForViewer(db, { isStaff, now, limit: 5 }),
+    pendingFeedback(db, user.id, now),
+  ]);
 
   const upcoming = regs
     .filter((r) => r.status !== "cancelled" && r.event.endsAt >= now)
@@ -115,6 +120,22 @@ async function Home() {
           )}
         </div>
       </section>
+
+      {toRate[0] && (
+        <Link
+          href={`/app/tickets/${toRate[0].registrationId}#feedback`}
+          className="pop-in group flex flex-wrap items-center gap-4 rounded-[var(--radius-card)] border-2 border-ink bg-g-yellow-pastel p-5 shadow-hard transition-[translate,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-hard-lg"
+        >
+          <span aria-hidden="true" className="grid size-12 place-items-center rounded-full border-2 border-ink bg-white text-xl">?</span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-mono text-xs uppercase">30 seconds</span>
+            <span className="block text-lg font-medium">How was {toRate[0].title}?</span>
+          </span>
+          <span className="inline-flex items-center gap-1 font-medium">
+            Rate it <Icon name="arrow" size={18} className="transition-transform group-hover:translate-x-1" />
+          </span>
+        </Link>
+      )}
 
       <section aria-label="Your stats" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Stat label="Events attended" value={history.attended.length} tone="bg-g-blue-pastel" icon="calendar" />

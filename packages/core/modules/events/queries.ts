@@ -21,6 +21,8 @@ const publicEventColumns = {
   waitlistEnabled: events.waitlistEnabled,
   registrationOpensAt: events.registrationOpensAt,
   registrationClosesAt: events.registrationClosesAt,
+  level: events.level,
+  topics: events.topics,
 };
 
 export type PublicEvent = Awaited<ReturnType<typeof listPublicEvents>>[number];
@@ -32,7 +34,10 @@ export async function listPublicEvents(
   const base = ne(events.status, "draft");
   const timeFilter = opts.when === "upcoming" ? gte(events.endsAt, opts.now) : lt(events.endsAt, opts.now);
   return db
-    .select(publicEventColumns)
+    .select({
+      ...publicEventColumns,
+      resourceCount: sql<number>`(select count(*)::int from "event_resources" er where er."event_id" = "events"."id")`,
+    })
     .from(events)
     .where(and(base, timeFilter))
     .orderBy(opts.when === "upcoming" ? asc(events.startsAt) : desc(events.startsAt))
@@ -41,7 +46,7 @@ export async function listPublicEvents(
 
 export async function getPublicEventBySlug(db: DbOrTx, slug: string) {
   const [event] = await db
-    .select({ ...publicEventColumns, bodyMd: events.bodyMd, registrationForm: events.registrationForm, externalUrl: events.externalUrl })
+    .select({ ...publicEventColumns, bodyMd: events.bodyMd, registrationForm: events.registrationForm, externalUrl: events.externalUrl, prepMd: events.prepMd })
     .from(events)
     .where(and(eq(events.slug, slug), ne(events.status, "draft")))
     .limit(1);
@@ -87,6 +92,25 @@ export async function getSeatInfo(db: DbOrTx, eventId: string) {
     })
     .from(events)
     .where(eq(events.id, eventId))
+    .limit(1);
+  return row ?? null;
+}
+
+/** The event happening right now (started, not ended, not cancelled), with its live check-in count. */
+export async function findLiveEvent(db: DbOrTx, now: Date) {
+  const [row] = await db
+    .select({
+      slug: events.slug,
+      title: events.title,
+      venue: events.venue,
+      isOnline: events.isOnline,
+      endsAt: events.endsAt,
+      checkedIn: sql<number>`(select count(*)::int from "registrations" r
+        where r."event_id" = "events"."id" and r."checked_in_at" is not null)`,
+    })
+    .from(events)
+    .where(and(ne(events.status, "draft"), ne(events.status, "cancelled"), lt(events.startsAt, now), gte(events.endsAt, now)))
+    .orderBy(asc(events.startsAt))
     .limit(1);
   return row ?? null;
 }

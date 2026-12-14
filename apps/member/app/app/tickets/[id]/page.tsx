@@ -9,6 +9,13 @@ import { NotchCard } from "@gdg/ui/ui/notch-card";
 import { requireUser } from "@gdg/core/lib/auth/session";
 import { db } from "@gdg/core/lib/db";
 import { getMyTicket } from "@gdg/core/modules/registrations";
+import { feedbackStatus, setSessionDoneAction, studyJamChecklist, submitFeedbackAction } from "@gdg/core/modules/engagement";
+import { ScrollToHash } from "@/components/pass/scroll-to-hash";
+import { StudyJamTracker } from "@/components/pass/study-jam-tracker";
+import { FeedbackForm } from "@/components/pass/feedback-form";
+
+/** Just the day for study-jam weeks, e.g. "Mon, 5 Jan". */
+const WEEK_DAY = (timeZone: string) => new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone });
 
 export const metadata: Metadata = { title: "My ticket", robots: { index: false } };
 
@@ -28,6 +35,8 @@ async function Ticket({ params }: Pick<PageProps<"/app/tickets/[id]">, "params">
   const user = await requireUser();
   const t = await getMyTicket(db, id, user.id);
   if (!t) notFound();
+  const now = new Date();
+  const [feedback, weeks] = await Promise.all([feedbackStatus(db, id, user.id, now), studyJamChecklist(db, id, user.id, now)]);
 
   const confirmed = t.status === "confirmed";
   // The QR holds only the random ticket code: no name, email or event data (DESIGN.md §8.3).
@@ -75,6 +84,31 @@ async function Ticket({ params }: Pick<PageProps<"/app/tickets/[id]">, "params">
         <p className="mt-6 text-sm text-ink-muted">
           Show this QR at the door. Turn your screen brightness up. A screenshot works too if the network is bad.
         </p>
+      )}
+      {weeks && (
+        <section aria-labelledby="jam-h" className="mt-8 rounded-[var(--radius-tile)] border-2 border-ink bg-white p-5">
+          <h2 id="jam-h" className="text-xl font-medium">Your study jam progress</h2>
+          <p className="mt-1 mb-4 text-sm text-ink-muted">Tick off each week as you finish it. Only you see this.</p>
+          <StudyJamTracker
+            weeks={weeks.map((w) => ({ id: w.id, title: w.title, done: w.done, unlocked: w.unlocked, when: WEEK_DAY(t.timezone).format(w.startsAt) }))}
+            toggle={setSessionDoneAction.bind(null, id)}
+          />
+        </section>
+      )}
+      {(feedback === "open" || feedback === "answered") && (
+        <section id="feedback" aria-labelledby="feedback-h" className="mt-8 scroll-mt-24 rounded-[var(--radius-tile)] border-2 border-ink bg-white p-5">
+          <ScrollToHash id="feedback" />
+          <h2 id="feedback-h" className="text-xl font-medium">
+            {feedback === "open" ? "Tell the organisers how it went" : "Feedback sent"}
+          </h2>
+          {feedback === "open" ? (
+            <div className="mt-4">
+              <FeedbackForm action={submitFeedbackAction.bind(null, id)} />
+            </div>
+          ) : (
+            <p className="mt-2 text-ink-muted">Thanks for helping make the next one better.</p>
+          )}
+        </section>
       )}
     </NotchCard>
   );

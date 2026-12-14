@@ -6,8 +6,10 @@ import { EventStatusBadge } from "./status-badge";
 const tabs = [
   { key: "details", label: "Details", href: (id: string) => `/admin/events/${id}` },
   { key: "form", label: "Form", href: (id: string) => `/admin/events/${id}/form` },
+  { key: "extras", label: "Extras", href: (id: string) => `/admin/events/${id}/extras` },
   { key: "registrations", label: "Registrations", href: (id: string) => `/admin/events/${id}/registrations` },
   { key: "checkin", label: "Check-in", href: (id: string) => `/admin/checkin/${id}` },
+  { key: "report", label: "Report", href: (id: string) => `/admin/events/${id}/report` },
 ] as const;
 
 export function EventWorkspaceHeader({

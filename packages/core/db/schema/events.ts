@@ -37,6 +37,9 @@ export const eventKindEnum = pgEnum("event_kind", [
 ]);
 export type EventKind = (typeof eventKindEnum.enumValues)[number];
 
+export const eventLevelEnum = pgEnum("event_level", ["beginner", "intermediate", "advanced"]);
+export type EventLevel = (typeof eventLevelEnum.enumValues)[number];
+
 /** One question on an event's registration form, stored in `events.registration_form`. */
 export type FormQuestion = {
   id: string;
@@ -76,6 +79,12 @@ export const events = pgTable(
     teamMax: smallint("team_max"),
     /** e.g. the event's page on the official GDG community platform. */
     externalUrl: text("external_url"),
+    /** Who it's pitched at; null = everyone. Drives the events filter. */
+    level: eventLevelEnum("level"),
+    /** Short topic tags (e.g. "Flutter", "Gemini API") for filtering. */
+    topics: text("topics").array().notNull().default(sql`'{}'::text[]`),
+    /** "Before you come" checklist: one item per line. */
+    prepMd: text("prep_md").notNull().default(""),
     publishedAt: tstz("published_at"),
     createdBy: text("created_by").references(() => users.id),
     createdAt: createdAt(),
@@ -90,6 +99,7 @@ export const events = pgTable(
     check("events_confirmed_nonnegative", sql`${t.confirmedCount} >= 0`),
     // Last line of defence against overselling: the DB refuses it even if app code is wrong.
     check("events_not_oversold", sql`${t.capacity} is null or ${t.confirmedCount} <= ${t.capacity}`),
+    check("events_topics_count", sql`cardinality(${t.topics}) <= 6`),
     check(
       "events_team_size",
       sql`${t.teamMin} is null or ${t.teamMax} is null or ${t.teamMin} <= ${t.teamMax}`,

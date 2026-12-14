@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { updateTag } from "next/cache";
+import { updatePublicTags } from "@gdg/core/lib/public-cache";
 import { ForbiddenError, requirePermission } from "@gdg/core/lib/auth/rbac";
 import { db } from "@gdg/core/lib/db";
 import { fromZonedInput } from "@gdg/core/lib/time";
@@ -36,14 +36,14 @@ function parseEventForm(fd: FormData) {
     waitlistEnabled: fd.get("waitlistEnabled") === "on",
     registrationOpensAt: fromZonedInput(str("registrationOpensAt"), TZ),
     registrationClosesAt: fromZonedInput(str("registrationClosesAt"), TZ),
+    level: str("level") === "" ? null : str("level"),
+    topics: str("topics"),
+    prepMd: str("prepMd"),
   });
 }
 
-function refreshPublic(eventId: string, ...slugs: string[]) {
-  updateTag(eventTags.list);
-  updateTag(eventTags.seats(eventId));
-  updateTag("stats");
-  for (const s of new Set(slugs)) updateTag(eventTags.bySlug(s));
+function refreshPublic(eventId: string, ...slugs: (string | null | undefined)[]) {
+  return updatePublicTags(eventTags.list, eventTags.seats(eventId), "stats", ...slugs.filter((s): s is string => Boolean(s)).map(eventTags.bySlug));
 }
 
 function fail(err: unknown): AdminActionState {
@@ -78,7 +78,7 @@ export async function updateEventAction(eventId: string, _prev: AdminActionState
     const parsed = parseEventForm(fd);
     if (!parsed.success) return { ok: false, message: "Some fields need fixing", fieldErrors: fieldErrors(parsed.error.issues) };
     const res = await updateEvent(db, user.id, eventId, parsed.data);
-    refreshPublic(eventId, res.slug, res.previousSlug);
+    await refreshPublic(eventId, res.slug, res.previousSlug);
     if (res.promoted.length) kickOutbox();
     const extra = res.promoted.length ? ` ${res.promoted.length} people moved off the waitlist.` : "";
     return { ok: true, message: `Saved.${extra}` };
@@ -97,7 +97,7 @@ export async function saveFormAction(eventId: string, questionsJson: string): Pr
       return { ok: false, message: "Couldn't read the form" };
     }
     await updateRegistrationForm(db, user.id, eventId, questions);
-    updateTag(eventTags.list);
+    await updatePublicTags(eventTags.list);
     return { ok: true, message: "Form saved." };
   } catch (err) {
     return fail(err);
@@ -108,7 +108,7 @@ export async function transitionEventAction(eventId: string, transition: EventTr
   try {
     const { user } = await requirePermission("events:manage");
     const res = await transitionEvent(db, user.id, eventId, transition);
-    refreshPublic(eventId, res.slug);
+    await refreshPublic(eventId, res.slug);
     if (res.notified) kickOutbox();
     const note = res.notified ? ` ${res.notified} registrants will be emailed.` : "";
     return { ok: true, message: `Event is now ${res.status.replaceAll("_", " ")}.${note}` };

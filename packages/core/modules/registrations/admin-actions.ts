@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidateTag } from "next/cache";
+import { updatePublicTags } from "@gdg/core/lib/public-cache";
 import { ForbiddenError, requirePermission } from "@gdg/core/lib/auth/rbac";
 import { db } from "@gdg/core/lib/db";
 import { eventTags } from "@gdg/core/modules/events/cached";
@@ -59,7 +59,7 @@ export async function adminCancelAction(eventId: string, registrationId: string)
   try {
     const { user } = await requirePermission("registrations:manage");
     const res = await adminCancel(db, { registrationId, actorId: user.id });
-    revalidateTag(eventTags.seats(eventId), "max");
+    await updatePublicTags(eventTags.seats(eventId));
     kickOutbox();
     return { ok: true, message: res.promotedRegistrationId ? "Cancelled. The next person on the waitlist got the seat." : "Cancelled." };
   } catch (err) {

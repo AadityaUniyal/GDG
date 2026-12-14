@@ -1,11 +1,11 @@
 /**
  * Next.js cache wrappers for public event reads (DESIGN.md §10). Public pages never hit the
  * database per visitor: results are cached and tagged, and admin edits call
- * `revalidateTag(eventTags.list)` / `revalidateTag(eventTags.bySlug(slug))`.
+ * `updatePublicTags(eventTags.list, eventTags.bySlug(slug))` from @gdg/core/lib/public-cache (it reaches the public site's cache too).
  */
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@gdg/core/lib/db";
-import { getChapterStats, getPublicEventBySlug, getSeatInfo, listPublicEvents } from "./queries";
+import { findLiveEvent, getChapterStats, getPublicEventBySlug, getSeatInfo, listPublicEvents } from "./queries";
 
 export const eventTags = {
   list: "events",
@@ -18,6 +18,16 @@ export async function getUpcomingEvents(limit = 50) {
   cacheLife("hours");
   cacheTag(eventTags.list);
   return listPublicEvents(db, { when: "upcoming", now: new Date(), limit });
+}
+
+/** The soonest event that hasn't started yet (a live one is announced by the live banner instead). */
+export async function getNextStartingEvent() {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(eventTags.list);
+  const now = new Date();
+  const soon = await listPublicEvents(db, { when: "upcoming", now, limit: 6 });
+  return soon.find((e) => e.startsAt > now) ?? null;
 }
 
 export async function getPastEvents(limit = 50) {
@@ -40,6 +50,14 @@ export async function getSeats(eventId: string) {
   cacheLife({ stale: 5, revalidate: 5, expire: 60 });
   cacheTag(eventTags.seats(eventId));
   return getSeatInfo(db, eventId);
+}
+
+/** Short-lived: the banner should appear within a minute of an event starting and count check-ins as they happen. */
+export async function getLiveEvent() {
+  "use cache";
+  cacheLife({ stale: 30, revalidate: 30, expire: 300 });
+  cacheTag(eventTags.list);
+  return findLiveEvent(db, new Date());
 }
 
 export async function getStats() {

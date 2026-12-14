@@ -7,6 +7,7 @@ export type OutboxTopic =
   | "registration.waitlisted"
   | "registration.promoted"
   | "registration.cancelled"
+  | "registration.reminder"
   | "event.cancelled";
 
 /**

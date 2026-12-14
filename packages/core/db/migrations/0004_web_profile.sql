@@ -1,0 +1,1 @@
+ALTER TABLE "profiles" ADD COLUMN "web_profile" boolean DEFAULT false NOT NULL;

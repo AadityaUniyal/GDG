@@ -4,6 +4,7 @@ import { Suspense, type CSSProperties } from "react";
 import { EventCard } from "@/components/event-card";
 import { Countdown } from "@gdg/ui/events/countdown";
 import { EventsExplorer, type ExplorerItem } from "@/components/events/events-explorer";
+import { StartedText } from "@/components/events/started-text";
 import { formatEventDate } from "@gdg/core/lib/format";
 import { Magnetic } from "@gdg/ui/motion/magnetic";
 import { PointerSection } from "@gdg/ui/motion/pointer-section";
@@ -11,7 +12,7 @@ import { ButtonLink } from "@gdg/ui/ui/button";
 import { HalfDiscMotif, LineIcon, SquiggleMotif, StarMotif } from "@gdg/ui/ui/illustrations";
 import { KindChip, kindLabel } from "@gdg/ui/ui/kind-chip";
 import { MonoLabel } from "@gdg/ui/ui/mono-label";
-import { siteUrl } from "@gdg/core/lib/site";
+import { googleCalendarUrl as calendarUrl } from "@/lib/calendar";
 import { getPastEvents, getSeats, getUpcomingEvents, registrationState, seatsLeft, type PublicEvent } from "@gdg/core/modules/events";
 
 export const metadata: Metadata = {
@@ -19,18 +20,6 @@ export const metadata: Metadata = {
   description: "Upcoming and past workshops, study jams, talks and hackathons by GDG on Campus Graphic Era University.",
 };
 
-/** Google Calendar "add event" link. Built from public fields only. */
-function calendarUrl(e: PublicEvent) {
-  const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-  const params = new URLSearchParams({
-    action: "TEMPLATE",
-    text: e.title,
-    dates: `${stamp(e.startsAt)}/${stamp(e.endsAt)}`,
-    details: `${e.summary ?? ""}\n\nDetails and registration: ${siteUrl}/events/${e.slug}`.trim(),
-    location: e.isOnline ? "Online" : (e.venue ?? ""),
-  });
-  return `https://calendar.google.com/calendar/render?${params}`;
-}
 
 /** Seats + registration state are live (not cached for hours like the list), so they stream in. */
 async function SeatMeter({ event }: { event: PublicEvent }) {
@@ -73,7 +62,9 @@ function Featured({ event }: { event: PublicEvent }) {
         <div className="grid lg:grid-cols-[1.3fr_1fr]">
           <div className="relative p-6 sm:p-10">
             <div className="flex flex-wrap items-center gap-3">
-              <span className="rounded-full border-2 border-ink bg-g-red px-3 py-1 font-mono text-xs font-bold tracking-wider text-white uppercase">Next up</span>
+              <span className="rounded-full border-2 border-ink bg-g-red px-3 py-1 font-mono text-xs font-bold tracking-wider text-white uppercase">
+                <StartedText at={event.startsAt.toISOString()} before="Next up" after="On now" />
+              </span>
               <KindChip kind={event.kind} />
             </div>
             <h2 id="featured-title" className="mt-5 text-4xl font-medium tracking-tight sm:text-5xl">
@@ -111,7 +102,9 @@ function Featured({ event }: { event: PublicEvent }) {
             <div aria-hidden="true" className="absolute inset-0 bg-dots" />
             <StarMotif size={44} className="absolute top-5 right-6 animate-spin-slow" />
             <div className="relative">
-              <MonoLabel>Starts in</MonoLabel>
+              <MonoLabel>
+                <StartedText at={event.startsAt.toISOString()} before="Starts in" after="Status" />
+              </MonoLabel>
               <Countdown to={event.startsAt.toISOString()} className="mt-3" />
             </div>
             <div className="relative">
@@ -126,7 +119,8 @@ function Featured({ event }: { event: PublicEvent }) {
   );
 }
 
-const searchText = (e: PublicEvent) => [e.title, e.summary, e.venue, kindLabel(e.kind), e.isOnline ? "online" : ""].join(" ").toLowerCase();
+const searchText = (e: PublicEvent) => [e.title, e.summary, e.venue, kindLabel(e.kind), e.isOnline ? "online" : "", ...e.topics].join(" ").toLowerCase();
+const facets = (e: PublicEvent) => ({ level: e.level, topics: e.topics, hasResources: e.resourceCount > 0 });
 
 export default async function EventsPage() {
   const [upcoming, past] = await Promise.all([getUpcomingEvents(), getPastEvents()]);
@@ -134,8 +128,8 @@ export default async function EventsPage() {
   const listed = [...rest, ...past];
 
   const items: ExplorerItem[] = [
-    ...rest.map((e) => ({ id: e.id, kind: e.kind, when: "upcoming" as const, text: searchText(e) })),
-    ...past.map((e) => ({ id: e.id, kind: e.kind, when: "past" as const, text: searchText(e) })),
+    ...rest.map((e) => ({ id: e.id, kind: e.kind, when: "upcoming" as const, text: searchText(e), ...facets(e) })),
+    ...past.map((e) => ({ id: e.id, kind: e.kind, when: "past" as const, text: searchText(e), ...facets(e) })),
   ];
   const cards = Object.fromEntries(listed.map((e) => [e.id, <EventCard key={e.id} event={{ ...e, summary: e.summary ?? "" }} />]));
 

@@ -3,6 +3,7 @@
  * required) plus a text version. Times are always in the event's zone.
  */
 import type { MailMessage } from "@gdg/core/lib/mail";
+import { prepItems } from "@gdg/core/modules/events/admin-schema";
 
 export type EmailContext = {
   siteUrl: string;
@@ -16,11 +17,13 @@ export type EmailContext = {
     venue: string | null;
     isOnline: boolean;
     meetingUrl: string | null;
+    /** "Before you come" list, one item per line. Only the reminder uses it. */
+    prepMd?: string;
   };
   registrationId: string;
 };
 
-export type EmailKind = "confirmed" | "waitlisted" | "promoted" | "cancelled" | "event_cancelled";
+export type EmailKind = "confirmed" | "waitlisted" | "promoted" | "cancelled" | "event_cancelled" | "reminder";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
@@ -85,6 +88,22 @@ export function renderEmail(kind: EmailKind, ctx: EmailContext): MailMessage {
       ];
       cta = { label: e.isOnline ? "View event" : "Show my QR ticket", href: e.isOnline ? eventUrl : ticketUrl };
       break;
+    case "reminder": {
+      subject = `Tomorrow: ${e.title}`;
+      heading = `See you tomorrow, ${ctx.user.name.split(" ")[0] || "there"}`;
+      const prep = prepItems(e.prepMd ?? "").slice(0, 8);
+      paras = [
+        `A quick reminder that <strong>${title}</strong> is coming up.`,
+        whenWhere,
+        ...(prep.length > 0 ? [`<strong>Before you come:</strong><br>${prep.map((p) => `• ${esc(p)}`).join("<br>")}`] : []),
+        e.isOnline && e.meetingUrl
+          ? `Join link: <a href="${esc(e.meetingUrl)}">${esc(e.meetingUrl)}</a>`
+          : "Have your QR ticket ready at the door. A screenshot works if the network is bad.",
+        "Can't make it after all? Please cancel from your dashboard so someone on the waitlist gets your seat.",
+      ];
+      cta = { label: e.isOnline ? "View event" : "Show my QR ticket", href: e.isOnline ? eventUrl : ticketUrl };
+      break;
+    }
     case "waitlisted":
       subject = `You're on the waitlist: ${e.title}`;
       heading = "You're on the waitlist";

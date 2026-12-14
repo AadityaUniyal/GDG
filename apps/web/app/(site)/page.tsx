@@ -23,7 +23,10 @@ import {
 import { MonoLabel } from "@gdg/ui/ui/mono-label";
 import { NotchCard } from "@gdg/ui/ui/notch-card";
 import { socialLinks } from "@/components/nav";
-import { getStats, getUpcomingEvents } from "@gdg/core/modules/events";
+import { getLiveEvent, getNextStartingEvent, getStats, getUpcomingEvents } from "@gdg/core/modules/events";
+import { getShowcase } from "@gdg/core/modules/projects";
+import { ProjectCard } from "@/components/project-card";
+import { Suspense } from "react";
 import { getCurrentTeam } from "@gdg/core/modules/members";
 import { EmptyState } from "@gdg/ui/ui/empty-state";
 
@@ -77,6 +80,10 @@ const instagram = socialLinks.find((s) => s.label === "Instagram");
 export default function HomePage() {
   return (
     <>
+      <Suspense fallback={null}>
+        <LiveBanner />
+      </Suspense>
+
       {/* ---------- Hero ---------- */}
       <PointerSection aria-label="Introduction" className="relative overflow-hidden bg-g-blue-pastel">
         <div aria-hidden="true" className="absolute inset-0 bg-dots" />
@@ -178,9 +185,14 @@ export default function HomePage() {
         </ul>
       </section>
 
-      {/* ---------- How it works ---------- */}
       {/* ---------- Byte's journey: pinned 3D scroll story ---------- */}
       <ByteJourney />
+
+      <Suspense fallback={null}>
+        <ShowcaseStrip />
+      </Suspense>
+
+      {/* ---------- How it works ---------- */}
 
       <section aria-labelledby="how" className="border-y-2 border-ink bg-off-white">
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
@@ -263,9 +275,61 @@ export default function HomePage() {
   );
 }
 
-/** "Next up" pill in the hero, linking to the soonest published event. */
+/** A red "live now" strip while an event is running, with check-ins counted as people arrive. */
+async function LiveBanner() {
+  const live = await getLiveEvent();
+  if (!live) return null;
+  return (
+    <Link
+      href={`/events/${live.slug}`}
+      className="group flex items-center justify-center gap-3 border-b-2 border-ink bg-g-red px-4 py-2.5 text-sm font-medium text-white"
+    >
+      <span className="relative flex size-2.5" aria-hidden="true">
+        <span className="absolute inline-flex size-full animate-ping rounded-full bg-white opacity-75" />
+        <span className="relative inline-flex size-2.5 rounded-full bg-white" />
+      </span>
+      <span className="font-mono text-xs tracking-wide uppercase">Live now</span>
+      <span className="truncate">{live.title}</span>
+      <span className="hidden font-mono text-xs opacity-90 sm:inline">
+        · {live.isOnline ? "Online" : (live.venue ?? "On campus")} · {live.checkedIn} checked in
+      </span>
+      <LineIcon name="arrow" size={16} className="shrink-0 transition-transform group-hover:translate-x-0.5" />
+    </Link>
+  );
+}
+
+/** The three newest showcase projects. Hidden until there is at least one. */
+async function ShowcaseStrip() {
+  const projects = (await getShowcase(3)).slice(0, 3);
+  if (projects.length === 0) return null;
+  return (
+    <section aria-labelledby="fresh" className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <MonoLabel>{"// fresh from the showcase"}</MonoLabel>
+          <h2 id="fresh" className="reveal-clip mt-2 text-4xl font-medium tracking-tight sm:text-5xl">
+            Shipped by members
+          </h2>
+        </div>
+        <ButtonLink href="/showcase" variant="secondary" className="group/cta">
+          See all projects
+          <LineIcon name="arrow" size={18} className="transition-transform group-hover/cta:translate-x-1" />
+        </ButtonLink>
+      </div>
+      <ul className="stagger mt-10 grid gap-6 md:grid-cols-3">
+        {projects.map((p, i) => (
+          <li key={p.id}>
+            <ProjectCard project={p} index={i} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** "Next up" pill in the hero, linking to the soonest event that hasn't started (live ones get the banner). */
 async function NextEventPill() {
-  const [next] = await getUpcomingEvents(1);
+  const next = await getNextStartingEvent();
   if (!next) {
     return <MonoLabel>Google Developer Groups on Campus</MonoLabel>;
   }

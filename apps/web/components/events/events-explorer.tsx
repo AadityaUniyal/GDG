@@ -7,7 +7,20 @@ import { openBuddy } from "@gdg/ui/buddy/buddy-chat";
 import { cn } from "@gdg/ui/ui/cn";
 import { kindLabel } from "@gdg/ui/ui/kind-chip";
 
-export type ExplorerItem = { id: string; kind: EventKind; when: "upcoming" | "past"; text: string };
+export type ExplorerItem = {
+  id: string;
+  kind: EventKind;
+  when: "upcoming" | "past";
+  text: string;
+  level: "beginner" | "intermediate" | "advanced" | null;
+  topics: string[];
+  hasResources: boolean;
+};
+const LEVELS = [
+  ["beginner", "Beginner"],
+  ["intermediate", "Intermediate"],
+  ["advanced", "Advanced"],
+] as const;
 type When = "upcoming" | "past" | "all";
 
 const KIND_BG: Record<EventKind, string> = {
@@ -29,6 +42,10 @@ export function EventsExplorer({ items, cards }: { items: ExplorerItem[]; cards:
   const [when, setWhen] = useState<When>(hasUpcoming ? "upcoming" : "all");
   const [kind, setKind] = useState<EventKind | null>(null);
   const [query, setQuery] = useState("");
+  const [level, setLevel] = useState<ExplorerItem["level"]>(null);
+  const [topic, setTopic] = useState("");
+  const [withResources, setWithResources] = useState(false);
+  const topicId = useId();
   const q = useDeferredValue(query.trim().toLowerCase());
   const searchId = useId();
 
@@ -38,7 +55,18 @@ export function EventsExplorer({ items, cards }: { items: ExplorerItem[]; cards:
     for (const i of inWhen) counts.set(i.kind, (counts.get(i.kind) ?? 0) + 1);
     return [...counts.entries()];
   }, [inWhen]);
-  const shown = inWhen.filter((i) => (!kind || i.kind === kind) && (!q || i.text.includes(q)));
+  const topics = useMemo(() => [...new Set(inWhen.flatMap((i) => i.topics))].sort((a, b) => a.localeCompare(b)), [inWhen]);
+  const levelsPresent = useMemo(() => new Set(inWhen.map((i) => i.level).filter(Boolean)), [inWhen]);
+  const anyResources = inWhen.some((i) => i.hasResources);
+  const shown = inWhen.filter(
+    (i) =>
+      (!kind || i.kind === kind) &&
+      (!q || i.text.includes(q)) &&
+      // "Beginner" also shows events open to everyone (no level set): those welcome beginners too.
+      (!level || i.level === level || (level === "beginner" && i.level === null)) &&
+      (!topic || i.topics.includes(topic)) &&
+      (!withResources || i.hasResources),
+  );
   const count = (w: When) => items.filter((i) => w === "all" || i.when === w).length;
 
   const tabs: { id: When; label: string }[] = [
@@ -61,6 +89,8 @@ export function EventsExplorer({ items, cards }: { items: ExplorerItem[]; cards:
               onClick={() => {
                 setWhen(t.id);
                 setKind(null);
+                setTopic("");
+                setWithResources(false);
               }}
               className={cn(
                 "flex-1 rounded-full px-4 py-1.5 text-sm font-medium whitespace-nowrap transition-colors",
@@ -118,6 +148,56 @@ export function EventsExplorer({ items, cards }: { items: ExplorerItem[]; cards:
         </div>
       </div>
 
+      {(levelsPresent.size > 0 || topics.length > 0 || anyResources) && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 px-1">
+          {levelsPresent.size > 0 && (
+            <div role="group" aria-label="Filter by level" className="flex flex-wrap gap-2">
+              {LEVELS.filter(([v]) => levelsPresent.has(v) || (v === "beginner" && inWhen.some((i) => i.level === null))).map(([v, l]) => (
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={level === v}
+                  onClick={() => setLevel(level === v ? null : v)}
+                  className={cn("rounded-full border-2 border-ink px-3 py-1 text-sm font-medium transition-transform hover:-translate-y-0.5", level === v ? "bg-ink text-white" : "bg-white")}
+                >
+                  {l}
+                </button>
+              ))}
+            </div>
+          )}
+          {topics.length > 0 && (
+            <>
+              <label htmlFor={topicId} className="sr-only">
+                Filter by topic
+              </label>
+              <select
+                id={topicId}
+                value={topic}
+                onChange={(e) => setTopic(e.target.value)}
+                className="min-h-9 rounded-full border-2 border-ink bg-white px-3 text-sm font-medium"
+              >
+                <option value="">Any topic</option>
+                {topics.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
+          {anyResources && (
+            <button
+              type="button"
+              aria-pressed={withResources}
+              onClick={() => setWithResources(!withResources)}
+              className={cn("rounded-full border-2 border-ink px-3 py-1 text-sm font-medium transition-transform hover:-translate-y-0.5", withResources ? "bg-ink text-white" : "bg-g-blue-pastel")}
+            >
+              Has slides &amp; code
+            </button>
+          )}
+        </div>
+      )}
+
       <p className="sr-only" aria-live="polite">
         {shown.length} event{shown.length === 1 ? "" : "s"} shown
       </p>
@@ -136,9 +216,9 @@ export function EventsExplorer({ items, cards }: { items: ExplorerItem[]; cards:
           </button>
         </div>
       ) : (
-        <ul className="stagger mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {shown.map((i, n) => (
-            <li key={`${when}-${kind}-${i.id}`} className={cn("pop-in", i.when === "past" && "opacity-90 saturate-[.85]")} style={{ "--d": `${Math.min(n, 8) * 50}ms` } as CSSProperties}>
+            <li key={`${when}-${kind}-${level}-${topic}-${withResources}-${i.id}`} className={cn("pop-in", i.when === "past" && "opacity-90 saturate-[.85]")} style={{ "--d": `${Math.min(n, 8) * 50}ms` } as CSSProperties}>
               {cards[i.id]}
             </li>
           ))}

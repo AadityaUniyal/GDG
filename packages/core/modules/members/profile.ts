@@ -41,7 +41,21 @@ export const profileSchema = z.object({
   linkedinUrl: optionalUrl(/(^|\.)linkedin\.com$/, "LinkedIn"),
   websiteUrl: optionalUrl(/./, "website"),
   isPublic: z.boolean(),
-});
+  webProfile: z.boolean().default(false),
+  openToTeam: z.boolean().default(false),
+  skills: z
+    .string()
+    .default("")
+    .transform((v) => {
+      const seen = new Set<string>();
+      return v
+        .split(",")
+        .map((t) => t.trim().replace(/\s+/g, " "))
+        .filter((t) => t && !seen.has(t.toLowerCase()) && seen.add(t.toLowerCase()));
+    })
+    .pipe(z.array(z.string().max(30, "Keep each skill under 30 characters")).max(10, "Up to 10 skills")),
+})
+  .refine((p) => !p.webProfile || p.handle, { path: ["webProfile"], message: "Pick a handle first: your public page lives at /u/your-handle" });
 export type ProfileInput = z.infer<typeof profileSchema>;
 
 export async function getProfile(db: DbOrTx, userId: string) {

@@ -1,6 +1,7 @@
 /** One navigation config for every page (fixes the inconsistent-nav problem noted in DESIGN.md §2). */
 export const mainNav = [
   { href: "/events", label: "Events" },
+  { href: "/showcase", label: "Showcase" },
   { href: "/team", label: "Team" },
   { href: "/about", label: "About" },
 ] as const;

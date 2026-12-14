@@ -20,12 +20,22 @@ export const profiles = pgTable(
     linkedinUrl: text("linkedin_url"),
     websiteUrl: text("website_url"),
     isPublic: boolean("is_public").notNull().default(false),
+    /** Up to 10 short skill tags, shown on the public profile and used by the teammate finder. */
+    skills: text("skills").array().notNull().default(sql`'{}'::text[]`),
+    /**
+     * Anyone with the link can see /u/<handle> (name, bio, links, skills, badges, projects). Separate from isPublic,
+     * which only ever promised visibility to other members. Off by default; needs a handle.
+     */
+    webProfile: boolean("web_profile").notNull().default(false),
+    /** Listed in the hackathon teammate finder. Off by default. */
+    openToTeam: boolean("open_to_team").notNull().default(false),
     updatedAt: updatedAt(),
   },
   (t) => [
     check("profiles_handle_format", sql`${t.handle} ~ '^[a-z0-9][a-z0-9-]{1,38}$'`),
     check("profiles_grad_year_range", sql`${t.gradYear} between 2000 and 2100`),
     check("profiles_bio_length", sql`char_length(${t.bio}) <= 500`),
+    check("profiles_skills_count", sql`cardinality(${t.skills}) <= 10`),
   ],
 );
 

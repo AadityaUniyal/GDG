@@ -3,7 +3,7 @@
  * unit-tested and reused by the form builder preview.
  */
 import { z } from "zod";
-import { eventKindEnum } from "@gdg/core/db/schema";
+import { eventKindEnum, eventLevelEnum } from "@gdg/core/db/schema";
 import type { FormQuestion } from "@gdg/core/db/schema";
 
 export const FORM_QUESTION_TYPES = ["text", "textarea", "select", "checkbox", "url"] as const;
@@ -54,6 +54,27 @@ const optionalUrl = z
   .optional()
   .transform((v) => v ?? null);
 
+/** "Flutter, Gemini API" -> ["Flutter", "Gemini API"]: trimmed, de-duplicated (case-insensitive), at most 6. */
+export const topicsSchema = z
+  .string()
+  .default("")
+  .transform((v) => {
+    const seen = new Set<string>();
+    return v
+      .split(",")
+      .map((t) => t.trim().replace(/\s+/g, " "))
+      .filter((t) => t && !seen.has(t.toLowerCase()) && seen.add(t.toLowerCase()));
+  })
+  .pipe(z.array(z.string().max(30, "Keep each topic under 30 characters")).max(6, "At most 6 topics"));
+
+/** The checklist as items: one per non-empty line, leading "-", "*" or "[ ]" removed. */
+export function prepItems(prepMd: string): string[] {
+  return prepMd
+    .split("\n")
+    .map((l) => l.replace(/^\s*(?:[-*•]|\[\s?\])\s*/, "").trim())
+    .filter(Boolean);
+}
+
 export const eventInputSchema = z
   .object({
     title: z.string().trim().min(3, "Title is too short").max(120),
@@ -76,6 +97,13 @@ export const eventInputSchema = z
     waitlistEnabled: z.boolean(),
     registrationOpensAt: z.date().nullable(),
     registrationClosesAt: z.date().nullable(),
+    level: z
+      .enum(eventLevelEnum.enumValues)
+      .nullable()
+      .optional()
+      .transform((v) => v ?? null),
+    topics: topicsSchema,
+    prepMd: z.string().trim().max(2000, "Keep the checklist under 2,000 characters").default(""),
   })
   .superRefine((e, ctx) => {
     if (e.endsAt <= e.startsAt) ctx.addIssue({ code: "custom", path: ["endsAt"], message: "End must be after start" });

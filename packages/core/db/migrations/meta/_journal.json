@@ -22,6 +22,20 @@
       "when": 1797170015895,
       "tag": "0002_community",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797184887565,
+      "tag": "0003_engagement",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797185376824,
+      "tag": "0004_web_profile",
+      "breakpoints": true
     }
   ]
 }

@@ -14,6 +14,9 @@ export type ProfileValues = {
   linkedinUrl: string;
   websiteUrl: string;
   isPublic: boolean;
+  webProfile: boolean;
+  openToTeam: boolean;
+  skills: string;
 };
 
 type Props = {
@@ -31,7 +34,7 @@ export function ProfileForm({ action, initial, name, levelName, badges }: Props)
   const [state, formAction, pending] = useActionState(action, null);
   const [v, setV] = useState(initial);
   const set = <K extends keyof ProfileValues>(k: K) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-    setV((p) => ({ ...p, [k]: k === "isPublic" ? (e.target as HTMLInputElement).checked : e.target.value }));
+    setV((p) => ({ ...p, [k]: typeof p[k] === "boolean" ? (e.target as HTMLInputElement).checked : e.target.value }));
   const err = (k: string) => state?.fieldErrors?.[k];
 
   return (
@@ -54,6 +57,9 @@ export function ProfileForm({ action, initial, name, levelName, badges }: Props)
         <Field label="Bio" hint={`${v.bio.length} / 500`} error={err("bio")} htmlFor="bio">
           <textarea id="bio" name="bio" value={v.bio} onChange={set("bio")} rows={4} maxLength={500} placeholder="What you build, what you're learning, what you'd love help with." className={cn(inputCls, "py-2")} />
         </Field>
+        <Field label="Skills" hint="Comma-separated, up to 10. e.g. Flutter, Firebase, UI design" error={err("skills")} htmlFor="skills">
+          <input id="skills" name="skills" value={v.skills} onChange={set("skills")} maxLength={320} className={inputCls} aria-invalid={Boolean(err("skills"))} />
+        </Field>
         <div className="grid gap-5 md:grid-cols-3">
           <Field label="GitHub" error={err("githubUrl")} htmlFor="githubUrl">
             <input id="githubUrl" name="githubUrl" value={v.githubUrl} onChange={set("githubUrl")} placeholder="https://github.com/…" type="url" className={inputCls} aria-invalid={Boolean(err("githubUrl"))} />
@@ -70,6 +76,23 @@ export function ProfileForm({ action, initial, name, levelName, badges }: Props)
           <span>
             <span className="block font-medium">Let other members see my portfolio</span>
             <span className="block text-sm text-ink-muted">Used by the member directory when it launches: name, handle, bio, links and badges. Never your email or roll number.</span>
+          </span>
+        </label>
+        <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-off-white p-4">
+          <input type="checkbox" name="webProfile" checked={v.webProfile} onChange={set("webProfile")} className="mt-1 size-5 accent-ink" aria-describedby="webProfile-hint" />
+          <span>
+            <span className="block font-medium">Give me a public page I can share</span>
+            <span id="webProfile-hint" className="block text-sm text-ink-muted">
+              Anyone with the link can see {v.handle ? <span className="font-mono">/u/{v.handle.toLowerCase()}</span> : "your page"}: name, bio, skills, links, badges and published projects. Handy for a CV. Never your email or roll number.
+            </span>
+            {err("webProfile") && <span className="mt-1 block text-sm font-medium text-g-red-text">{err("webProfile")}</span>}
+          </span>
+        </label>
+        <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-off-white p-4">
+          <input type="checkbox" name="openToTeam" checked={v.openToTeam} onChange={set("openToTeam")} className="mt-1 size-5 accent-ink" />
+          <span>
+            <span className="block font-medium">I&apos;m looking for a hackathon team</span>
+            <span className="block text-sm text-ink-muted">Other signed-in members see your name, programme, year, bio, skills and GitHub/LinkedIn links in the teammate finder, plus which upcoming events you share with them.</span>
           </span>
         </label>
         <div className="flex flex-wrap items-center gap-3">
@@ -98,6 +121,20 @@ export function ProfileForm({ action, initial, name, levelName, badges }: Props)
             </p>
           )}
           <p className={cn("mt-4 whitespace-pre-line", !v.bio && "text-ink-muted italic")}>{v.bio || "Your bio goes here."}</p>
+          {v.skills.trim() && (
+            <ul className="mt-4 flex flex-wrap gap-1.5" aria-label="Skills">
+              {v.skills
+                .split(",")
+                .map((s) => s.trim())
+                .filter(Boolean)
+                .slice(0, 10)
+                .map((s) => (
+                  <li key={s} className="rounded-full border-2 border-ink bg-off-white px-2.5 py-0.5 text-xs">
+                    {s}
+                  </li>
+                ))}
+            </ul>
+          )}
           {badges.length > 0 && (
             <ul className="mt-4 flex flex-wrap gap-1.5" aria-label="Badges">
               {badges.slice(0, 6).map((b) => (
@@ -120,7 +157,7 @@ export function ProfileForm({ action, initial, name, levelName, badges }: Props)
                 </span>
               ))}
           </div>
-          <p className="mt-5 font-mono text-[11px] text-ink-muted uppercase">{v.isPublic ? "Visible to members" : "Private: only you see this"}</p>
+          <p className="mt-5 font-mono text-[11px] text-ink-muted uppercase">{v.webProfile ? "Public page: anyone with the link" : v.isPublic ? "Visible to members" : "Private: only you see this"}</p>
         </div>
       </aside>
     </div>

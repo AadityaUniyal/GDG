@@ -1,9 +1,14 @@
 export { academicTerm } from "./terms";
 export { getTeamForTerm, getRoles } from "./queries";
-export { getTeam, getCurrentTeam } from "./cached";
+export { getTeam, getCurrentTeam, getOpenOpenings, getAlumni } from "./cached";
+export { listAllOpenings, listOpenOpenings, listAlumni, openingInputSchema, OPENING_DOMAINS } from "./openings";
+export type { OpeningInput } from "./openings";
+export { createOpeningAction, setOpeningOpenAction, deleteOpeningAction } from "./openings-actions";
 export { listStaff, grantRole, revokeRole, RoleError } from "./roles";
 export { grantRoleAction, revokeRoleAction } from "./admin-actions";
 export type { RoleActionState } from "./admin-actions";
 export { getProfile, upsertProfile, profileSchema, profileCompleteness } from "./profile";
 export type { ProfileInput } from "./profile";
 export { saveProfileAction } from "./profile-actions";
+export { listTeammates, teammateSkills } from "./teammates";
+export type { Teammate } from "./teammates";

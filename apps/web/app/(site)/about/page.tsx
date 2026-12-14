@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { CodeWindow } from "@/components/landing/code-window";
 import { ButtonLink } from "@gdg/ui/ui/button";
@@ -82,6 +83,50 @@ const loop: { role: Role; label: string; title: string; body: string }[] = [
   { role: "build", label: "02", title: "Build", body: "Turn it into a project at a hackathon, in a team, with mentors around." },
   { role: "live", label: "03", title: "Ship", body: "Show what you made at community events and DevFest, and get feedback from people who build too." },
   { role: "celebrate", label: "04", title: "Get recognised", body: "Check-ins build your streak. Badges and certificates collect in your GDG Pass." },
+];
+
+/**
+ * Answers here describe how this site and GDG Pass actually work, so they can't drift from policy.
+ * Not answered yet because they need the chapter leads to confirm: whether every event is free,
+ * whether students from other colleges can attend, and the reporting contact for conduct issues.
+ */
+const FAQ: { q: string; a: ReactNode }[] = [
+  {
+    q: "Is this run by Google?",
+    a: "No. The chapter is run by Graphic Era students and is part of Google's GDG on Campus programme, which supports it with materials and connections. We are not Google and don't speak for it.",
+  },
+  {
+    q: "Do I need to know how to code?",
+    a: "No. Every event page shows its level. Beginner sessions assume you're starting from zero, and the “Before you come” checklist tells you what to install so you don't spend the session on setup.",
+  },
+  {
+    q: "How do I register for an event?",
+    a: (
+      <>
+        Open the event from <Link href="/events" className="underline underline-offset-4">Events</Link>, sign in with your Google account and press Register. Your ticket, with the QR code we scan at the door, lives in GDG Pass.
+      </>
+    ),
+  },
+  {
+    q: "What if an event is full?",
+    a: "If the organisers turned on a waitlist, join it. When someone cancels, the next person on the list gets their seat automatically, oldest first.",
+  },
+  {
+    q: "Do I get a certificate?",
+    a: "When an event gives certificates, they go to everyone who checked in at the door. You'll find them in GDG Pass, and each one has a link anyone can use to verify it.",
+  },
+  {
+    q: "Where do the slides and code go afterwards?",
+    a: "On the event's own page, under Resources, once the organisers add them. Attendees also get a short feedback form; organisers read every answer.",
+  },
+  {
+    q: "How do I join the core team?",
+    a: (
+      <>
+        Come to events and help out. When we&apos;re recruiting, open roles are listed on the <Link href="/team" className="underline underline-offset-4">Team page</Link> with how to apply.
+      </>
+    ),
+  },
 ];
 
 function Section({ id, label, title, intro, children }: { id: string; label: string; title: ReactNode; intro?: ReactNode; children: ReactNode }) {
@@ -217,6 +262,23 @@ export default function AboutPage() {
             </li>
           ))}
         </ol>
+      </Section>
+
+      {/* ---------- FAQ ---------- */}
+      <Section id="faq" label="Questions" title="Things people ask us">
+        <div className="mt-8 max-w-3xl divide-y-2 divide-ink/10 rounded-[var(--radius-tile)] border-2 border-ink bg-white">
+          {FAQ.map((f) => (
+            <details key={f.q} className="group px-5 py-1">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-3 text-lg font-medium [&::-webkit-details-marker]:hidden">
+                {f.q}
+                <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full border-2 border-ink transition-transform duration-200 group-open:rotate-45">
+                  +
+                </span>
+              </summary>
+              <p className="pb-4 text-ink-muted">{f.a}</p>
+            </details>
+          ))}
+        </div>
       </Section>
 
       {/* ---------- Next steps ---------- */}

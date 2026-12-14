@@ -8,7 +8,8 @@ import { ButtonLink } from "@gdg/ui/ui/button";
 import { DotsMotif, HalfDiscMotif, SlashesMotif, SparkleMotif, StarMotif } from "@gdg/ui/ui/illustrations";
 import { MonoLabel } from "@gdg/ui/ui/mono-label";
 import { PersonAvatar as Avatar, TONES, type Person } from "@gdg/ui/team/person-avatar";
-import { getCurrentTeam } from "@gdg/core/modules/members";
+import { getAlumni, getCurrentTeam, getOpenOpenings } from "@gdg/core/modules/members";
+import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Team",
@@ -64,10 +65,12 @@ function OrganizerCard({ person, i }: { person: Person; i: number }) {
   );
 }
 
+const CLOSES = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+
 const instagram = socialLinks.find((s) => s.label === "Instagram");
 
 export default async function TeamPage() {
-  const { term, members } = await getCurrentTeam();
+  const [{ term, members }, openings, alumni] = await Promise.all([getCurrentTeam(), getOpenOpenings(), getAlumni()]);
   const organizers = members.filter((m) => m.domain === "leadership");
   const groups = domainOrder
     .filter((d) => d !== "leadership")
@@ -137,6 +140,35 @@ export default async function TeamPage() {
         </div>
       )}
 
+      {alumni.length > 0 && (
+        <section aria-labelledby="alumni-title" className="border-y-2 border-ink bg-off-white">
+          <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+            <MonoLabel>Alumni</MonoLabel>
+            <h2 id="alumni-title" className="reveal-clip mt-2 text-3xl font-medium">Teams before us</h2>
+            <p className="mt-2 max-w-xl text-ink-muted">The people who ran the chapter in earlier years.</p>
+            <div className="mt-8 grid gap-8 md:grid-cols-2">
+              {alumni.map((t) => (
+                <section key={t.term} aria-labelledby={`term-${t.term}`}>
+                  <h3 id={`term-${t.term}`} className="font-mono text-sm tracking-wide uppercase">{t.term}</h3>
+                  <ul className="mt-3 divide-y divide-ink/10 rounded-[var(--radius-tile)] border-2 border-ink bg-white">
+                    {t.people.map((p, i) => (
+                      <li key={`${p.name}-${i}`} className="flex items-baseline justify-between gap-4 px-4 py-2.5">
+                        {p.handle ? (
+                          <Link href={`/u/${p.handle}`} className="font-medium underline-offset-4 hover:underline">{p.name}</Link>
+                        ) : (
+                          <span className="font-medium">{p.name}</span>
+                        )}
+                        <span className="text-right text-sm text-ink-muted">{p.title}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* ---------- Join ---------- */}
       <section aria-labelledby="join-title" className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
         <div className="reveal relative overflow-hidden rounded-[2rem] border-2 border-ink bg-ink p-8 text-white sm:p-12">
@@ -146,8 +178,31 @@ export default async function TeamPage() {
             Help run workshops, design posters, write code for this site, or host a session.
           </h2>
           <p className="mt-4 max-w-xl text-white/80">
-            Tell us what you&apos;d like to work on. Volunteers who show up become the next core team.
+            {openings.length > 0
+              ? "We're recruiting for the roles below. Volunteers who show up become the next core team."
+              : "Tell us what you'd like to work on. Volunteers who show up become the next core team."}
           </p>
+          {openings.length > 0 && (
+            <ul className="mt-8 grid gap-4 sm:grid-cols-2">
+              {openings.map((o) => (
+                <li key={o.id} className="flex flex-col rounded-[var(--radius-tile)] border-2 border-white/25 bg-white/5 p-5">
+                  <p className="font-mono text-xs tracking-wide text-white/60 uppercase">{domainLabel[o.domain] ?? o.domain}</p>
+                  <h3 className="mt-1 text-xl font-medium">{o.title}</h3>
+                  <p className="mt-2 flex-1 text-sm text-white/80">{o.description}</p>
+                  <p className="mt-4 flex flex-wrap items-center gap-3 text-sm">
+                    {o.applyUrl ? (
+                      <a href={o.applyUrl} target="_blank" rel="noopener noreferrer" className="rounded-full bg-white px-4 py-1.5 font-medium text-ink transition-transform hover:-translate-y-0.5">
+                        Apply<span className="sr-only"> for {o.title} (opens in a new tab)</span>
+                      </a>
+                    ) : (
+                      <span className="text-white/70">Talk to us at the next event</span>
+                    )}
+                    {o.closesAt && <span className="text-white/60">Closes {CLOSES.format(o.closesAt)}</span>}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
           <div className="mt-8 flex flex-wrap gap-3">
             {instagram && (
               <Magnetic>

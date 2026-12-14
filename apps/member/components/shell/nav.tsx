@@ -19,6 +19,8 @@ export const NAV: Item[] = [
   { href: "/app/badges", label: "Badges", icon: "medal", tone: "bg-g-yellow-pastel", primary: true },
   { href: "/app/certificates", label: "Certificates", icon: "scroll", tone: "bg-g-yellow-pastel" },
   { href: "/app/profile", label: "Profile", icon: "user", tone: "bg-g-green-pastel", primary: true },
+  { href: "/app/projects", label: "Projects", icon: "rocket", tone: "bg-g-green-pastel" },
+  { href: "/app/teammates", label: "Teammates", icon: "users", tone: "bg-g-blue-pastel" },
   { href: "/app/byte", label: "Ask Byte", icon: "bot", tone: "bg-white", primary: true },
 ];
 

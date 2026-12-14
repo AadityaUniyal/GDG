@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidateTag } from "next/cache";
+import { updatePublicTags } from "@gdg/core/lib/public-cache";
 import { db } from "@gdg/core/lib/db";
 import { requireUser } from "@gdg/core/lib/auth/session";
 import { eventTags } from "@gdg/core/modules/events/cached";
@@ -55,7 +56,8 @@ export async function cancelAction(registrationId: string, eventId: string): Pro
   const user = await requireUser();
   try {
     await cancel(db, { registrationId, userId: user.id });
-    revalidateTag(eventTags.seats(eventId), "max");
+    // Runs in GDG Pass, so the public site's seat count has to be cleared over there too.
+    await updatePublicTags(eventTags.seats(eventId));
     kickOutbox();
     return { ok: true, message: "Registration cancelled." };
   } catch (err) {

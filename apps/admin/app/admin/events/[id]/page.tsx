@@ -48,6 +48,9 @@ async function Workspace({ params }: Pick<PageProps<"/admin/events/[id]">, "para
           waitlistEnabled: event.waitlistEnabled,
           registrationOpensAt: toZonedInput(event.registrationOpensAt, tz),
           registrationClosesAt: toZonedInput(event.registrationClosesAt, tz),
+          level: event.level ?? "",
+          topics: event.topics.join(", "),
+          prepMd: event.prepMd,
         };
         const checklist = event.status === "draft" ? publishChecklist(event, new Date()) : [];
 

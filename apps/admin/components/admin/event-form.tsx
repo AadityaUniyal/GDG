@@ -20,6 +20,9 @@ export type EventFormValues = {
   waitlistEnabled: boolean;
   registrationOpensAt: string;
   registrationClosesAt: string;
+  level: string;
+  topics: string;
+  prepMd: string;
 };
 
 export const emptyEventValues: EventFormValues = {
@@ -38,6 +41,9 @@ export const emptyEventValues: EventFormValues = {
   waitlistEnabled: true,
   registrationOpensAt: "",
   registrationClosesAt: "",
+  level: "",
+  topics: "",
+  prepMd: "",
 };
 
 const KINDS = [
@@ -160,6 +166,41 @@ export function EventForm({
           <label htmlFor="bodyMd" className="font-medium">Description</label>
           <textarea id="bodyMd" name="bodyMd" rows={8} defaultValue={defaults.bodyMd} className={input} placeholder={"What will people learn or build?\n\nWho is it for? What should they bring?"} />
           <p className="mt-1 text-xs text-ink-muted">Plain text. Blank lines start new paragraphs.</p>
+        </div>
+      </fieldset>
+
+      <fieldset className="space-y-4 rounded-[var(--radius-tile)] border-2 border-ink p-5 lg:col-span-2">
+        <legend className="px-2 font-mono text-sm uppercase">For attendees</legend>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="level" className="font-medium">Level</label>
+            <select id="level" name="level" defaultValue={defaults.level} className={input}>
+              <option value="">Everyone welcome</option>
+              <option value="beginner">Beginner</option>
+              <option value="intermediate">Intermediate</option>
+              <option value="advanced">Advanced</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="topics" className="font-medium">Topics</label>
+            <input id="topics" name="topics" defaultValue={defaults.topics} placeholder="Flutter, Firebase" className={input} {...aria("topics")} />
+            <p className="mt-1 text-xs text-ink-muted">Comma-separated, up to 6. Used by the filters on the events page.</p>
+            <Err errors={errors} name="topics" />
+          </div>
+        </div>
+        <div>
+          <label htmlFor="prepMd" className="font-medium">Before you come</label>
+          <textarea
+            id="prepMd"
+            name="prepMd"
+            rows={4}
+            defaultValue={defaults.prepMd}
+            className={input}
+            placeholder={"Install Flutter and run flutter doctor\nBring a laptop and charger\nSign in to your Google account"}
+            {...aria("prepMd")}
+          />
+          <p className="mt-1 text-xs text-ink-muted">One item per line. Shown as a checklist on the event page and in the reminder email.</p>
+          <Err errors={errors} name="prepMd" />
         </div>
       </fieldset>
 

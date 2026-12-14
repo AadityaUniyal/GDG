@@ -49,6 +49,9 @@ async function Profile() {
           linkedinUrl: profile?.linkedinUrl ?? "",
           websiteUrl: profile?.websiteUrl ?? "",
           isPublic: profile?.isPublic ?? false,
+          webProfile: profile?.webProfile ?? false,
+          openToTeam: profile?.openToTeam ?? false,
+          skills: profile?.skills.join(", ") ?? "",
         }}
       />
     </>

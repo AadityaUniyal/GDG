@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { BuddyAvatar, type Mood } from "@gdg/ui/buddy/buddy-avatar";
 import { openBuddy } from "@gdg/ui/buddy/buddy-chat";
@@ -72,6 +73,11 @@ export function MeetByte() {
               </li>
             ))}
           </ul>
+          <p className="reveal mt-6">
+            <Link href="/start" className="font-medium underline underline-offset-4">
+              New to coding? Let Byte suggest where to start →
+            </Link>
+          </p>
           <p className="reveal mt-6 font-mono text-xs tracking-wide text-ink-muted uppercase">Answers come from the chapter&apos;s own event data</p>
         </div>
       </div>

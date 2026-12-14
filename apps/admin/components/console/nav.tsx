@@ -28,6 +28,7 @@ export const SECTIONS: { title: string; items: Item[] }[] = [
     title: "Community",
     items: [
       { href: "/admin/announcements", label: "Announcements", icon: "megaphone", perm: "announcements:manage", dot: "bg-g-yellow" },
+      { href: "/admin/projects", label: "Projects", icon: "globe", perm: "events:manage", dot: "bg-g-yellow" },
       { href: "/admin/byte", label: "Byte control room", icon: "bot", perm: "buddy:manage", dot: "bg-g-yellow" },
     ],
   },
@@ -35,6 +36,7 @@ export const SECTIONS: { title: string; items: Item[] }[] = [
     title: "Governance",
     items: [
       { href: "/admin/team", label: "Roles", icon: "shield", perm: "roles:manage", dot: "bg-g-green" },
+      { href: "/admin/openings", label: "Openings", icon: "plus", perm: "roles:manage", dot: "bg-g-green" },
       { href: "/admin/audit", label: "Audit log", icon: "log", perm: "audit:read", dot: "bg-g-green" },
     ],
   },

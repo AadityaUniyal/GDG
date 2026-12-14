@@ -9,6 +9,7 @@ import { Pool } from "pg";
 import * as schema from "../db/schema";
 import { mailerFromEnv } from "../lib/mail";
 import { drainOutbox } from "../modules/notifications/outbox-worker";
+import { enqueueDueReminders } from "../modules/notifications/reminders";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
 const db = drizzle(pool, { schema });
@@ -19,6 +20,8 @@ async function loop() {
   console.log(`outbox worker started (transport: ${mailer.name})`);
   while (!stopping) {
     try {
+      const queued = await enqueueDueReminders(db, new Date());
+      if (queued) console.log(new Date().toISOString(), `reminders checked: ${queued} due`);
       const r = await drainOutbox(db, mailer);
       if (r.claimed) console.log(new Date().toISOString(), r);
       if (r.claimed === 25) continue; // more waiting: go again immediately
