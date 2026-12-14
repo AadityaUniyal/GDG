@@ -68,7 +68,7 @@ export default function MemberLayout({ children }: LayoutProps<"/app">) {
       <Suspense fallback={<TabBarList pathname="" />}>
         <TabBar />
       </Suspense>
-      <BuddyChat aboveTabBar />
+      <BuddyChat phoneTabBar />
     </div>
   );
 }

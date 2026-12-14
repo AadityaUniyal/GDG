@@ -28,7 +28,7 @@ import { getShowcase } from "@gdg/core/modules/projects";
 import { ProjectCard } from "@/components/project-card";
 import { Suspense } from "react";
 import { getCurrentTeam } from "@gdg/core/modules/members";
-import { EmptyState } from "@gdg/ui/ui/empty-state";
+import { NoEventsYet } from "@/components/events/no-events";
 
 const topics = [
   "Android",
@@ -359,7 +359,7 @@ async function UpcomingEvents() {
   if (events.length === 0) {
     return (
       <div className="mt-8 rounded-[var(--radius-card)] border-2 border-dashed border-ink px-6">
-        <EmptyState title="Nothing on the calendar right now">Follow us on Instagram to hear about the next one first.</EmptyState>
+        <NoEventsYet />
       </div>
     );
   }
@@ -408,6 +408,8 @@ async function TeamTeaser() {
 
 async function Stats() {
   const stats = await getStats();
+  // "A chapter that shows up" next to zeros says the opposite. The band appears once the first event has run.
+  if (stats.events === 0) return null;
   const items = [
     { label: "Members", value: stats.members, bg: "bg-g-blue-ht", rot: "md:-rotate-2" },
     { label: "Events run", value: stats.events, bg: "bg-g-yellow-ht", rot: "md:rotate-1" },

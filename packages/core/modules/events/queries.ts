@@ -120,7 +120,8 @@ export async function getChapterStats(db: DbOrTx) {
   const [row] = await db
     .select({
       members: sql<number>`(select count(*)::int from ${users} where ${users.deletedAt} is null)`,
-      events: sql<number>`(select count(*)::int from ${events} where ${events.status} <> 'draft')`,
+      // "Events run": ones that have actually started, not upcoming or cancelled ones.
+      events: sql<number>`(select count(*)::int from ${events} where ${events.status} not in ('draft', 'cancelled') and ${events.startsAt} <= now())`,
       checkIns: sql<number>`(select count(*)::int from ${registrations} where ${registrations.checkedInAt} is not null)`,
     })
     .from(sql`(select 1) as one`);

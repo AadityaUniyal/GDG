@@ -29,6 +29,7 @@ export const metadata: Metadata = {
   description:
     "Google Developer Groups on Campus at Graphic Era University: workshops, study jams, hackathons and a community of student developers in Dehradun.",
   openGraph: { type: "website", siteName: "GDG on Campus Graphic Era University", locale: "en_IN" },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = { themeColor: "#ffffff" };

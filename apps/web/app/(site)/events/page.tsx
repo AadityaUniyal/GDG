@@ -5,6 +5,7 @@ import { EventCard } from "@/components/event-card";
 import { Countdown } from "@gdg/ui/events/countdown";
 import { EventsExplorer, type ExplorerItem } from "@/components/events/events-explorer";
 import { StartedText } from "@/components/events/started-text";
+import { NoEventsYet } from "@/components/events/no-events";
 import { formatEventDate } from "@gdg/core/lib/format";
 import { Magnetic } from "@gdg/ui/motion/magnetic";
 import { PointerSection } from "@gdg/ui/motion/pointer-section";
@@ -153,7 +154,9 @@ export default async function EventsPage() {
           <p className="rise-in mt-4 max-w-xl text-lg text-ink-muted" style={{ "--d": "160ms" } as CSSProperties}>
             {upcoming.length
               ? `${upcoming.length} event${upcoming.length === 1 ? "" : "s"} coming up, ${past.length} in the archive. Every one is open to every student.`
-              : "Nothing on the calendar right now. Browse the archive, or follow us so you hear first."}
+              : past.length
+                ? "Nothing on the calendar right now. Browse the archive below, or follow us so you hear first."
+                : "Workshops, study jams and hackathons for every student. The first ones are on the way."}
           </p>
 
           <div className="mt-10">{next ? <Featured event={next} /> : null}</div>
@@ -165,7 +168,13 @@ export default async function EventsPage() {
         {items.length ? (
           <EventsExplorer items={items} cards={cards} />
         ) : (
-          <p className="text-ink-muted">{next ? "That's the only event for now. More soon!" : "No events yet."}</p>
+          next ? (
+            <p className="text-ink-muted">That&apos;s the only event for now. More soon!</p>
+          ) : (
+            <div className="rounded-[var(--radius-card)] border-2 border-dashed border-ink px-6">
+              <NoEventsYet title="The first events are being planned" />
+            </div>
+          )
         )}
       </div>
     </>

@@ -17,8 +17,11 @@ export function openBuddy(question?: string) {
   window.dispatchEvent(new CustomEvent("buddy:open", { detail: { question } }));
 }
 
-/** `aboveTabBar`: lift the launcher on phones so it clears a fixed bottom tab bar (member app). */
-export function BuddyChat({ aboveTabBar = false }: { aboveTabBar?: boolean } = {}) {
+/**
+ * `phoneTabBar`: the page has a phone tab bar with its own Byte tab (GDG Pass). On phones the floating launcher
+ * then only covers content (ticket cards, the QR), so it is hidden below `lg` and Byte lives in the tab bar.
+ */
+export function BuddyChat({ phoneTabBar = false }: { phoneTabBar?: boolean } = {}) {
   const [open, setOpen] = useState(false);
   const [mood, setMood] = useState<Mood>("idle");
   const [messages, setMessages] = useState<Msg[]>([{ id: 0, role: "assistant", content: GREETING }]);
@@ -281,7 +284,7 @@ export function BuddyChat({ aboveTabBar = false }: { aboveTabBar?: boolean } = {
       )}
 
       {/* Launcher */}
-      <div className={cn("fixed right-4 z-[60] sm:right-5", aboveTabBar ? "bottom-24 lg:bottom-5" : "bottom-4 sm:bottom-5", open && "max-sm:hidden")}>
+      <div className={cn("fixed right-4 z-[60] sm:right-5", phoneTabBar ? "max-lg:hidden lg:bottom-5" : "bottom-4 sm:bottom-5", open && "max-sm:hidden")}>
         {teaser && !open && (
           <button
             type="button"

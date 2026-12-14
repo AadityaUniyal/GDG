@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useId, useRef, useState } from "react";
 import { cn } from "@gdg/ui/ui/cn";
 import { Icon, type IconName } from "../icons";
 
@@ -59,31 +60,92 @@ export function RailNavList({ pathname }: { pathname: string }) {
   );
 }
 
-/** Phones: the five most-used sections as a bottom tab bar. */
+/**
+ * Phones: the most-used sections as a bottom tab bar, plus "More" for the rest (events, certificates, projects,
+ * teammates). Without it those pages had no way in on a phone.
+ */
 export function TabBar() {
   return <TabBarList pathname={usePathname()} />;
 }
 
+const TAB = "flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-medium";
+
 export function TabBarList({ pathname }: { pathname: string }) {
+  const more = NAV.filter((i) => !i.primary);
   return (
     <nav aria-label="Member" className="fixed inset-x-3 bottom-3 z-40 rounded-3xl border-2 border-ink bg-white/95 p-1.5 shadow-hard backdrop-blur lg:hidden">
-      <ul className="grid grid-cols-5">
+      <ul className="grid grid-cols-6">
         {NAV.filter((i) => i.primary).map((item) => {
           const active = isActive(pathname, item.href);
           return (
             <li key={item.href}>
-              <Link
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={cn("flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-medium", active && "bg-ink text-white")}
-              >
+              <Link href={item.href} aria-current={active ? "page" : undefined} className={cn(TAB, active && "bg-ink text-white")}>
                 <Icon name={item.icon} size={20} />
                 {item.label.replace("Ask ", "")}
               </Link>
             </li>
           );
         })}
+        <li>
+          {/* Keyed on the path so the menu closes after navigating. */}
+          <MoreMenu key={pathname} items={more} pathname={pathname} />
+        </li>
       </ul>
     </nav>
+  );
+}
+
+function MoreMenu({ items, pathname }: { items: Item[]; pathname: string }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const menuId = useId();
+  const current = items.some((i) => isActive(pathname, i.href));
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onDown = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDown);
+    };
+  }, [open]);
+
+  return (
+    <div ref={ref}>
+      {open && (
+        <ul id={menuId} className="pop-in absolute right-1.5 bottom-[calc(100%+10px)] w-56 rounded-3xl border-2 border-ink bg-white p-1.5 shadow-hard">
+          {items.map((item) => {
+            const active = isActive(pathname, item.href);
+            return (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn("flex min-h-11 items-center gap-3 rounded-2xl px-2 py-1.5 font-medium", active ? "bg-ink text-white" : "hover:bg-off-white")}
+                >
+                  <span className={cn("grid size-8 place-items-center rounded-xl border-2 border-ink text-ink", item.tone)}>
+                    <Icon name={item.icon} size={16} />
+                  </span>
+                  {item.label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={menuId}
+        onClick={() => setOpen((o) => !o)}
+        className={cn(TAB, (open || current) && "bg-ink text-white")}
+      >
+        <Icon name="more" size={20} />
+        More
+      </button>
+    </div>
   );
 }
