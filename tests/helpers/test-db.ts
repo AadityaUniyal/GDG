@@ -1,9 +1,10 @@
 /**
  * Test database. Two modes:
  *  - TEST_DATABASE_URL set (CI): a real PostgreSQL server, so concurrent transactions really race.
- *    Each test file gets its own throwaway database (created here, dropped on close), because Vitest runs
- *    files in parallel and a shared database would be wiped by one file while another is using it.
- *    The role in the URL needs CREATEDB. Never point it at a server you care about.
+ *    Each test file gets its own database (gdg_test_*), because Vitest runs files in parallel and a shared
+ *    database would be wiped by one file while another is using it. They are not dropped: the CI Postgres
+ *    container is thrown away after the job, and a forced drop killed still-open connections, which Vitest
+ *    reported as an unhandled error. The role in the URL needs CREATEDB. Never point it at a server you care about.
  *  - Otherwise: in-process PGlite (real Postgres compiled to WASM). Same SQL and constraints;
  *    transactions are serialised, so it checks correctness but not lock contention.
  */
@@ -21,31 +22,21 @@ export async function createTestDb(): Promise<TestDb> {
     const { Client, Pool } = await import("pg");
     const { drizzle } = await import("drizzle-orm/node-postgres");
     const { migrate } = await import("drizzle-orm/node-postgres/migrator");
-    const admin = async (statement: string) => {
-      const c = new Client({ connectionString: url });
-      await c.connect();
-      try {
-        await c.query(statement);
-      } finally {
-        await c.end();
-      }
-    };
     // Letters, digits and underscores only, so it is safe to put in the statement.
     const name = `gdg_test_${process.pid}_${Math.random().toString(36).slice(2, 10)}`;
-    await admin(`create database "${name}"`);
+    const admin = new Client({ connectionString: url });
+    await admin.connect();
+    try {
+      await admin.query(`create database "${name}"`);
+    } finally {
+      await admin.end();
+    }
     const own = new URL(url);
     own.pathname = `/${name}`;
     const pool = new Pool({ connectionString: own.toString(), max: 20 });
     const db = drizzle(pool, { schema });
     await migrate(db, { migrationsFolder: MIGRATIONS });
-    return {
-      db: db as unknown as Db,
-      mode: "postgres",
-      close: async () => {
-        await pool.end();
-        await admin(`drop database if exists "${name}" with (force)`);
-      },
-    };
+    return { db: db as unknown as Db, mode: "postgres", close: () => pool.end() };
   }
 
   const { PGlite } = await import("@electric-sql/pglite");
