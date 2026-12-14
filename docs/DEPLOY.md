@@ -18,6 +18,7 @@ All are set for **production** only. Values live in Vercel; never commit them.
 
 - **All three projects:** `DATABASE_URL` (Neon *pooled* URL), `BETTER_AUTH_SECRET` (same value in all three), `BETTER_AUTH_URL`, `SITE_URL`, `DB_POOL_MAX=1`.
 - **Portal only:** `JOBS_SECRET`, `MAIL_TRANSPORT`, `AWS_ROLE_ARN`, `BUDDY_AI=bedrock`, `BUDDY_AWS_REGION`.
+  `JOBS_SECRET` must match the EventBridge connection that runs the outbox every 15 minutes; see `infra/aws/outbox-schedule/README.md`.
 - **Admin:** `BUDDY_AI`, `BUDDY_AWS_REGION` and `AWS_ROLE_ARN`. These only feed the Byte control room's config panel.
 - **Portal, Google sign-in:** `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Without them nobody can sign in, because email/password login only exists locally.
 - **Optional, portal:** `MEMBER_APP_URL` and `ADMIN_APP_URL` override where `/app` and `/admin` are forwarded. On Vercel they default to `https://gdg-geu-member.vercel.app` and `https://gdg-geu-admin.vercel.app`.

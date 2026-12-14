@@ -4,8 +4,8 @@ import { mailerFromEnv } from "@gdg/core/lib/mail";
 import { drainOutbox, enqueueDueReminders } from "@gdg/core/modules/notifications";
 
 /**
- * Cron target: `curl -X POST -H "Authorization: Bearer $JOBS_SECRET" https://…/api/jobs/outbox`
- * every minute (systemd timer on the server). Safe to call often and in parallel.
+ * Called every 15 minutes by an AWS EventBridge rule (infra/aws/outbox-schedule) with
+ * `Authorization: Bearer $JOBS_SECRET`. Safe to call often and in parallel.
  * Each run also queues day-before reminders (idempotent per registration).
  */
 export async function POST(request: Request) {
