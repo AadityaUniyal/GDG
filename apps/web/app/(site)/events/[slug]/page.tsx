@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { EventRecap } from "@/components/reels/from-the-room";
+import { reelsForEvent } from "@/content/reels";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, ViewTransition } from "react";
@@ -88,6 +90,8 @@ async function EventDetails({ params }: Pick<PageProps<"/events/[slug]">, "param
             ))}
           </ul>
         )}
+
+        <EventRecap clips={reelsForEvent(event.slug)} />
 
         <PrepChecklist items={prepItems(event.prepMd)} />
         <Suspense fallback={null}>

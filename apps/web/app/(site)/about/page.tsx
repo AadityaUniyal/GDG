@@ -9,6 +9,15 @@ import { NotchCard } from "@gdg/ui/ui/notch-card";
 import { ROLES, type Role } from "@gdg/ui/ui/roles";
 import { TabCard } from "@gdg/ui/ui/tab-card";
 
+// White on the brand fills is 3.1–3.9:1, too low for 18px text. The darker "-text" shades give 5–5.8:1;
+// yellow keeps ink text (DESIGN.md colour roles).
+const NUMBER_FILL: Record<Role, string> = {
+  learn: "bg-g-blue-text text-white",
+  build: "bg-g-green-text text-white",
+  live: "bg-g-red-text text-white",
+  celebrate: "bg-g-yellow text-ink",
+};
+
 export const metadata: Metadata = {
   title: "About",
   description:
@@ -219,7 +228,7 @@ export default function AboutPage() {
                 className={`group relative flex flex-col rounded-[var(--radius-card)] border-2 border-white bg-white p-6 text-ink transition-[translate,box-shadow] duration-200 hover:-translate-y-1 hover:shadow-[6px_6px_0_0_var(--color-g-yellow)] ${i === 0 ? "lg:col-span-2" : ""}`}
               >
                 <span
-                  className={`grid size-12 place-items-center rounded-full border-2 border-ink font-mono text-lg font-bold transition-transform duration-300 group-hover:-rotate-12 ${ROLES[p.role].fill} ${p.role === "celebrate" ? "text-ink" : "text-white"}`}
+                  className={`grid size-12 place-items-center rounded-full border-2 border-ink font-mono text-lg font-bold transition-transform duration-300 group-hover:-rotate-12 ${NUMBER_FILL[p.role]}`}
                 >
                   {p.n}
                 </span>

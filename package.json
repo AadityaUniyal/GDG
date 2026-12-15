@@ -24,7 +24,8 @@
     "db:studio": "npm run db:studio -w @gdg/core",
     "grant": "npm run grant -w @gdg/core --",
     "jobs:outbox": "npm run jobs:outbox -w @gdg/core",
-    "db:demo": "npm run db:demo -w @gdg/core --"
+    "db:demo": "npm run db:demo -w @gdg/core --",
+    "reel": "node scripts/make-reel.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",

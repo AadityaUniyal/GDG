@@ -63,7 +63,7 @@ function Featured({ event }: { event: PublicEvent }) {
         <div className="grid lg:grid-cols-[1.3fr_1fr]">
           <div className="relative p-6 sm:p-10">
             <div className="flex flex-wrap items-center gap-3">
-              <span className="rounded-full border-2 border-ink bg-g-red px-3 py-1 font-mono text-xs font-bold tracking-wider text-white uppercase">
+              <span className="rounded-full border-2 border-ink bg-g-red-text px-3 py-1 font-mono text-xs font-bold tracking-wider text-white uppercase">
                 <StartedText at={event.startsAt.toISOString()} before="Next up" after="On now" />
               </span>
               <KindChip kind={event.kind} />

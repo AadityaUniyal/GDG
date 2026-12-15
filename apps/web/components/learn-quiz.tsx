@@ -88,12 +88,16 @@ export function LearnQuiz() {
   };
 
   return (
-    <div className="grid items-start gap-10 md:grid-cols-[18rem_1fr]">
-      <div className="relative mx-auto grid w-full max-w-72 place-items-center pt-10">
-        <div aria-hidden="true" className="absolute top-0 right-0 rounded-2xl rounded-bl-md border-2 border-ink bg-white px-3 py-1.5 text-sm font-medium shadow-hard">
+    <div className="grid items-start gap-6 md:grid-cols-[18rem_1fr] md:gap-10">
+      {/* Phones: a small Byte beside its speech bubble, so the first question is on screen without scrolling. */}
+      <div className="relative flex items-center gap-3 md:mx-auto md:grid md:w-full md:max-w-72 md:place-items-center md:pt-10">
+        <div
+          aria-hidden="true"
+          className="order-2 rounded-2xl rounded-bl-md border-2 border-ink bg-white px-3 py-1.5 text-sm font-medium shadow-hard md:absolute md:top-0 md:right-0"
+        >
           {bubble}
         </div>
-        <BuddyAvatar mood={mood} size={200} />
+        <BuddyAvatar mood={mood} size={200} className="size-20 shrink-0 md:size-[200px]" />
       </div>
 
       <div aria-live="polite">

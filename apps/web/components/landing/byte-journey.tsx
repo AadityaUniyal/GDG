@@ -119,8 +119,11 @@ export function ByteJourney() {
                   key={ch.key}
                   aria-hidden={i !== chapter}
                   className={cn(
-                    "absolute inset-0 transition-[opacity,translate] duration-500 ease-out",
-                    i === chapter ? "translate-y-0 opacity-100" : i < chapter ? "-translate-y-4 opacity-0" : "translate-y-4 opacity-0",
+                    // The old chapter leaves quickly and the new one waits for it, so the two never sit on top of each other.
+                    "absolute inset-0 transition-[opacity,translate] ease-out",
+                    i === chapter
+                      ? "translate-y-0 opacity-100 delay-200 duration-400"
+                      : cn("pointer-events-none opacity-0 duration-150", i < chapter ? "-translate-y-4" : "translate-y-4"),
                   )}
                 >
                   <span className={cn("inline-block rounded-full border-2 border-ink px-3 py-1 font-mono text-xs uppercase", ch.tone)}>{ch.kicker}</span>

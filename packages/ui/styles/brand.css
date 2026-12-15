@@ -639,6 +639,8 @@ span.rise-in {
 
 :root {
   color-scheme: light; /* The brand guide is light-first; dark mode is a Phase 4 item. */
+  /* In-page links and focus land below the sticky site header instead of under it. */
+  scroll-padding-top: 5.5rem;
 }
 
 body {

@@ -160,7 +160,7 @@ async function Home() {
                     {a.publishedAt && <span>{SHORT.format(a.publishedAt)}</span>}
                   </div>
                   <h3 className="mt-1 font-medium">{a.title}</h3>
-                  <div className="mt-1 text-sm leading-relaxed [&_a]:underline">
+                  <div className="mt-1 text-sm leading-relaxed [&_a]:text-ink [&_a]:underline">
                     <RichText text={a.body} />
                   </div>
                 </li>

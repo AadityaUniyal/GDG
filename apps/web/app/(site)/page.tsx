@@ -29,6 +29,7 @@ import { ProjectCard } from "@/components/project-card";
 import { Suspense } from "react";
 import { getCurrentTeam } from "@gdg/core/modules/members";
 import { NoEventsYet } from "@/components/events/no-events";
+import { FromTheRoom } from "@/components/reels/from-the-room";
 
 const topics = [
   "Android",
@@ -153,6 +154,9 @@ export default function HomePage() {
         </div>
         <UpcomingEvents />
       </section>
+
+      {/* Event clips (content/reels.ts). Nothing renders until there are some. */}
+      <FromTheRoom />
 
       <Stats />
 
@@ -282,7 +286,7 @@ async function LiveBanner() {
   return (
     <Link
       href={`/events/${live.slug}`}
-      className="group flex items-center justify-center gap-3 border-b-2 border-ink bg-g-red px-4 py-2.5 text-sm font-medium text-white"
+      className="group flex items-center justify-center gap-3 border-b-2 border-ink bg-g-red-text px-4 py-2.5 text-sm font-medium text-white"
     >
       <span className="relative flex size-2.5" aria-hidden="true">
         <span className="absolute inline-flex size-full animate-ping rounded-full bg-white opacity-75" />

@@ -300,14 +300,14 @@ export function BuddyChat({ phoneTabBar = false }: { phoneTabBar?: boolean } = {
           onClick={toggle}
           aria-expanded={open}
           aria-label={open ? `Close chat with ${NAME}` : `Chat with ${NAME}, the GDG buddy`}
-          className="group relative grid size-[72px] place-items-center rounded-full border-2 border-ink bg-g-yellow-ht shadow-hard transition-transform hover:-translate-y-1 active:translate-y-0 sm:size-20"
+          className="group relative grid size-14 place-items-center rounded-full border-2 border-ink bg-g-yellow-ht shadow-hard transition-transform hover:-translate-y-1 active:translate-y-0 sm:size-20"
         >
           <span aria-hidden="true" className="absolute inset-1 rounded-full bg-dots opacity-60" />
-          <span className="relative -mt-1">
+          <span className="relative -mt-1 scale-[0.78] sm:scale-100">
             <BuddyAvatar mood={open ? "happy" : mood} size={50} />
           </span>
           {!open && (
-            <span aria-hidden="true" className="absolute -top-1 -right-1 grid size-6 place-items-center rounded-full border-2 border-ink bg-g-red text-xs font-bold text-white">
+            <span aria-hidden="true" className="absolute -top-1 -right-1 grid size-5 place-items-center sm:size-6 rounded-full border-2 border-ink bg-g-red text-xs font-bold text-white">
               ?
             </span>
           )}

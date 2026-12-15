@@ -60,15 +60,16 @@ function FooterList({ title, items }: { title: string; items: { href: string; la
   return (
     <nav aria-label={title}>
       <p className="font-mono text-sm tracking-wide text-ink-muted uppercase">{title}</p>
-      <ul className="mt-3 space-y-2">
+      {/* py-1.5 gives each link a tap target of at least 32px (WCAG 2.5.8 asks for 24px). */}
+      <ul className="mt-2">
         {items.map((item) => (
           <li key={item.href}>
             {item.external ? (
-              <a href={item.href} className="font-medium underline-offset-4 hover:underline" rel="noopener noreferrer" target="_blank">
+              <a href={item.href} className="inline-block py-1.5 font-medium underline-offset-4 hover:underline" rel="noopener noreferrer" target="_blank">
                 {item.label} <span className="sr-only">(opens in a new tab)</span>
               </a>
             ) : (
-              <Link href={item.href} className="font-medium underline-offset-4 hover:underline">
+              <Link href={item.href} className="inline-block py-1.5 font-medium underline-offset-4 hover:underline">
                 {item.label}
               </Link>
             )}
