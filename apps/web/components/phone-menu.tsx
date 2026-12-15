@@ -2,18 +2,32 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { Suspense, useEffect, useId, useRef, useState } from "react";
 import { AppLink } from "@gdg/ui/ui/button";
 import { cn } from "@gdg/ui/ui/cn";
 
-/** The site's links behind a "Menu" button on phones. Closes on navigation, Escape and a tap outside. */
-export function PhoneMenu({ items }: { items: readonly { href: string; label: string }[] }) {
+type Items = readonly { href: string; label: string }[];
+
+/**
+ * The site's links behind a "Menu" button on phones. Closes on navigation, Escape and a tap outside.
+ * Reading the URL must sit inside Suspense (pages are prerendered); the fallback is the same menu without the
+ * current-page highlight, so the button works in the static shell too.
+ */
+export function PhoneMenu({ items }: { items: Items }) {
+  return (
+    <Suspense fallback={<Menu items={items} pathname={null} />}>
+      <MenuAtPath items={items} />
+    </Suspense>
+  );
+}
+
+function MenuAtPath({ items }: { items: Items }) {
   const pathname = usePathname();
   // Keyed on the path so a navigation resets it closed.
   return <Menu key={pathname} items={items} pathname={pathname} />;
 }
 
-function Menu({ items, pathname }: { items: readonly { href: string; label: string }[]; pathname: string }) {
+function Menu({ items, pathname }: { items: Items; pathname: string | null }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
@@ -59,7 +73,7 @@ function Menu({ items, pathname }: { items: readonly { href: string; label: stri
         className="pop-in absolute inset-x-3 top-[calc(100%+8px)] rounded-[1.5rem] border-2 border-ink bg-white p-2 shadow-hard-lg"
       >
         {items.map((item) => {
-          const current = pathname === item.href || pathname.startsWith(`${item.href}/`);
+          const current = pathname !== null && (pathname === item.href || pathname.startsWith(`${item.href}/`));
           return (
             <li key={item.href}>
               <Link
