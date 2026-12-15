@@ -140,6 +140,16 @@ span.rise-in {
   animation: rise-in 800ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   animation-delay: var(--d, 0ms);
 }
+/* Menus and popovers: a quick fade and drop. No scale, so a full-width panel never widens the page. */
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+.drop-in {
+  animation: drop-in 160ms ease-out both;
+}
 @keyframes marker-draw {
   from {
     background-size: 0% 100%;
@@ -889,6 +899,7 @@ body {
   .animate-blink,
   .reveal,
   .rise-in,
+  .drop-in,
   .marker-draw,
   .pop-in,
   .scroll-drift,

@@ -70,7 +70,7 @@ function Menu({ items, pathname }: { items: Items; pathname: string | null }) {
       <ul
         id={id}
         hidden={!open}
-        className="pop-in absolute inset-x-3 top-[calc(100%+8px)] rounded-[1.5rem] border-2 border-ink bg-white p-2 shadow-hard-lg"
+        className="drop-in absolute inset-x-3 top-[calc(100%+8px)] rounded-[1.5rem] border-2 border-ink bg-white p-2 shadow-hard-lg"
       >
         {items.map((item) => {
           const current = pathname !== null && (pathname === item.href || pathname.startsWith(`${item.href}/`));
