@@ -18,7 +18,7 @@ import { Icon } from "@/components/icons";
 import { BadgeMedal } from "@/components/pass/badge-medal";
 import { Skeleton } from "@/components/pass/page-header";
 import { StreakStrip } from "@/components/pass/streak-strip";
-import { firstName, getMember, getProgress } from "@/lib/member";
+import { firstName, getMember, getProgress, greeting } from "@/lib/member";
 
 // The layout's title template only applies to child segments, so this page (same segment) sets the full title.
 export const metadata: Metadata = { title: { absolute: "Home · GDG Pass" } };
@@ -72,7 +72,9 @@ async function Home() {
         <div className="relative p-6 sm:p-8">
           <div className="pass-stripes" aria-hidden="true" />
           <p className="font-mono text-xs text-ink-muted uppercase">GDG Pass · Member since {SINCE.format(user.createdAt)}</p>
-          <h1 className="mt-3 text-4xl font-medium sm:text-5xl">Hi, {firstName(user.name)}</h1>
+          <h1 className="mt-3 text-4xl font-medium sm:text-5xl">
+            {greeting(now)}, {firstName(user.name)}
+          </h1>
           <p className="mt-1 text-ink-muted">
             {profile?.handle ? `@${profile.handle}` : user.email}
             {profile?.program && ` · ${profile.program}`}

@@ -12,6 +12,14 @@ const GREETING = `Hi! I'm **${NAME}** 👋, the GDG GEU buddy. Ask me what's com
 const SUGGESTIONS = ["What's the next event?", "How do I register?", "Where's my ticket?", "Who are the organizers?", "Any hackathons?"];
 const TEASER_KEY = "buddy-teaser-seen";
 
+/** The "psst" bubble, in tune with the visitor's clock. Never claims an event exists: Byte answers that when asked. */
+function teaserLine(hour: number) {
+  if (hour >= 5 && hour < 12) return "Morning! Ask me what's on this week ☀️";
+  if (hour >= 17 && hour < 22) return "Evening! Want to know what's coming up? 👀";
+  if (hour >= 22 || hour < 5) return "Still coding this late? Ask me what's coming up 🌙";
+  return "Psst! Ask me what's on this week 👀";
+}
+
 /** Opens the buddy from anywhere: `openBuddy("Any workshops?")`. */
 export function openBuddy(question?: string) {
   window.dispatchEvent(new CustomEvent("buddy:open", { detail: { question } }));
@@ -28,7 +36,7 @@ export function BuddyChat({ phoneTabBar = false }: { phoneTabBar?: boolean } = {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<"ai" | "scripted" | null>(null);
-  const [teaser, setTeaser] = useState(false);
+  const [teaser, setTeaser] = useState<string | null>(null);
 
   const nextId = useRef(1);
   const abort = useRef<AbortController | null>(null);
@@ -101,7 +109,7 @@ export function BuddyChat({ phoneTabBar = false }: { phoneTabBar?: boolean } = {
     const onOpen = (e: Event) => {
       const q = (e as CustomEvent<{ question?: string }>).detail?.question;
       setOpen(true);
-      setTeaser(false);
+      setTeaser(null);
       if (q) void send(q);
     };
     window.addEventListener("buddy:open", onOpen);
@@ -112,10 +120,10 @@ export function BuddyChat({ phoneTabBar = false }: { phoneTabBar?: boolean } = {
   useEffect(() => {
     if (sessionStorage.getItem(TEASER_KEY)) return;
     const show = setTimeout(() => {
-      setTeaser(true);
+      setTeaser(teaserLine(new Date().getHours()));
       sessionStorage.setItem(TEASER_KEY, "1");
     }, 5000);
-    const hide = setTimeout(() => setTeaser(false), 14000);
+    const hide = setTimeout(() => setTeaser(null), 14000);
     return () => {
       clearTimeout(show);
       clearTimeout(hide);
@@ -142,7 +150,7 @@ export function BuddyChat({ phoneTabBar = false }: { phoneTabBar?: boolean } = {
   useEffect(() => () => abort.current?.abort(), []);
 
   const toggle = () => {
-    setTeaser(false);
+    setTeaser(null);
     setOpen((o) => {
       if (o) launcherRef.current?.focus();
       else flashMood("wave", 1800);
@@ -291,7 +299,7 @@ export function BuddyChat({ phoneTabBar = false }: { phoneTabBar?: boolean } = {
             onClick={toggle}
             className="buddy-msg absolute right-2 bottom-[calc(100%+10px)] w-max max-w-[220px] rounded-2xl rounded-br-md border-2 border-ink bg-white px-3.5 py-2 text-left text-sm font-medium shadow-hard"
           >
-            Psst! Ask me what&apos;s on this week 👀
+            {teaser}
           </button>
         )}
         <button

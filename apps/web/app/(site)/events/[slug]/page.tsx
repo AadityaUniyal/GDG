@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { Countdown } from "@/components/events/countdown";
+import { ShareButton } from "@/components/events/share-button";
+import { siteUrl } from "@gdg/core/lib/site";
 import { EventRecap } from "@/components/reels/from-the-room";
 import { reelsForEvent } from "@/content/reels";
 import Link from "next/link";
@@ -65,9 +68,12 @@ async function EventDetails({ params }: Pick<PageProps<"/events/[slug]">, "param
     <article className="mt-6 grid gap-10 lg:grid-cols-[1fr_22rem]">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <div>
-        <ViewTransition name={eventVt.kind(event.slug)} share="morph" default="none">
-          <KindChip kind={event.kind} />
-        </ViewTransition>
+        <div className="flex flex-wrap items-center gap-3">
+          <ViewTransition name={eventVt.kind(event.slug)} share="morph" default="none">
+            <KindChip kind={event.kind} />
+          </ViewTransition>
+          {event.status !== "cancelled" && <Countdown startsAt={event.startsAt.toISOString()} endsAt={event.endsAt.toISOString()} />}
+        </div>
         <ViewTransition name={eventVt.title(event.slug)} share="morph" default="none">
           <h1 className="mt-4 text-4xl font-medium tracking-tight sm:text-5xl">{event.title}</h1>
         </ViewTransition>
@@ -127,16 +133,30 @@ async function EventDetails({ params }: Pick<PageProps<"/events/[slug]">, "param
           <SeatPanel eventId={event.id} slug={event.slug} form={event.registrationForm} />
         </Suspense>
         {event.status !== "cancelled" && event.status !== "completed" && (
-          <a
-            href={googleCalendarUrl(event)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-4 flex items-center justify-center gap-2 rounded-full border-2 border-ink bg-white px-5 py-2.5 font-medium transition-[translate,background-color] hover:-translate-y-0.5 hover:bg-off-white"
-          >
-            Add to Google Calendar
-            <span className="sr-only">(opens in a new tab)</span>
-          </a>
+          <div className="mt-4 rounded-[var(--radius-tile)] border-2 border-ink bg-white p-4">
+            <p className="font-mono text-xs tracking-wide text-ink-muted uppercase">Add to your calendar</p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <a
+                href={googleCalendarUrl(event)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex min-h-11 items-center justify-center rounded-full border-2 border-ink bg-g-blue-pastel px-3 text-sm font-medium transition-transform hover:-translate-y-0.5"
+              >
+                Google
+                <span className="sr-only"> Calendar (opens in a new tab)</span>
+              </a>
+              <a
+                href={`/events/${event.slug}/calendar.ics`}
+                download={`${event.slug}.ics`}
+                className="flex min-h-11 items-center justify-center rounded-full border-2 border-ink bg-g-yellow-pastel px-3 text-sm font-medium transition-transform hover:-translate-y-0.5"
+              >
+                Apple / Outlook
+                <span className="sr-only"> (downloads a calendar file)</span>
+              </a>
+            </div>
+          </div>
         )}
+        <ShareButton url={`${siteUrl}/events/${event.slug}`} title={event.title} className="mt-3 w-full" />
       </aside>
     </article>
   );

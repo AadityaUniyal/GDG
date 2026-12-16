@@ -658,6 +658,25 @@ body {
   color: var(--color-ink);
 }
 
+/* Selecting text paints it with the same yellow as the headline marker. Ink on #ffd427 is 11:1. */
+::selection {
+  background: var(--color-g-yellow-ht);
+  color: var(--color-ink);
+}
+
+/* Scrollbars in ink, where the browser supports styling them. */
+html {
+  scrollbar-color: var(--color-ink) #f1f3f4;
+}
+
+/* No single-word last lines in body copy. Headings already use text-balance. */
+p,
+li,
+dd,
+blockquote {
+  text-wrap: pretty;
+}
+
 /* One visible focus style everywhere (WCAG 2.4.7 / 2.4.11). */
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: 3px solid var(--color-g-blue-text);

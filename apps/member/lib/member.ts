@@ -25,3 +25,12 @@ export const getProgress = cache(async (userId: string) => {
 });
 
 export const firstName = (name: string) => name.split(" ")[0] || name;
+
+/** "Good morning" and friends, by the hour in Dehradun (IST), since the chapter and nearly every member are there. */
+export function greeting(now: Date) {
+  const h = Number(new Intl.DateTimeFormat("en-IN", { hour: "numeric", hourCycle: "h23", timeZone: "Asia/Kolkata" }).format(now));
+  if (h >= 5 && h < 12) return "Good morning";
+  if (h >= 12 && h < 17) return "Good afternoon";
+  if (h >= 17 && h < 22) return "Good evening";
+  return "Up late";
+}
