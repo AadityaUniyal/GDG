@@ -27,6 +27,7 @@ describe("buddy facts", () => {
     expect(flutter.state).toBe("open");
     expect(stateLabel(flutter)).toBe("registration open · 2 seats left");
     expect(stateLabel({ state: "open", seatsLeft: 0 })).toBe("full, waitlist open");
+    expect(stateLabel({ state: "open", seatsLeft: 0, waitlistEnabled: false })).toBe("full");
     expect(stateLabel({ state: "open", seatsLeft: 1 })).toBe("registration open · 1 seat left");
     expect(stateLabel({ state: "not_open_yet", seatsLeft: 5 })).toBe("registration opens soon");
   });

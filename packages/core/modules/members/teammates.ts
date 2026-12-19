@@ -1,5 +1,5 @@
 /** Teammate finder: members who opted in (profiles.openToTeam). Signed-in members only; never public. */
-import { and, eq, gt, inArray, ne, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, ne, sql } from "drizzle-orm";
 import { events, profiles, registrations, users } from "@gdg/core/db/schema";
 import type { DbOrTx } from "@gdg/core/lib/db/types";
 
@@ -38,6 +38,8 @@ export async function listTeammates(db: DbOrTx, viewerId: string, now: Date, ski
     .where(
       and(
         eq(profiles.openToTeam, true),
+        // Deleted accounts keep their profile row (soft delete), so they must be filtered out here.
+        isNull(users.deletedAt),
         ne(profiles.userId, viewerId),
         wanted ? sql`exists (select 1 from unnest(${profiles.skills}) s where lower(s) = ${wanted})` : undefined,
       ),
@@ -74,7 +76,12 @@ export async function listTeammates(db: DbOrTx, viewerId: string, now: Date, ski
 
 /** Most common skills among people listed, for the filter chips. */
 export async function teammateSkills(db: DbOrTx, limit = 16) {
-  const rows = await db.select({ skills: profiles.skills }).from(profiles).where(eq(profiles.openToTeam, true)).limit(500);
+  const rows = await db
+    .select({ skills: profiles.skills })
+    .from(profiles)
+    .innerJoin(users, eq(users.id, profiles.userId))
+    .where(and(eq(profiles.openToTeam, true), isNull(users.deletedAt)))
+    .limit(500);
   const counts = new Map<string, number>();
   for (const r of rows) for (const s of r.skills) counts.set(s.toLowerCase(), (counts.get(s.toLowerCase()) ?? 0) + 1);
   return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, limit).map(([s]) => s);

@@ -61,6 +61,19 @@ export async function register(db: Db, input: RegisterInput, now: Date = new Dat
   const answers = parsed.data as Record<string, string | boolean>;
 
   return db.transaction(async (tx) => {
+    // 1b. Re-check under the event row lock: an organiser may have cancelled or closed the event since
+    // step 1. Without this, a registration could commit after the cancel built its "event cancelled"
+    // email list, and that person would get "You're registered" and never hear it was called off.
+    // Every registration updates this row in step 3 anyway, so locking it first adds no contention.
+    const [locked] = await tx
+      .select({ status: events.status, endsAt: events.endsAt, registrationOpensAt: events.registrationOpensAt, registrationClosesAt: events.registrationClosesAt })
+      .from(events)
+      .where(eq(events.id, event.id))
+      .for("update")
+      .limit(1);
+    const lockedState = locked ? registrationState(locked, now) : "cancelled";
+    if (lockedState !== "open") throw new RegistrationError("not_open", `Registration is ${lockedState.replaceAll("_", " ")}`);
+
     // 2. Claim the (event, user) slot. Starts as 'waitlisted' until a seat is secured.
     const [inserted] = await tx
       .insert(registrations)
@@ -135,18 +148,19 @@ export async function register(db: Db, input: RegisterInput, now: Date = new Dat
 export type CancelResult = { cancelled: boolean; promotedRegistrationId: string | null };
 
 /** Cancels the user's own registration and, if it held a seat, promotes the oldest waitlisted person. */
-export async function cancel(db: Db, input: { registrationId: string; userId: string }): Promise<CancelResult> {
-  return cancelInternal(db, { registrationId: input.registrationId, ownerId: input.userId, actorId: input.userId });
+export async function cancel(db: Db, input: { registrationId: string; userId: string }, now: Date = new Date()): Promise<CancelResult> {
+  return cancelInternal(db, { registrationId: input.registrationId, ownerId: input.userId, actorId: input.userId }, now);
 }
 
 /** Staff cancelling someone's registration from the admin table (permission checked by the caller). */
-export async function adminCancel(db: Db, input: { registrationId: string; actorId: string }): Promise<CancelResult> {
-  return cancelInternal(db, { registrationId: input.registrationId, ownerId: null, actorId: input.actorId });
+export async function adminCancel(db: Db, input: { registrationId: string; actorId: string }, now: Date = new Date()): Promise<CancelResult> {
+  return cancelInternal(db, { registrationId: input.registrationId, ownerId: null, actorId: input.actorId }, now);
 }
 
 async function cancelInternal(
   db: Db,
   input: { registrationId: string; ownerId: string | null; actorId: string },
+  now: Date,
 ): Promise<CancelResult> {
   return db.transaction(async (tx) => {
     // Lock the row so two cancels (or a cancel and a check-in) can't interleave.
@@ -156,18 +170,26 @@ async function cancelInternal(
         eventId: registrations.eventId,
         status: registrations.status,
         checkedInAt: registrations.checkedInAt,
+        eventStatus: events.status,
+        startsAt: events.startsAt,
       })
       .from(registrations)
+      .innerJoin(events, eq(events.id, registrations.eventId))
       .where(
         input.ownerId
           ? and(eq(registrations.id, input.registrationId), eq(registrations.userId, input.ownerId))
           : eq(registrations.id, input.registrationId),
       )
-      .for("update")
+      .for("update", { of: registrations })
       .limit(1);
 
     if (!current || current.status === "cancelled" || current.checkedInAt) {
       throw new RegistrationError("not_registered", "No active registration to cancel");
+    }
+    // Members can't cancel once the event has started or is over (staff still can, e.g. to clear no-shows).
+    const eventOver = current.eventStatus === "cancelled" || current.eventStatus === "completed" || current.startsAt <= now;
+    if (input.ownerId && eventOver) {
+      throw new RegistrationError("not_open", "This event has already started or ended, so the registration can't be cancelled");
     }
 
     await tx.update(registrations).set({ status: "cancelled" }).where(eq(registrations.id, current.id));
@@ -175,7 +197,8 @@ async function cancelInternal(
     let promotedRegistrationId: string | null = null;
     if (current.status === "confirmed") {
       // The seat passes to the next person in line; only if nobody is waiting does the count drop.
-      promotedRegistrationId = await promoteNext(tx, current.eventId);
+      // Never once the event has started, finished or been cancelled: a "you got a seat" email then is wrong.
+      promotedRegistrationId = eventOver ? null : await promoteNext(tx, current.eventId);
       if (!promotedRegistrationId) {
         await tx
           .update(events)

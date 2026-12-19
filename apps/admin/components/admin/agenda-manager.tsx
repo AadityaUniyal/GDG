@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useOptimistic, useRef } from "react";
+import { startTransition, useActionState, useEffect, useOptimistic, useRef, useState } from "react";
 import { Button } from "@gdg/ui/ui/button";
 import type { EngagementActionState } from "@gdg/core/modules/engagement";
 
@@ -25,6 +25,7 @@ export function AgendaManager({
   const [state, formAction, pending] = useActionState(add, null);
   const [shown, hide] = useOptimistic(sessions, (list, id: string) => list.filter((s) => s.id !== id));
   const formRef = useRef<HTMLFormElement>(null);
+  const [removeError, setRemoveError] = useState<string | null>(null);
 
   // Clear the form after a successful add so the next session starts fresh.
   useEffect(() => {
@@ -53,12 +54,16 @@ export function AgendaManager({
                 <button
                   type="button"
                   className="rounded-full px-3 py-1 text-sm text-g-red-text hover:bg-g-red-pastel"
-                  onClick={() =>
+                  onClick={() => {
+                    if (!confirm(`Remove the session "${s.title}" from the agenda?`)) return;
+                    setRemoveError(null);
                     startTransition(async () => {
                       hide(s.id);
-                      await remove(s.id);
-                    })
-                  }
+                      // On failure the optimistic hide rolls back, so say why the session came back.
+                      const res = await remove(s.id).catch(() => ({ ok: false as const, message: "Couldn't remove it. Check your connection and try again." }));
+                      if (res && !res.ok) setRemoveError(res.message);
+                    });
+                  }}
                 >
                   Remove<span className="sr-only"> {s.title}</span>
                 </button>
@@ -66,6 +71,9 @@ export function AgendaManager({
             ))}
           </ol>
         )}
+        <p role="status" aria-live="polite" className="mt-2 text-sm text-g-red-text">
+          {removeError}
+        </p>
       </div>
 
       <form

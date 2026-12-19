@@ -19,7 +19,8 @@ export async function listMyRegistrations(db: DbOrTx, userId: string) {
       status: registrations.status,
       ticketCode: registrations.ticketCode,
       checkedInAt: registrations.checkedInAt,
-      event: { slug: events.slug, title: events.title, startsAt: events.startsAt, endsAt: events.endsAt, venue: events.venue, isOnline: events.isOnline, kind: events.kind },
+      // timezone: every list formats times in the event's own zone, like the ticket page does.
+      event: { slug: events.slug, title: events.title, startsAt: events.startsAt, endsAt: events.endsAt, timezone: events.timezone, venue: events.venue, isOnline: events.isOnline, kind: events.kind },
     })
     .from(registrations)
     .innerJoin(events, eq(events.id, registrations.eventId))

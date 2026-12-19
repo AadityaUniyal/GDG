@@ -17,6 +17,7 @@ export type EventCardData = {
   venue: string | null;
   isOnline: boolean;
   capacity: number | null;
+  status?: string;
 };
 
 /** View-transition names shared by the card and the event page, so title and chip morph between them. */
@@ -30,9 +31,16 @@ export function EventCard({ event, headingLevel = "h3" }: { event: EventCardData
   return (
     <Tilt className="h-full rounded-[var(--radius-card)]">
       <article className="group relative flex h-full flex-col gap-3 rounded-[var(--radius-card)] border-2 border-ink bg-white p-6 transition-shadow duration-200 hover:shadow-hard-lg">
-        <ViewTransition name={eventVt.kind(event.slug)} share="morph" default="none">
-          <KindChip kind={event.kind} className="self-start" />
-        </ViewTransition>
+        <div className="flex flex-wrap items-center gap-2">
+          <ViewTransition name={eventVt.kind(event.slug)} share="morph" default="none">
+            <KindChip kind={event.kind} />
+          </ViewTransition>
+          {event.status === "cancelled" && (
+            <span className="rounded-full border-2 border-ink bg-g-red-text px-2.5 py-0.5 font-mono text-xs font-medium tracking-wide text-white uppercase">
+              Cancelled
+            </span>
+          )}
+        </div>
         <MonoLabel>{formatEventDate(event.startsAt, event.endsAt, event.timezone)}</MonoLabel>
         <ViewTransition name={eventVt.title(event.slug)} share="morph" default="none">
           <Heading className="text-xl font-medium">

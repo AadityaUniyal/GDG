@@ -130,7 +130,8 @@ function Tile({ list, className, autoplay }: { list: Reel[]; className?: string;
   const reel = list[i % list.length];
   const ref = useRef<HTMLVideoElement>(null);
 
-  // After switching clips, carry on playing if the wall is playing.
+  // After switching clips, carry on playing if the wall is playing. `i` only grows (the clip is
+  // i % length), so the check below still fires after the list wraps, and for a single clip.
   useEffect(() => {
     const v = ref.current;
     if (v && i > 0 && autoplay() && v.getClientRects().length > 0) v.play().catch(() => undefined);
@@ -163,7 +164,7 @@ function Tile({ list, className, autoplay }: { list: Reel[]; className?: string;
         playsInline
         preload="none"
         loop={list.length === 1}
-        onEnded={() => setI((n) => (n + 1) % list.length)}
+        onEnded={() => setI((n) => n + 1)}
         aria-hidden="true"
         tabIndex={-1}
         disablePictureInPicture

@@ -1,4 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
+import { safeEqual } from "@gdg/core/lib/safe-equal";
 import { db } from "@gdg/core/lib/db";
 import { mailerFromEnv } from "@gdg/core/lib/mail";
 import { drainOutbox, enqueueDueReminders } from "@gdg/core/modules/notifications";
@@ -11,7 +11,7 @@ import { drainOutbox, enqueueDueReminders } from "@gdg/core/modules/notification
 export async function POST(request: Request) {
   const secret = process.env.JOBS_SECRET ?? "";
   const given = (request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
-  const ok = secret.length >= 32 && given.length === secret.length && timingSafeEqual(Buffer.from(given), Buffer.from(secret));
+  const ok = secret.length >= 32 && safeEqual(given, secret);
   if (!ok) return new Response("Unauthorized", { status: 401 });
 
   const reminders = await enqueueDueReminders(db, new Date());

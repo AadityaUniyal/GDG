@@ -5,7 +5,7 @@ import { authProviders } from "@gdg/core/lib/auth/providers";
 import { BuddyAvatar } from "@gdg/ui/buddy/buddy-avatar";
 import { LineIcon } from "@gdg/ui/ui/illustrations";
 import { MonoLabel } from "@gdg/ui/ui/mono-label";
-import { LoginForm } from "./login-form";
+import { LoginForm, LoginFormFromUrl } from "./login-form";
 
 export const metadata: Metadata = { title: "Sign in", robots: { index: false } };
 
@@ -30,8 +30,8 @@ export default function LoginPage() {
             Sign in
           </h1>
           <p className="mt-2 text-ink-muted">Use your Google account. Students, alumni and guests are all welcome.</p>
-          <Suspense>
-            <LoginForm google={authProviders.google} devLogin={authProviders.devLogin} />
+          <Suspense fallback={<LoginForm google={authProviders.google} devLogin={authProviders.devLogin} />}>
+            <LoginFormFromUrl google={authProviders.google} devLogin={authProviders.devLogin} />
           </Suspense>
           <p className="mt-6 text-sm text-ink-muted">
             New here? Read the{" "}

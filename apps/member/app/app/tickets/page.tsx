@@ -73,11 +73,12 @@ async function Tickets() {
                         </span>
                       </div>
                       <h3 className="mt-3 text-lg leading-snug font-medium">{r.event.title}</h3>
-                      <p className="mt-1 font-mono text-xs text-ink-muted">{formatEventDate(r.event.startsAt, r.event.endsAt)}</p>
+                      <p className="mt-1 font-mono text-xs text-ink-muted">{formatEventDate(r.event.startsAt, r.event.endsAt, r.event.timezone)}</p>
                       <p className="mt-1 flex items-center gap-1 text-sm text-ink-muted">
                         <Icon name="map" size={14} /> {r.event.isOnline ? "Online" : (r.event.venue ?? "Venue TBA")}
                       </p>
-                      {!r.checkedInAt && (
+                      {/* "Upcoming" includes events that are running (endsAt >= now); once doors open, cancelling is no longer offered. */}
+                      {!r.checkedInAt && r.event.startsAt > now && (
                         <div className="mt-2">
                           <CancelButton cancel={cancelAction.bind(null, r.id, r.eventId)} />
                         </div>
@@ -115,12 +116,15 @@ async function Tickets() {
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
                 <div className="min-w-0">
                   <p className="font-medium">{r.event.title}</p>
-                  <p className="font-mono text-xs text-ink-muted">{formatEventDate(r.event.startsAt, r.event.endsAt)}</p>
+                  <p className="font-mono text-xs text-ink-muted">{formatEventDate(r.event.startsAt, r.event.endsAt, r.event.timezone)}</p>
                 </div>
                 {r.checkedInAt ? (
                   <span className="inline-flex items-center gap-1 rounded-full border-2 border-ink bg-g-green-pastel px-3 py-0.5 text-sm font-medium">
                     <Icon name="check" size={14} /> Attended · +50 XP
                   </span>
+                ) : r.status === "waitlisted" ? (
+                  // Never got off the waitlist: they couldn't have attended, so this isn't a no-show.
+                  <span className="rounded-full border-2 border-ink/30 px-3 py-0.5 text-sm text-ink-muted">Didn&apos;t get a seat</span>
                 ) : (
                   <span className="rounded-full border-2 border-ink/30 px-3 py-0.5 text-sm text-ink-muted">Missed</span>
                 )}

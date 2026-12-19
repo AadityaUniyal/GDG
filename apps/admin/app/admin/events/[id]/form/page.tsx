@@ -22,13 +22,13 @@ async function Builder({ params }: Pick<PageProps<"/admin/events/[id]/form">, "p
   const { id } = await params;
   return (
     <StaffGate permission="events:manage" next={`/admin/events/${id}/form`}>
-      {async () => {
+      {async (viewer) => {
         const event = await getAdminEvent(db, id);
         if (!event) notFound();
         const counts = await registrationCounts(db, id);
         return (
           <>
-            <EventWorkspaceHeader event={event} active="form" />
+            <EventWorkspaceHeader event={event} active="form" roles={viewer.roles} />
             <div className="mt-6">
               <FormBuilder
                 initial={event.registrationForm}

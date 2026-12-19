@@ -46,11 +46,13 @@ export function splitDuration(ms: number): number[] {
 }
 
 /** Live "starts in" tiles. Renders placeholders on the server, so the HTML never shows a stale time. */
-export function Countdown({ to, className }: { to: string; className?: string }) {
+export function Countdown({ to, endsAt, className }: { to: string; endsAt?: string; className?: string }) {
   const t = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const target = new Date(to).getTime();
   const values: (number | null)[] = t === null ? UNITS.map(() => null) : splitDuration(target - t);
   const started = t !== null && target <= t;
+  // A cached page can outlive the event: once it has ended, say nothing rather than "Happening now".
+  if (started && endsAt && new Date(endsAt).getTime() <= t) return null;
 
   if (started) {
     return <p className={cn("font-mono text-sm font-medium uppercase", className)}>Happening now 🎉</p>;

@@ -385,7 +385,8 @@ async function TeamTeaser() {
   return (
     <section aria-labelledby="team-teaser" className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
       <div className="reveal grid items-center gap-8 rounded-[2rem] border-2 border-ink bg-white p-6 shadow-hard sm:p-10 md:grid-cols-[auto_1fr_auto]">
-        <ul className="flex -space-x-5" aria-hidden="true">
+        {/* Wraps on phones: a single row of 88px avatars overflows a 375px screen past three organizers. */}
+        <ul className="flex flex-wrap -space-x-5 gap-y-3" aria-hidden="true">
           {organizers.map((p, i) => (
             <li key={p.id} className="transition-transform duration-300 hover:-translate-y-2 hover:rotate-6" style={{ zIndex: organizers.length - i }}>
               <PersonAvatar person={p} tone={TONES[i % TONES.length]} size={88} />

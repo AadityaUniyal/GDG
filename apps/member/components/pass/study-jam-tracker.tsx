@@ -29,7 +29,8 @@ export function StudyJamTracker({ weeks, toggle }: { weeks: Week[]; toggle: (ses
       <ol className="mt-4 space-y-2">
         {shown.map((w, i) => (
           <li key={w.id}>
-            <label className={cn("flex items-start gap-3 rounded-xl border-2 border-ink/15 p-3", w.unlocked ? "cursor-pointer hover:border-ink/40" : "opacity-60")}>
+            {/* Locked weeks are dimmed by background and border, not opacity, so their text keeps ≥ 4.5:1 contrast. */}
+            <label className={cn("flex items-start gap-3 rounded-xl border-2 p-3", w.unlocked ? "cursor-pointer border-ink/15 hover:border-ink/40" : "border-dashed border-ink/20 bg-off-white")}>
               <input
                 type="checkbox"
                 checked={w.done}

@@ -7,7 +7,8 @@
  * Auth: a token derived from BETTER_AUTH_SECRET, which every app already shares (sign-in works across all three).
  * Only the HMAC goes over the wire, never the secret.
  */
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac } from "node:crypto";
+import { safeEqual } from "@gdg/core/lib/safe-equal";
 import { updateTag } from "next/cache";
 
 /** Only tags the public site actually caches with. Anything else is refused by the endpoint. */
@@ -22,8 +23,8 @@ export function revalidateToken(secret = process.env.BETTER_AUTH_SECRET ?? ""): 
 
 export function checkRevalidateToken(given: string): boolean {
   const expected = revalidateToken();
-  if (!expected || given.length !== expected.length) return false;
-  return timingSafeEqual(Buffer.from(given), Buffer.from(expected));
+  if (!expected) return false;
+  return safeEqual(given, expected);
 }
 
 /** Call from server actions instead of updateTag() for any tag a public page reads. Never throws. */

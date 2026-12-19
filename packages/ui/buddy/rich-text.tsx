@@ -8,6 +8,20 @@ import type { ReactNode } from "react";
  */
 const TOKEN = /(\*\*[^*]+\*\*|\[[^\]]+\]\([^)\s]+\)|\*[^*\s][^*]*\*|_[^_\s][^_]*_)/g;
 const SAFE_EXTERNAL = /^https:\/\/(www\.)?instagram\.com\/gdg\.geu\/?$/;
+// Pages that exist on the public site. The model sometimes invents paths (/how-it-works), so anything
+// else renders as plain text rather than a link to a 404.
+const SITE_PAGE = /^\/(?:events(?:\/[a-z0-9-]+)?|team|about|code-of-conduct|privacy|start|showcase|verify|login)?\/?(?:[?#][\w=&#-]*)?$/;
+// GDG Pass and the Console are separate apps behind rewrites: the client router can't navigate into
+// them, so they get a plain <a> (a full page load).
+const OTHER_APP = /^\/(?:app|admin)(?:\/[a-z0-9-]+)*\/?$/;
+
+/** How a link in a bot reply is rendered: client-side, full page load, new tab, or not at all. */
+export function linkKind(href: string): "site" | "other-app" | "external" | null {
+  if (SITE_PAGE.test(href)) return "site";
+  if (OTHER_APP.test(href)) return "other-app";
+  if (SAFE_EXTERNAL.test(href)) return "external";
+  return null;
+}
 
 function inline(text: string, key: string): ReactNode[] {
   return text.split(TOKEN).map((part, i) => {
@@ -17,8 +31,10 @@ function inline(text: string, key: string): ReactNode[] {
     if (link) {
       const [, label, href] = link;
       const cls = "font-medium text-g-blue-text underline decoration-2 underline-offset-2 hover:decoration-g-blue";
-      if (href.startsWith("/") && !href.startsWith("//")) return <Link key={k} href={href} className={cls}>{label}</Link>;
-      if (SAFE_EXTERNAL.test(href)) return <a key={k} href={href} target="_blank" rel="noopener noreferrer" className={cls}>{label}</a>;
+      const kind = linkKind(href);
+      if (kind === "site") return <Link key={k} href={href} className={cls}>{label}</Link>;
+      if (kind === "other-app") return <a key={k} href={href} className={cls}>{label}</a>;
+      if (kind === "external") return <a key={k} href={href} target="_blank" rel="noopener noreferrer" className={cls}>{label}</a>;
       return <span key={k}>{label}</span>;
     }
     if ((part.startsWith("*") && part.endsWith("*")) || (part.startsWith("_") && part.endsWith("_"))) {

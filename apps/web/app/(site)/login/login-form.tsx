@@ -6,8 +6,16 @@ import { Button } from "@gdg/ui/ui/button";
 import { authClient } from "@gdg/core/lib/auth/client";
 import { safeNext } from "@gdg/core/lib/auth/providers";
 
-export function LoginForm({ google, devLogin }: { google: boolean; devLogin: boolean }) {
-  const next = safeNext(useSearchParams().get("next"));
+type Props = { google: boolean; devLogin: boolean };
+
+/** Reads where to go after sign-in from ?next=. Needs a Suspense boundary (it reads the URL). */
+export function LoginFormFromUrl(props: Props) {
+  return <LoginForm {...props} next={safeNext(useSearchParams().get("next"))} />;
+}
+
+/** The form itself. Rendered with the default destination as the Suspense fallback, so the sign-in
+ * button is in the first HTML instead of appearing only once JavaScript has loaded. */
+export function LoginForm({ google, devLogin, next = safeNext(null) }: Props & { next?: string }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 

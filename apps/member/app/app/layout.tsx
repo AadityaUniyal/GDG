@@ -29,7 +29,8 @@ export default function MemberLayout({ children }: LayoutProps<"/app">) {
       </a>
       <aside className="app-rail hidden shrink-0 lg:block lg:w-72">
         <div className="sticky top-0 flex h-dvh flex-col p-4">
-          <div className="flex flex-1 flex-col rounded-[var(--radius-card)] border-2 border-ink bg-white p-4 shadow-hard">
+          {/* min-h-0 + overflow: on short laptop screens (e.g. 1366×768) the nav would push the user row and sign-out below the fold. */}
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto rounded-[var(--radius-card)] border-2 border-ink bg-white p-4 shadow-hard">
             {/* Plain <a>: the site is another app, so this is a full navigation (and a view transition). */}
             <a href="/" className="flex items-center gap-2 rounded-xl p-1" aria-label="Back to the GDG GEU site">
               <GdgLogo className="h-6 w-auto" />
@@ -68,7 +69,11 @@ export default function MemberLayout({ children }: LayoutProps<"/app">) {
       <Suspense fallback={<TabBarList pathname="" />}>
         <TabBar />
       </Suspense>
-      <BuddyChat phoneTabBar />
+      {/* data-no-print: the print CSS hides .buddy-panel but the fixed launcher (and teaser) have no stable class of
+          their own, so the whole chat is wrapped; `contents` keeps the wrapper out of the flex layout. */}
+      <div data-no-print className="contents">
+        <BuddyChat phoneTabBar />
+      </div>
     </div>
   );
 }

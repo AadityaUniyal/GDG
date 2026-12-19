@@ -5,7 +5,7 @@ import { profileCompleteness, profileSchema } from "@gdg/core/modules/members/pr
 
 const at = (iso: string, kind: Attendance["kind"] = "workshop", daysAhead = 1): Attendance => {
   const startsAt = new Date(iso);
-  return { kind, startsAt, registeredAt: new Date(startsAt.getTime() - daysAhead * 86_400_000) };
+  return { kind, startsAt, endsAt: new Date(startsAt.getTime() + 2 * 3_600_000), registeredAt: new Date(startsAt.getTime() - daysAhead * 86_400_000) };
 };
 const history = (attended: Attendance[], extra: Partial<History> = {}): History => ({ attended, certificates: [], confirmed: attended.length, ...extra });
 
@@ -91,8 +91,19 @@ describe("computeBadges", () => {
 
 describe("showUpRate", () => {
   it("is null with no confirmed tickets and a whole percentage otherwise", () => {
-    expect(showUpRate(history([], { confirmed: 0 }))).toBeNull();
-    expect(showUpRate(history([at("2026-01-01T10:00:00Z")], { confirmed: 3 }))).toBe(33);
+    const now = new Date("2026-06-01T00:00:00Z");
+    expect(showUpRate(history([], { confirmed: 0 }), now)).toBeNull();
+    expect(showUpRate(history([at("2026-01-01T10:00:00Z")], { confirmed: 3 }), now)).toBe(33);
+  });
+
+  it("ignores check-ins at events still running and never exceeds 100%", () => {
+    // `confirmed` only counts ended events, so a check-in at a running event must not count either.
+    const now = new Date("2026-06-01T11:00:00Z");
+    const ended = at("2026-05-01T10:00:00Z");
+    const running = at("2026-06-01T10:00:00Z"); // 10:00–12:00, so still on at 11:00
+    expect(showUpRate(history([ended, running], { confirmed: 1 }), now)).toBe(100);
+    expect(showUpRate(history([ended, running], { confirmed: 2 }), now)).toBe(50);
+    expect(showUpRate(history([ended, at("2026-05-02T10:00:00Z")], { confirmed: 1 }), now)).toBe(100);
   });
 });
 

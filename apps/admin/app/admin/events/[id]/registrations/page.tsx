@@ -57,7 +57,7 @@ async function Table({ params, searchParams }: Pick<PageProps<"/admin/events/[id
 
         return (
           <>
-            <EventWorkspaceHeader event={event} active="registrations" />
+            <EventWorkspaceHeader event={event} active="registrations" roles={viewer.roles} />
 
             <div className="mt-6 flex flex-wrap items-center gap-2">
               {FILTERS.map((f) => (

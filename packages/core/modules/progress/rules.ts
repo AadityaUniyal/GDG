@@ -10,6 +10,8 @@ export type Attendance = {
   kind: EventKind;
   /** When the event started. */
   startsAt: Date;
+  /** When the event ends: the show-up rate only counts events that have ended. */
+  endsAt: Date;
   /** When the member registered. */
   registeredAt: Date;
 };
@@ -19,7 +21,7 @@ export type CertificateKind = "participation" | "winner" | "speaker" | "voluntee
 export type History = {
   attended: Attendance[];
   certificates: CertificateKind[];
-  /** Confirmed registrations, attended or not (for the "showed up" ratio). */
+  /** Confirmed registrations for events that have ended, attended or not (for the "showed up" ratio). */
   confirmed: number;
 };
 
@@ -163,8 +165,13 @@ export function computeBadges(h: History, now: Date): Badge[] {
   ];
 }
 
-/** Share of confirmed tickets the member actually used, or null with no confirmed tickets. */
-export function showUpRate(h: History): number | null {
+/**
+ * Share of confirmed tickets the member actually used, or null with no confirmed tickets.
+ * `confirmed` only counts ended events, so the check-ins must too: counting a check-in at a still-running event
+ * pushed the rate past 100%. Clamped as well, since a checked-in registration can later be cancelled.
+ */
+export function showUpRate(h: History, now: Date): number | null {
   if (h.confirmed === 0) return null;
-  return Math.round((h.attended.length / h.confirmed) * 100);
+  const showedUp = h.attended.filter((a) => a.endsAt < now).length;
+  return Math.min(100, Math.round((showedUp / h.confirmed) * 100));
 }

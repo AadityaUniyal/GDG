@@ -59,7 +59,7 @@ export function ConsoleNavList({ allowed, pathname }: { allowed: Permission[]; p
         if (items.length === 0) return null;
         return (
           <div key={section.title}>
-            <p className="px-3 font-mono text-[10px] tracking-widest text-white/40 uppercase">{section.title}</p>
+            <p className="px-3 font-mono text-[10px] tracking-widest text-white/60 uppercase">{section.title}</p>
             <ul className="mt-1.5 space-y-0.5">
               {items.map((item) => {
                 const active = isActive(pathname, item.href);

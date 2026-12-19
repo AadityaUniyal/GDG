@@ -29,6 +29,9 @@ export async function createOpeningAction(_prev: ActionState, fd: FormData): Pro
       for (const i of parsed.error.issues) fieldErrors[String(i.path[0])] ??= i.message;
       return { ok: false, message: "Check the highlighted fields.", fieldErrors };
     }
+    if (parsed.data.closesAt && parsed.data.closesAt <= new Date()) {
+      return { ok: false, message: "Check the highlighted fields.", fieldErrors: { closesAt: "The closing time has already passed" } };
+    }
     await createOpening(db, user.id, parsed.data);
     await refresh();
     return { ok: true, message: "Posted. It shows in “Want in?” on the Team page now." };

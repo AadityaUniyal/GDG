@@ -22,7 +22,13 @@ export function consoleMailer(log: (s: string) => void = console.log): Mailer {
 }
 
 export function sesMailer(opts: { from: string; region?: string; configurationSet?: string }): Mailer {
-  const client = new SESv2Client({ region: opts.region ?? process.env.AWS_REGION ?? "ap-south-1" });
+  // Bounded: a hung SES call must not outlive the outbox row's lock (see outbox-worker.ts), or another
+  // worker reclaims the row and the email goes out twice.
+  const client = new SESv2Client({
+    region: opts.region ?? process.env.AWS_REGION ?? "ap-south-1",
+    maxAttempts: 2,
+    requestHandler: { connectionTimeout: 5_000, requestTimeout: 15_000 },
+  });
   return {
     name: "ses",
     async send(msg) {

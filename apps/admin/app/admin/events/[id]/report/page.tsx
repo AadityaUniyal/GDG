@@ -26,7 +26,7 @@ async function Report({ params }: Pick<PageProps<"/admin/events/[id]/report">, "
   const { id } = await params;
   return (
     <StaffGate permission="analytics:read" next={`/admin/events/${id}/report`}>
-      {async () => {
+      {async (viewer) => {
         const event = await getAdminEvent(db, id);
         if (!event) notFound();
         const r = await eventReport(db, id);
@@ -35,7 +35,7 @@ async function Report({ params }: Pick<PageProps<"/admin/events/[id]/report">, "
 
         return (
           <>
-            <EventWorkspaceHeader event={event} active="report" />
+            <EventWorkspaceHeader event={event} active="report" roles={viewer.roles} />
             {!ended && (
               <p className="mt-6 rounded-xl bg-g-blue-pastel p-4">
                 The event hasn&apos;t ended yet, so these numbers are still moving. Feedback opens to checked-in members when it ends

@@ -22,6 +22,11 @@ describe("buildAnswersSchema", () => {
     expect(schema.safeParse({ year: "1st", coc: true, github: "not a url" }).success).toBe(false);
     expect(schema.safeParse({ year: "1st", coc: true, isAdmin: true }).success).toBe(false);
   });
+  it("reads a ticked checkbox's \"on\" as true, but leaves a text answer of \"on\" as text", () => {
+    const r = schema.safeParse({ year: "1st", coc: "on", why: "on" });
+    expect(r.success).toBe(true);
+    expect(r.data).toMatchObject({ coc: true, why: "on" });
+  });
   it("caps free-text length", () => {
     expect(schema.safeParse({ year: "1st", coc: true, why: "x".repeat(2001) }).success).toBe(false);
   });

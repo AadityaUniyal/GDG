@@ -2,7 +2,7 @@
  * Event management commands (admin). Every change is audited in the same transaction.
  * Authorisation is checked by the caller (server action) with `requirePermission`.
  */
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { events, registrations } from "@gdg/core/db/schema";
 import type { EventStatus, FormQuestion } from "@gdg/core/db/schema";
 import { audit } from "@gdg/core/lib/audit";
@@ -55,6 +55,10 @@ export async function updateEvent(
     return await db.transaction(async (tx) => {
       const [current] = await tx.select().from(events).where(eq(events.id, eventId)).for("update").limit(1);
       if (!current) throw new EventAdminError("not_found", "Event not found");
+      if (current.status === "cancelled" || current.status === "completed") {
+        // Editing would re-run seat filling and could email waitlisted people about a dead event.
+        throw new EventAdminError("invalid", `This event is ${current.status}, so it can't be edited`);
+      }
 
       if (input.capacity !== null && input.capacity < current.confirmedCount) {
         throw new EventAdminError(
@@ -165,10 +169,30 @@ export async function transitionEvent(
         await enqueue(tx, "event.cancelled", { registrationId: r.id, eventId }, `event:${eventId}:cancelled:${r.id}`);
       }
       notified = active.length;
+      // Cancel the tickets too. Left "confirmed", they kept showing as live tickets with a QR in GDG Pass,
+      // still scanned at the door, and a member cancelling one promoted a waitlisted person into a
+      // cancelled event. (The event.cancelled email doesn't depend on the ticket's status.)
+      if (active.length) {
+        await tx
+          .update(registrations)
+          .set({ status: "cancelled" })
+          // Anyone already checked in was there; the schema keeps those confirmed.
+          .where(and(inArray(registrations.id, active.map((r) => r.id)), isNull(registrations.checkedInAt)));
+      }
     }
 
     const publishedAt = ev.publishedAt ?? (rule.to !== "draft" && rule.to !== "cancelled" ? now : null);
-    await tx.update(events).set({ status: rule.to, publishedAt }).where(eq(events.id, eventId));
+    await tx
+      .update(events)
+      // After a cancel only checked-in tickets stay confirmed; keep the counter equal to them.
+      .set({
+        status: rule.to,
+        publishedAt,
+        ...(transition === "cancel"
+          ? { confirmedCount: sql<number>`(select count(*)::int from "registrations" r where r."event_id" = ${eventId} and r."status" = 'confirmed')` }
+          : {}),
+      })
+      .where(eq(events.id, eventId));
     await audit(tx, {
       actorId,
       action: `event.${transition}`,

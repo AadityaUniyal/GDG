@@ -7,12 +7,21 @@ import { findByVerifyCode } from "@gdg/core/modules/certificates";
 
 export const metadata: Metadata = { title: "Certificate check", robots: { index: false } };
 
+/** A malformed escape (/verify/%E0%A4) makes decodeURIComponent throw; treat it as an unknown code. */
+function safeDecode(code: string) {
+  try {
+    return decodeURIComponent(code);
+  } catch {
+    return code;
+  }
+}
+
 const DATE = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
 
 export default function VerifyCodePage(props: PageProps<"/verify/[code]">) {
   return (
     <div className="mx-auto max-w-xl px-4 py-16 sm:px-6">
-      <Link href="/verify" className="text-sm font-medium underline underline-offset-4">← Check another code</Link>
+      <Link href="/verify" className="-my-2 inline-block py-2 text-sm font-medium underline underline-offset-4">← Check another code</Link>
       <Suspense fallback={<p className="mt-8" aria-busy="true">Checking…</p>}>
         <Result params={props.params} />
       </Suspense>
@@ -23,7 +32,7 @@ export default function VerifyCodePage(props: PageProps<"/verify/[code]">) {
 async function Result({ params }: Pick<PageProps<"/verify/[code]">, "params">) {
   await connection();
   const { code } = await params;
-  const cert = await findByVerifyCode(db, decodeURIComponent(code));
+  const cert = await findByVerifyCode(db, safeDecode(code));
 
   if (!cert) {
     return (

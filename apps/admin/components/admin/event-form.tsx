@@ -104,10 +104,11 @@ export function EventForm({
         const fd = new FormData(e.currentTarget);
         startTransition(() => formAction(fd));
       }}
-      className="grid gap-6 lg:grid-cols-2"
+      // Two columns only from xl: at lg the 256px rail leaves the side-by-side fieldsets too narrow for datetime-local inputs.
+      className="grid gap-6 xl:grid-cols-2"
       noValidate
     >
-      <fieldset className="space-y-4 rounded-[var(--radius-tile)] border-2 border-ink p-5 lg:col-span-2">
+      <fieldset className="space-y-4 rounded-[var(--radius-tile)] border-2 border-ink p-5 xl:col-span-2">
         <legend className="px-2 font-mono text-sm uppercase">Basics</legend>
         <div>
           <label htmlFor="title" className="font-medium">Title *</label>
@@ -169,7 +170,7 @@ export function EventForm({
         </div>
       </fieldset>
 
-      <fieldset className="space-y-4 rounded-[var(--radius-tile)] border-2 border-ink p-5 lg:col-span-2">
+      <fieldset className="space-y-4 rounded-[var(--radius-tile)] border-2 border-ink p-5 xl:col-span-2">
         <legend className="px-2 font-mono text-sm uppercase">For attendees</legend>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
@@ -265,7 +266,7 @@ export function EventForm({
         </div>
       </fieldset>
 
-      <div className="flex flex-wrap items-center gap-4 lg:col-span-2">
+      <div className="flex flex-wrap items-center gap-4 xl:col-span-2">
         <Button type="submit" disabled={pending}>{pending ? "Saving…" : submitLabel}</Button>
         <p role="status" aria-live="polite" className={`font-medium ${state && !state.ok ? "text-g-red-text" : "text-g-green-text"}`}>
           {state?.message}

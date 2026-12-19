@@ -32,6 +32,12 @@ export async function createAnnouncementAction(_prev: ActionState, fd: FormData)
       for (const issue of parsed.error.issues) fieldErrors[String(issue.path[0])] ??= issue.message;
       return { ok: false, message: "Check the highlighted fields.", fieldErrors };
     }
+    if (expires && !parsed.data.expiresAt) {
+      return { ok: false, message: "Check the highlighted fields.", fieldErrors: { expiresAt: "Pick a valid date and time" } };
+    }
+    if (parsed.data.expiresAt && parsed.data.expiresAt <= new Date()) {
+      return { ok: false, message: "Check the highlighted fields.", fieldErrors: { expiresAt: "The expiry time has already passed" } };
+    }
     await createAnnouncement(db, user.id, parsed.data);
     refresh();
     return { ok: true, message: parsed.data.publish ? "Published. Members see it now." : "Saved as a draft." };

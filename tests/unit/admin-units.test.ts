@@ -89,6 +89,11 @@ describe("event input validation", () => {
     const r = eventInputSchema.safeParse({ ...validEvent, registrationClosesAt: new Date("2027-01-19T00:00:00Z") });
     expect(r.success).toBe(false);
   });
+  it("registration can't open after the event ends, and links must be https", () => {
+    expect(eventInputSchema.safeParse({ ...validEvent, registrationOpensAt: validEvent.endsAt }).success).toBe(false);
+    expect(eventInputSchema.safeParse({ ...validEvent, externalUrl: "http://example.com" }).success).toBe(false);
+    expect(eventInputSchema.safeParse({ ...validEvent, externalUrl: "https://example.com" }).success).toBe(true);
+  });
   it("publish checklist flags online events without a link", () => {
     const now = new Date("2027-01-01T00:00:00Z");
     expect(publishChecklist({ ...validEvent, venue: null, isOnline: true, meetingUrl: null }, now)).toHaveLength(1);

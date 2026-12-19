@@ -25,13 +25,13 @@ async function Extras({ params }: Pick<PageProps<"/admin/events/[id]/extras">, "
   const { id } = await params;
   return (
     <StaffGate permission="events:manage" next={`/admin/events/${id}/extras`}>
-      {async () => {
+      {async (viewer) => {
         const event = await getAdminEvent(db, id);
         if (!event) notFound();
         const [resources, agenda] = await Promise.all([listResources(db, id), listAgenda(db, id)]);
         return (
           <>
-            <EventWorkspaceHeader event={event} active="extras" />
+            <EventWorkspaceHeader event={event} active="extras" roles={viewer.roles} />
             <section aria-labelledby="resources-h" className="mt-6">
               <h2 id="resources-h" className="text-xl font-medium">Resources</h2>
               <p className="mt-1 mb-4 text-ink-muted">Slides, code and recordings. They show on the public event page as soon as you add them.</p>

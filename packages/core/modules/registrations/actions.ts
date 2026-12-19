@@ -23,7 +23,7 @@ export async function registerAction(eventId: string, _prev: ActionState, formDa
   const answers: Record<string, unknown> = {};
   for (const [key, value] of formData.entries()) {
     if (!key.startsWith("q:")) continue;
-    answers[key.slice(2)] = value === "on" ? true : String(value);
+    answers[key.slice(2)] = String(value); // checkbox "on" is turned into true by the form's own schema
   }
 
   try {

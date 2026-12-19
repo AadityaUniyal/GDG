@@ -1,11 +1,26 @@
 import { z } from "zod";
 import { aiEnabled, allowVisitor, getBuddyFacts, recordTokens, reserveDailySlot, scriptedReply, streamReply, systemPrompt } from "@gdg/core/modules/buddy";
 
+// Only the last few turns reach the model, so the history is trimmed BEFORE the per-message limits apply.
+// Checking first made the chat fail for good once any earlier reply ran past the limit (scripted
+// answers listing three events do), or once a visitor passed 10 questions.
+const MAX_TURNS = 8;
+const MAX_QUESTION = 600;
+const MAX_REPLY = 2_000;
+
 const bodySchema = z.object({
   messages: z
-    .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().trim().min(1).max(600) }))
+    .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(20_000) }))
     .min(1)
-    .max(20)
+    .max(200)
+    .transform((all) =>
+      all
+        .map((m) => ({ role: m.role, content: m.content.trim() }))
+        // A reply that failed or was stopped before any text arrived is empty: skip it.
+        .filter((m) => m.content.length > 0)
+        .slice(-MAX_TURNS)
+        .map((m) => ({ ...m, content: m.content.slice(0, m.role === "user" ? MAX_QUESTION : MAX_REPLY) })),
+    )
     .refine((m) => m.at(-1)?.role === "user", "The last message must be the user's."),
 });
 
@@ -28,7 +43,7 @@ export async function POST(request: Request) {
     return textResponse("Whoa, that's a lot of questions! 😅 Give me a minute to catch my breath.", "scripted", 429);
   }
 
-  const turns = parsed.data.messages.slice(-8);
+  const turns = parsed.data.messages;
   const question = turns.at(-1)!.content;
   const facts = await getBuddyFacts();
 

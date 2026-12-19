@@ -49,7 +49,7 @@ const optionalUrl = z
   .string()
   .trim()
   .transform((v) => (v === "" ? null : v))
-  .pipe(z.url({ protocol: /^https?$/, message: "Use a full https:// link" }).nullable())
+  .pipe(z.url({ protocol: /^https$/, message: "Use a full https:// link" }).nullable())
   .nullable()
   .optional()
   .transform((v) => v ?? null);
@@ -109,6 +109,9 @@ export const eventInputSchema = z
     if (e.endsAt <= e.startsAt) ctx.addIssue({ code: "custom", path: ["endsAt"], message: "End must be after start" });
     if (e.registrationOpensAt && e.registrationClosesAt && e.registrationClosesAt <= e.registrationOpensAt) {
       ctx.addIssue({ code: "custom", path: ["registrationClosesAt"], message: "Closing must be after opening" });
+    }
+    if (e.registrationOpensAt && e.registrationOpensAt >= e.endsAt) {
+      ctx.addIssue({ code: "custom", path: ["registrationOpensAt"], message: "Registration has to open before the event ends" });
     }
     if (e.registrationClosesAt && e.registrationClosesAt > e.endsAt) {
       ctx.addIssue({ code: "custom", path: ["registrationClosesAt"], message: "Registration can't close after the event ends" });

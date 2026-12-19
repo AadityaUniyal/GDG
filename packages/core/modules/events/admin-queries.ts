@@ -42,7 +42,7 @@ export async function getAdminOverview(db: DbOrTx, now: Date) {
       checkIns: sql<number>`(select count(*)::int from ${registrations} where ${registrations.checkedInAt} is not null)`,
       attendanceRate: sql<number | null>`(select round(100.0 * count(*) filter (where r."checked_in_at" is not null)
         / nullif(count(*), 0))::int from "registrations" r join "events" e on e."id" = r."event_id"
-        where r."status" = 'confirmed' and e."ends_at" < ${now})`,
+        where r."status" = 'confirmed' and e."status" <> 'cancelled' and e."ends_at" < ${now})`,
     })
     .from(sql`(select 1) as one`);
   return row;

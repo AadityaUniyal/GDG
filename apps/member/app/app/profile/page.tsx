@@ -5,6 +5,7 @@ import { computeBadges } from "@gdg/core/modules/progress";
 import { PageHeader, Skeleton } from "@/components/pass/page-header";
 import { getMember, getProgress } from "@/lib/member";
 import { ProfileForm } from "./profile-form";
+import { SignOutButton } from "../sign-out-button";
 
 export const metadata: Metadata = { title: "Profile & portfolio" };
 
@@ -15,6 +16,10 @@ export default function ProfilePage() {
       <Suspense fallback={<Skeleton className="h-[32rem]" />}>
         <Profile />
       </Suspense>
+      {/* Below lg the rail (and its sign-out) is hidden, so phones sign out from here. */}
+      <div className="border-t-2 border-ink/10 pt-6 lg:hidden">
+        <SignOutButton />
+      </div>
     </div>
   );
 }

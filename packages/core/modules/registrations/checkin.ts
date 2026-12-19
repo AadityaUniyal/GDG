@@ -3,7 +3,7 @@
  * scanning the same QR at the same moment can't both "succeed": the second sees "already".
  */
 import { and, eq, isNull } from "drizzle-orm";
-import { registrations, users } from "@gdg/core/db/schema";
+import { certificates, registrations, users } from "@gdg/core/db/schema";
 import { audit } from "@gdg/core/lib/audit";
 import type { Db } from "@gdg/core/lib/db/types";
 
@@ -82,14 +82,26 @@ export async function checkInById(db: Db, input: { eventId: string; registration
   return checkIn(db, { eventId: input.eventId, ticketCode: reg.ticketCode, staffId: input.staffId }, now);
 }
 
-export async function undoCheckIn(db: Db, input: { registrationId: string; staffId: string }) {
+export type UndoCheckInOutcome = "undone" | "not_found" | "has_certificate";
+
+export async function undoCheckIn(db: Db, input: { registrationId: string; staffId: string }): Promise<UndoCheckInOutcome> {
   return db.transaction(async (tx) => {
+    // A valid certificate says the person was there. Undoing the check-in behind it would leave a
+    // certificate for someone who, on record, never came: revoke the certificate first.
+    const [cert] = await tx
+      .select({ id: certificates.id })
+      .from(certificates)
+      .where(and(eq(certificates.registrationId, input.registrationId), isNull(certificates.revokedAt)))
+      .limit(1);
+    if (cert) return "has_certificate";
+
     const [row] = await tx
       .update(registrations)
       .set({ checkedInAt: null, checkedInBy: null })
       .where(eq(registrations.id, input.registrationId))
       .returning({ id: registrations.id });
-    if (row) await audit(tx, { actorId: input.staffId, action: "registration.checkin_undo", entity: "registration", entityId: row.id });
-    return Boolean(row);
+    if (!row) return "not_found";
+    await audit(tx, { actorId: input.staffId, action: "registration.checkin_undo", entity: "registration", entityId: row.id });
+    return "undone";
   });
 }

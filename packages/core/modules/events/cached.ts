@@ -13,9 +13,11 @@ export const eventTags = {
   seats: (id: string) => `event-seats:${id}`,
 };
 
+// The upcoming/past split depends on the clock, and nothing invalidates the list when an event ends,
+// so these lists are cached for minutes: an event moves to "Past" shortly after it finishes.
 export async function getUpcomingEvents(limit = 50) {
   "use cache";
-  cacheLife("hours");
+  cacheLife("minutes");
   cacheTag(eventTags.list);
   return listPublicEvents(db, { when: "upcoming", now: new Date(), limit });
 }
@@ -27,12 +29,12 @@ export async function getNextStartingEvent() {
   cacheTag(eventTags.list);
   const now = new Date();
   const soon = await listPublicEvents(db, { when: "upcoming", now, limit: 6 });
-  return soon.find((e) => e.startsAt > now) ?? null;
+  return soon.find((e) => e.startsAt > now && e.status !== "cancelled") ?? null;
 }
 
 export async function getPastEvents(limit = 50) {
   "use cache";
-  cacheLife("hours");
+  cacheLife("minutes");
   cacheTag(eventTags.list);
   return listPublicEvents(db, { when: "past", now: new Date(), limit });
 }

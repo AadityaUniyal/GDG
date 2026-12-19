@@ -32,15 +32,26 @@ export function IssueAllForm({ action, pending: unissued }: { action: (prev: Act
   );
 }
 
-/** Change one attendee's certificate type (issues it if they have none). */
-export function KindSelect({ current, setKind, label }: { current: Kind | null; setKind: (k: Kind) => Promise<ActionState>; label: string }) {
+/** Change one attendee's certificate type (issues it if they have none). Locked once revoked, so a type change can't quietly reissue it. */
+export function KindSelect({
+  current,
+  setKind,
+  label,
+  revoked = false,
+}: {
+  current: Kind | null;
+  setKind: (k: Kind) => Promise<ActionState>;
+  label: string;
+  revoked?: boolean;
+}) {
   const [pending, start] = useTransition();
   const router = useRouter();
   return (
     <select
       aria-label={label}
       value={current ?? ""}
-      disabled={pending}
+      disabled={pending || revoked}
+      title={revoked ? "Revoked certificates can't be changed" : undefined}
       onChange={(e) => {
         const k = e.target.value as Kind;
         start(async () => {

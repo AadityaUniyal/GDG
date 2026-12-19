@@ -91,6 +91,9 @@ export function EventsExplorer({ items, cards }: { items: ExplorerItem[]; cards:
                 setKind(null);
                 setTopic("");
                 setWithResources(false);
+                // The level buttons only show levels present in the new tab, so a kept level could
+                // filter everything out with no visible way to clear it.
+                setLevel(null);
               }}
               className={cn(
                 "flex-1 rounded-full px-4 py-1.5 text-sm font-medium whitespace-nowrap transition-colors",

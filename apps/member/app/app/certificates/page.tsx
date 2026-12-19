@@ -51,14 +51,19 @@ async function Certificates() {
       {certs.map((c, i) => {
         const revoked = Boolean(c.revokedAt);
         return (
-          <li key={c.id} className={cn("rise-in rounded-[var(--radius-card)] border-2 border-ink bg-white p-5 shadow-hard", revoked && "opacity-60")} style={{ animationDelay: `${i * 60}ms` }}>
+          // Revoked: dim the card (dashed border, grey fill, no shadow), not the text. opacity-60 took text to ~2.6:1.
+          <li
+            key={c.id}
+            className={cn("rise-in rounded-[var(--radius-card)] border-2 p-5", revoked ? "border-dashed border-ink/40 bg-off-white" : "border-ink bg-white shadow-hard")}
+            style={{ animationDelay: `${i * 60}ms` }}
+          >
             <div className="flex items-start justify-between gap-3">
               <span className={cn("rounded-full border-2 border-ink px-3 py-0.5 text-sm font-medium capitalize", KIND_TONE[c.kind])}>{c.kind}</span>
               {revoked && <span className="rounded-full bg-g-red-text px-3 py-0.5 text-sm font-medium text-white">Revoked</span>}
             </div>
             <h2 className="mt-3 text-xl leading-snug font-medium">{c.event.title}</h2>
             <p className="font-mono text-xs text-ink-muted">Issued {DATE.format(c.issuedAt)}</p>
-            <div className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl bg-off-white p-2 pl-3">
+            <div className={cn("mt-4 flex flex-wrap items-center gap-2 rounded-2xl p-2 pl-3", revoked ? "bg-white" : "bg-off-white")}>
               <code className="font-mono text-sm font-medium">{c.verifyCode}</code>
               <span className="ml-auto flex gap-2">
                 <CopyButton text={c.verifyCode} label="Copy code" />

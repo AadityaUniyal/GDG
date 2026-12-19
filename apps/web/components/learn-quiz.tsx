@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BuddyAvatar, type Mood } from "@gdg/ui/buddy/buddy-avatar";
 import { openBuddy } from "@gdg/ui/buddy/buddy-chat";
 import { cn } from "@gdg/ui/ui/cn";
@@ -81,6 +81,18 @@ export function LearnQuiz() {
   const mood: Mood = track ? "celebrate" : step === 1 ? "wave" : "thinking";
   const bubble = track ? `Start with ${track.name}!` : step === 1 ? "What do you want to make?" : step === 2 ? "Which phones?" : "Coded before?";
 
+  // Each answer unmounts the question it belongs to. Move focus to the next question (or the result)
+  // so keyboard and screen-reader users aren't dropped back at the top of the page.
+  const focusRef = useRef<HTMLElement | null>(null);
+  const shownStep = useRef(step);
+  useEffect(() => {
+    if (shownStep.current !== step) focusRef.current?.focus();
+    shownStep.current = step;
+  }, [step]);
+  const focusTarget = (el: HTMLElement | null) => {
+    focusRef.current = el;
+  };
+
   const reset = () => {
     setGoal(null);
     setPlatform(null);
@@ -105,7 +117,7 @@ export function LearnQuiz() {
 
         {step === 1 && (
           <fieldset className="mt-3">
-            <legend className="text-3xl font-medium">What would you like to build first?</legend>
+            <legend ref={focusTarget} tabIndex={-1} className="text-3xl font-medium outline-none">What would you like to build first?</legend>
             <div className="mt-5 flex flex-wrap gap-3">
               {GOALS.map((g) => (
                 <button key={g.v} type="button" onClick={() => setGoal(g.v)} className={cn(chip, g.bg)}>
@@ -118,7 +130,7 @@ export function LearnQuiz() {
 
         {step === 2 && (
           <fieldset className="mt-3">
-            <legend className="text-3xl font-medium">Who should be able to use it?</legend>
+            <legend ref={focusTarget} tabIndex={-1} className="text-3xl font-medium outline-none">Who should be able to use it?</legend>
             <div className="mt-5 flex flex-wrap gap-3">
               <button type="button" onClick={() => setPlatform("android")} className={cn(chip, "bg-g-green-pastel")}>Android phones</button>
               <button type="button" onClick={() => setPlatform("both")} className={cn(chip, "bg-g-blue-pastel")}>Android and iPhone</button>
@@ -128,7 +140,7 @@ export function LearnQuiz() {
 
         {step === 3 && (
           <fieldset className="mt-3">
-            <legend className="text-3xl font-medium">Have you written code before?</legend>
+            <legend ref={focusTarget} tabIndex={-1} className="text-3xl font-medium outline-none">Have you written code before?</legend>
             <div className="mt-5 flex flex-wrap gap-3">
               <button type="button" onClick={() => setExp("none")} className={cn(chip, "bg-g-yellow-pastel")}>Never</button>
               <button type="button" onClick={() => setExp("some")} className={cn(chip, "bg-g-blue-pastel")}>A little, in class</button>
@@ -139,7 +151,7 @@ export function LearnQuiz() {
 
         {track && (
           <div className="pop-in mt-3">
-            <h2 className="text-4xl font-medium tracking-tight">{track.name}</h2>
+            <h2 ref={focusTarget} tabIndex={-1} className="text-4xl font-medium tracking-tight outline-none">{track.name}</h2>
             <p className="mt-3 max-w-xl text-lg text-ink-muted">{track.why}</p>
             <ol className="mt-6 space-y-3">
               {[track.first, track.next].filter((r): r is Resource => Boolean(r)).map((r, i) => (

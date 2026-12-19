@@ -87,6 +87,9 @@ export async function submitFeedbackAction(registrationId: string, _prev: Engage
     });
     if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Check your answers" };
     const { created } = await submitFeedback(db, user.id, registrationId, parsed.data, new Date());
+    // The dashboard's "rate your event" prompt and the ticket's form both depend on this answer.
+    revalidatePath("/app");
+    revalidatePath(`/app/tickets/${registrationId}`);
     return { ok: true, message: created ? "Thanks! The organisers read every answer." : "You already sent feedback for this one. Thanks!" };
   } catch (err) {
     return fail(err);

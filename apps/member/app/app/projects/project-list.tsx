@@ -20,6 +20,8 @@ export function ProjectList({
   remove: (id: string) => Promise<ActionState>;
 }) {
   const [editing, setEditing] = useState<string | null>(null);
+  // A failed delete: the optimistic removal rolls back, so say why the card came back.
+  const [deleteError, setDeleteError] = useState<{ id: string; message: string } | null>(null);
   const [shown, drop] = useOptimistic(projects, (list, id: string) => list.filter((p) => p.id !== id));
 
   return (
@@ -27,7 +29,7 @@ export function ProjectList({
       {shown.map((p) => (
         <li key={p.id} className="rounded-[var(--radius-card)] border-2 border-ink bg-white p-5 shadow-hard">
           {editing === p.id ? (
-            <ProjectForm action={save[p.id]} initial={p} events={events} submitLabel="Save" onDone={() => setEditing(null)} />
+            <ProjectForm action={save[p.id]} initial={p} events={events} submitLabel="Save" onDone={() => setEditing(null)} onCancel={() => setEditing(null)} />
           ) : (
             <>
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -66,9 +68,11 @@ export function ProjectList({
                     type="button"
                     onClick={() => {
                       if (!window.confirm(`Delete "${p.title}"? This can't be undone.`)) return;
+                      setDeleteError(null);
                       startTransition(async () => {
                         drop(p.id);
-                        await remove(p.id);
+                        const res = await remove(p.id).catch(() => null);
+                        if (!res?.ok) setDeleteError({ id: p.id, message: res?.message ?? "Couldn't delete it. Try again." });
                       });
                     }}
                     className="rounded-full px-3 py-1 text-sm font-medium text-g-red-text hover:bg-g-red-pastel"
@@ -77,6 +81,11 @@ export function ProjectList({
                   </button>
                 </span>
               </div>
+              {deleteError?.id === p.id && (
+                <p role="alert" className="mt-2 text-sm font-medium text-g-red-text">
+                  {deleteError.message}
+                </p>
+              )}
             </>
           )}
         </li>

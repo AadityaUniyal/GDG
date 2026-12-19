@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useState } from "react";
+import { startTransition, useActionState, useId, useState } from "react";
 import type { ActionState } from "@gdg/core/lib/action-state";
 import { cn } from "@gdg/ui/ui/cn";
 
@@ -25,13 +25,19 @@ export function ProjectForm({
   events,
   submitLabel,
   onDone,
+  onCancel,
 }: {
   action: (prev: ActionState, fd: FormData) => Promise<ActionState>;
   initial: ProjectValues;
   events: { id: string; title: string }[];
   submitLabel: string;
   onDone?: () => void;
+  /** Shown as a Cancel button (edit mode), to leave without saving. */
+  onCancel?: () => void;
 }) {
+  // The add form and an edit form can be on the page at once, so field ids need a per-form prefix.
+  const uid = useId();
+  const id = (field: string) => `${uid}-${field}`;
   // Remounting via key clears the fields after a successful save; errors keep what the member typed.
   const [formKey, setFormKey] = useState(0);
   const [state, formAction, pending] = useActionState(async (prev: ActionState, fd: FormData) => {
@@ -57,11 +63,11 @@ export function ProjectForm({
       noValidate
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Name *" htmlFor="p-title" error={err("title")}>
-          <input id="p-title" name="title" defaultValue={initial.title} required maxLength={80} className={inputCls} aria-invalid={Boolean(err("title"))} />
+        <Field label="Name *" htmlFor={id("title")} error={err("title")}>
+          <input id={id("title")} name="title" defaultValue={initial.title} required maxLength={80} className={inputCls} aria-invalid={Boolean(err("title"))} />
         </Field>
-        <Field label="Built at" htmlFor="p-event" hint="Optional: the hackathon or study jam it came from" error={err("eventId")}>
-          <select id="p-event" name="eventId" defaultValue={initial.eventId} className={inputCls}>
+        <Field label="Built at" htmlFor={id("event")} hint="Optional: the hackathon or study jam it came from" error={err("eventId")}>
+          <select id={id("event")} name="eventId" defaultValue={initial.eventId} className={inputCls}>
             <option value="">Not at an event</option>
             {events.map((e) => (
               <option key={e.id} value={e.id}>
@@ -71,19 +77,19 @@ export function ProjectForm({
           </select>
         </Field>
       </div>
-      <Field label="What it does *" htmlFor="p-summary" hint="One or two sentences, up to 280 characters" error={err("summary")}>
-        <textarea id="p-summary" name="summary" defaultValue={initial.summary} rows={3} maxLength={280} className={cn(inputCls, "py-2")} aria-invalid={Boolean(err("summary"))} />
+      <Field label="What it does *" htmlFor={id("summary")} hint="One or two sentences, up to 280 characters" error={err("summary")}>
+        <textarea id={id("summary")} name="summary" defaultValue={initial.summary} rows={3} maxLength={280} className={cn(inputCls, "py-2")} aria-invalid={Boolean(err("summary"))} />
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Code" htmlFor="p-repo" error={err("repoUrl")}>
-          <input id="p-repo" name="repoUrl" type="url" defaultValue={initial.repoUrl} placeholder="https://github.com/…" className={inputCls} aria-invalid={Boolean(err("repoUrl"))} />
+        <Field label="Code" htmlFor={id("repo")} error={err("repoUrl")}>
+          <input id={id("repo")} name="repoUrl" type="url" defaultValue={initial.repoUrl} placeholder="https://github.com/…" className={inputCls} aria-invalid={Boolean(err("repoUrl"))} />
         </Field>
-        <Field label="Live demo" htmlFor="p-demo" error={err("demoUrl")}>
-          <input id="p-demo" name="demoUrl" type="url" defaultValue={initial.demoUrl} placeholder="https://…" className={inputCls} aria-invalid={Boolean(err("demoUrl"))} />
+        <Field label="Live demo" htmlFor={id("demo")} error={err("demoUrl")}>
+          <input id={id("demo")} name="demoUrl" type="url" defaultValue={initial.demoUrl} placeholder="https://…" className={inputCls} aria-invalid={Boolean(err("demoUrl"))} />
         </Field>
       </div>
-      <Field label="Built with" htmlFor="p-tech" hint="Comma-separated, up to 8. e.g. Flutter, Firebase" error={err("tech")}>
-        <input id="p-tech" name="tech" defaultValue={initial.tech} maxLength={260} className={inputCls} aria-invalid={Boolean(err("tech"))} />
+      <Field label="Built with" htmlFor={id("tech")} hint="Comma-separated, up to 8. e.g. Flutter, Firebase" error={err("tech")}>
+        <input id={id("tech")} name="tech" defaultValue={initial.tech} maxLength={260} className={inputCls} aria-invalid={Boolean(err("tech"))} />
       </Field>
       <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-off-white p-4">
         <input type="checkbox" name="isPublished" defaultChecked={initial.isPublished} className="mt-1 size-5 accent-ink" />
@@ -96,6 +102,11 @@ export function ProjectForm({
         <button type="submit" disabled={pending} className="inline-flex min-h-11 items-center rounded-full border-2 border-ink bg-ink px-6 font-medium text-white disabled:opacity-50">
           {pending ? "Saving…" : submitLabel}
         </button>
+        {onCancel && (
+          <button type="button" onClick={onCancel} disabled={pending} className="inline-flex min-h-11 items-center rounded-full border-2 border-ink bg-white px-6 font-medium disabled:opacity-50">
+            Cancel
+          </button>
+        )}
         <p role="status" aria-live="polite" className={cn("font-medium", state?.ok ? "text-g-green-text" : "text-g-red-text")}>
           {state?.message}
         </p>

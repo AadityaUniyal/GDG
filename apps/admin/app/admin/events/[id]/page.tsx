@@ -56,7 +56,7 @@ async function Workspace({ params }: Pick<PageProps<"/admin/events/[id]">, "para
 
         return (
           <>
-            <EventWorkspaceHeader event={event} active="details" />
+            <EventWorkspaceHeader event={event} active="details" roles={viewer.roles} />
 
             <section aria-label="Numbers" className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-4">
               <StatCard label="Confirmed" value={event.capacity ? `${counts.confirmed} / ${event.capacity}` : counts.confirmed} tone="bg-g-green-pastel" />

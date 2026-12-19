@@ -103,6 +103,8 @@ export default async function TeamPage() {
         </div>
 
         <div className="relative mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+          {/* Keeps the outline h1 → h2 → h3 for screen readers; the cards make the heading obvious visually. */}
+          <h2 className="sr-only">{domainLabel.leadership}</h2>
           {organizers.length === 0 ? (
             <p className="text-center text-ink-muted">The {term} organizers will be announced soon.</p>
           ) : (

@@ -3,7 +3,9 @@ import { Suspense } from "react";
 import { permissionsFor } from "@gdg/core/lib/auth/permissions";
 import { getViewer } from "@gdg/core/lib/auth/rbac";
 import { LaunchScreen } from "@gdg/ui/motion/launch-screen";
+import { cn } from "@gdg/ui/ui/cn";
 import { CIcon } from "@/components/console/icons";
+import { MobileMenu } from "@/components/console/mobile-menu";
 import { ConsoleNav, ConsoleNavList } from "@/components/console/nav";
 
 export const metadata: Metadata = {
@@ -41,34 +43,22 @@ export default function ConsoleLayout({ children }: LayoutProps<"/admin">) {
             </a>
           </div>
 
-          {/* Phones: the rail folds into a menu. */}
-          <details className="console-menu mt-2 lg:hidden">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-xl bg-white/10 px-3 font-medium">
-              Menu <CIcon name="down" />
-            </summary>
+          {/* Phones: the rail folds into a menu (closes itself on navigation), footer included so phones see it too. */}
+          <MobileMenu>
             <div className="mt-3">
               <Suspense fallback={null}>
                 <RailNav />
               </Suspense>
             </div>
-          </details>
+            <RailFooter className="mt-4" />
+          </MobileMenu>
           <div className="mt-3 hidden flex-1 overflow-y-auto [scrollbar-width:thin] [scrollbar-color:rgb(255_255_255/0.15)_transparent] lg:block">
             <Suspense fallback={<div className="h-64 animate-pulse rounded-xl bg-white/5" />}>
               <RailNav />
             </Suspense>
           </div>
 
-          <div className="mt-4 hidden space-y-1 border-t border-white/10 pt-3 lg:block">
-            <a href="/app" className="flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium text-white/75 hover:bg-white/10 hover:text-white">
-              <CIcon name="pass" /> Open GDG Pass
-            </a>
-            <a href="/" className="flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium text-white/75 hover:bg-white/10 hover:text-white">
-              <CIcon name="globe" /> View site
-            </a>
-            <Suspense fallback={null}>
-              <RailUser />
-            </Suspense>
-          </div>
+          <RailFooter className="mt-4 hidden lg:block" />
         </div>
       </aside>
 
@@ -88,6 +78,23 @@ async function RailNav() {
     <Suspense fallback={<ConsoleNavList allowed={allowed} pathname="" />}>
       <ConsoleNav allowed={allowed} />
     </Suspense>
+  );
+}
+
+/** Cross-app links stay plain <a>: GDG Pass and the site are other apps on this domain, so they need a full page load. */
+function RailFooter({ className }: { className: string }) {
+  return (
+    <div className={cn("space-y-1 border-t border-white/10 pt-3", className)}>
+      <a href="/app" className="flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium text-white/75 hover:bg-white/10 hover:text-white">
+        <CIcon name="pass" /> Open GDG Pass
+      </a>
+      <a href="/" className="flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium text-white/75 hover:bg-white/10 hover:text-white">
+        <CIcon name="globe" /> View site
+      </a>
+      <Suspense fallback={null}>
+        <RailUser />
+      </Suspense>
+    </div>
   );
 }
 

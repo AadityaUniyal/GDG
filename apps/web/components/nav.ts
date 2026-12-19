@@ -9,8 +9,8 @@ export const mainNav = [
 export const footerNav = [
   { href: "/code-of-conduct", label: "Code of Conduct" },
   { href: "/privacy", label: "Privacy" },
-  { href: "/design", label: "Design system" },
 ] as const;
+// /design is an internal reference page (noindex, disallowed in robots.ts), so it isn't linked publicly.
 
 // Official channels. Add LinkedIn/GitHub once the chapter accounts exist.
 export const socialLinks = [{ href: "https://www.instagram.com/gdg.geu", label: "Instagram" }] as const;

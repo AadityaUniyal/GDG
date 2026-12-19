@@ -4,7 +4,7 @@ import { awsCredentialsProvider } from "@vercel/oidc-aws-credentials-provider";
 import { sql } from "drizzle-orm";
 import { botUsage } from "@gdg/core/db/schema";
 import { db } from "@gdg/core/lib/db";
-import { getPastEvents, getUpcomingEvents } from "@gdg/core/modules/events";
+import { getPastEvents, getSeats, getUpcomingEvents } from "@gdg/core/modules/events";
 import { getCurrentTeam } from "@gdg/core/modules/members";
 import { toBuddyEvent, todayIst, type BuddyFacts } from "./facts";
 import { toBedrockMessages, type ChatTurn } from "./messages";
@@ -13,9 +13,12 @@ import { toBedrockMessages, type ChatTurn } from "./messages";
 
 export async function getBuddyFacts(now = new Date()): Promise<BuddyFacts> {
   const [upcoming, past, team] = await Promise.all([getUpcomingEvents(8), getPastEvents(6), getCurrentTeam()]);
+  // The event list is cached for minutes; seat counts change with every registration, so read those
+  // live (getSeats is cached for seconds) or Byte says "12 seats left" about a full event.
+  const seats = await Promise.all(upcoming.map((e) => getSeats(e.id).catch(() => null)));
   return {
     today: todayIst(now),
-    upcoming: upcoming.map((e) => toBuddyEvent(e, now)),
+    upcoming: upcoming.map((e, i) => toBuddyEvent({ ...e, ...(seats[i] ?? {}) }, now)),
     past: past.map((e) => {
       const b = toBuddyEvent(e, now);
       return { title: b.title, slug: b.slug, kind: b.kind, when: b.when };

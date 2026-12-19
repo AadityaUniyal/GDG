@@ -25,13 +25,15 @@ export async function promoteNext(tx: Tx, eventId: string): Promise<string | nul
  * Moves waitlisted people into free seats (e.g. after an admin raises capacity), oldest first.
  * The caller must hold the event row lock (`SELECT ... FOR UPDATE`). Returns promoted ids.
  */
-export async function fillSeats(tx: Tx, eventId: string): Promise<string[]> {
+export async function fillSeats(tx: Tx, eventId: string, now: Date = new Date()): Promise<string[]> {
   const [ev] = await tx
-    .select({ capacity: events.capacity, confirmedCount: events.confirmedCount })
+    .select({ capacity: events.capacity, confirmedCount: events.confirmedCount, status: events.status, startsAt: events.startsAt })
     .from(events)
     .where(eq(events.id, eventId))
     .limit(1);
   if (!ev) return [];
+  // No "a seat opened up" emails for an event that is cancelled, finished or already under way.
+  if (ev.status === "cancelled" || ev.status === "completed" || ev.startsAt <= now) return [];
   const free = ev.capacity === null ? 10_000 : ev.capacity - ev.confirmedCount;
   if (free <= 0) return [];
 

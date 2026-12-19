@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useOptimistic, useRef } from "react";
+import { startTransition, useActionState, useOptimistic, useRef, useState } from "react";
 import { Button } from "@gdg/ui/ui/button";
 import type { EngagementActionState } from "@gdg/core/modules/engagement";
 
@@ -29,6 +29,7 @@ export function ResourceManager({
   const [state, formAction, pending] = useActionState(add, null);
   const [shown, hide] = useOptimistic(resources, (list, id: string) => list.filter((r) => r.id !== id));
   const formRef = useRef<HTMLFormElement>(null);
+  const [removeError, setRemoveError] = useState<string | null>(null);
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
@@ -48,12 +49,16 @@ export function ResourceManager({
                 <button
                   type="button"
                   className="rounded-full px-3 py-1 text-sm text-g-red-text hover:bg-g-red-pastel"
-                  onClick={() =>
+                  onClick={() => {
+                    if (!confirm(`Remove "${r.title}"? It disappears from the public event page.`)) return;
+                    setRemoveError(null);
                     startTransition(async () => {
                       hide(r.id);
-                      await remove(r.id);
-                    })
-                  }
+                      // On failure the optimistic hide rolls back, so say why the item came back.
+                      const res = await remove(r.id).catch(() => ({ ok: false as const, message: "Couldn't remove it. Check your connection and try again." }));
+                      if (res && !res.ok) setRemoveError(res.message);
+                    });
+                  }}
                 >
                   Remove<span className="sr-only"> {r.title}</span>
                 </button>
@@ -61,6 +66,9 @@ export function ResourceManager({
             ))}
           </ul>
         )}
+        <p role="status" aria-live="polite" className="mt-2 text-sm text-g-red-text">
+          {removeError}
+        </p>
       </div>
 
       <form

@@ -1,23 +1,28 @@
 import Link from "next/link";
-import type { EventStatus } from "@gdg/core/db/schema";
+import type { EventStatus, Role } from "@gdg/core/db/schema";
+import { can, type Permission } from "@gdg/core/lib/auth/permissions";
 import { cn } from "@gdg/ui/ui/cn";
 import { EventStatusBadge } from "./status-badge";
 
+// `perm` mirrors the StaffGate permission on each tab's page, so nobody is shown a tab that opens onto "no access".
 const tabs = [
-  { key: "details", label: "Details", href: (id: string) => `/admin/events/${id}` },
-  { key: "form", label: "Form", href: (id: string) => `/admin/events/${id}/form` },
-  { key: "extras", label: "Extras", href: (id: string) => `/admin/events/${id}/extras` },
-  { key: "registrations", label: "Registrations", href: (id: string) => `/admin/events/${id}/registrations` },
-  { key: "checkin", label: "Check-in", href: (id: string) => `/admin/checkin/${id}` },
-  { key: "report", label: "Report", href: (id: string) => `/admin/events/${id}/report` },
-] as const;
+  { key: "details", label: "Details", perm: "admin:access", href: (id: string) => `/admin/events/${id}` },
+  { key: "form", label: "Form", perm: "events:manage", href: (id: string) => `/admin/events/${id}/form` },
+  { key: "extras", label: "Extras", perm: "events:manage", href: (id: string) => `/admin/events/${id}/extras` },
+  { key: "registrations", label: "Registrations", perm: "registrations:read", href: (id: string) => `/admin/events/${id}/registrations` },
+  { key: "checkin", label: "Check-in", perm: "checkin", href: (id: string) => `/admin/checkin/${id}` },
+  { key: "report", label: "Report", perm: "analytics:read", href: (id: string) => `/admin/events/${id}/report` },
+] as const satisfies readonly { key: string; label: string; perm: Permission; href: (id: string) => string }[];
 
 export function EventWorkspaceHeader({
   event,
   active,
+  roles,
 }: {
   event: { id: string; slug: string; title: string; status: EventStatus };
   active: (typeof tabs)[number]["key"];
+  /** The viewer's roles (from StaffGate), used to hide tabs they can't open. */
+  roles: readonly Role[];
 }) {
   return (
     <div>
@@ -29,7 +34,7 @@ export function EventWorkspaceHeader({
         <EventStatusBadge status={event.status} />
       </div>
       <nav aria-label="Event sections" className="mt-5 flex flex-wrap gap-2 border-b-2 border-ink pb-3">
-        {tabs.map((t) => (
+        {tabs.filter((t) => can(roles, t.perm)).map((t) => (
           <Link
             key={t.key}
             href={t.href(event.id)}

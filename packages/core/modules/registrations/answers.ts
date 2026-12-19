@@ -8,7 +8,11 @@ export function buildAnswersSchema(form: FormQuestion[]) {
     let field: z.ZodType;
     switch (q.type) {
       case "checkbox":
-        field = q.required ? z.literal(true, { error: `${q.label} is required` }) : z.boolean().optional();
+        // A ticked HTML checkbox posts "on"; only checkbox questions read it as true (a text answer "on" stays text).
+        field = z.preprocess(
+          (v) => (v === "on" ? true : v),
+          q.required ? z.literal(true, { error: `${q.label} is required` }) : z.boolean().optional(),
+        );
         break;
       case "select": {
         const options = q.options ?? [];

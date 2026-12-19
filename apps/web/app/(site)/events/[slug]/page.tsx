@@ -21,7 +21,12 @@ export async function generateMetadata({ params }: PageProps<"/events/[slug]">):
   const { slug } = await params;
   const event = await getEvent(slug);
   if (!event) return { title: "Event not found" };
-  return { title: event.title, description: event.summary, openGraph: { title: event.title, description: event.summary } };
+  // openGraph replaces the root layout's object rather than merging with it, so repeat the site-wide fields.
+  return {
+    title: event.title,
+    description: event.summary,
+    openGraph: { type: "website", siteName: "GDG on Campus Graphic Era University", locale: "en_IN", title: event.title, description: event.summary ?? undefined },
+  };
 }
 
 // No generateStaticParams: every event page is served as an App Shell, then cached per URL
@@ -30,7 +35,7 @@ export default function EventPage(props: PageProps<"/events/[slug]">) {
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
       <nav aria-label="Breadcrumb" className="text-sm">
-        <Link href="/events" className="underline underline-offset-4">
+        <Link href="/events" className="-my-2 inline-block py-2 underline underline-offset-4">
           Events
         </Link>
       </nav>
@@ -128,7 +133,7 @@ async function EventDetails({ params }: Pick<PageProps<"/events/[slug]">, "param
         )}
       </div>
 
-      <aside aria-label="Registration" className="lg:sticky lg:top-6 lg:self-start">
+      <aside aria-label="Registration" className="lg:sticky lg:top-24 lg:self-start">
         <Suspense fallback={<div className="h-48 skeleton rounded-[var(--radius-card)] border-2 border-ink" />}>
           <SeatPanel eventId={event.id} slug={event.slug} form={event.registrationForm} />
         </Suspense>

@@ -7,6 +7,8 @@ import type { ScanResult } from "@gdg/core/modules/registrations";
 
 type SearchHit = { id: string; name: string; email: string; status: string; checkedInAt: Date | null };
 type SearchResult = { ok: true; results: SearchHit[] } | { ok: false; message: string };
+/** What the result panel shows: a scan outcome, or a neutral note (e.g. "Check-in undone.") that mustn't look like an error. */
+type Shown = ScanResult | { ok: false; message: string; info: true };
 
 // Not yet in TypeScript's DOM lib.
 type Detector = { detect(source: CanvasImageSource): Promise<{ rawValue: string }[]> };
@@ -68,7 +70,7 @@ export function Scanner({
 
   const [camera, setCamera] = useState<"off" | "starting" | "on" | "error">("off");
   const [cameraError, setCameraError] = useState("");
-  const [result, setResult] = useState<ScanResult | null>(null);
+  const [result, setResult] = useState<Shown | null>(null);
   const [count, setCount] = useState(initialCheckedIn);
   const [typed, setTyped] = useState("");
   const [query, setQuery] = useState("");
@@ -78,7 +80,7 @@ export function Scanner({
   const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
 
   const handle = useCallback(
-    async (p: Promise<ScanResult>) => {
+    async (p: Promise<ScanResult>): Promise<ScanResult> => {
       busyRef.current = true;
       try {
         const r = await p;
@@ -89,8 +91,11 @@ export function Scanner({
         } else if (r.ok) {
           navigator.vibrate?.([60, 60, 60]);
         }
+        return r;
       } catch {
-        setResult({ ok: false, message: "Network problem. Check the connection and scan again." });
+        const r = { ok: false as const, message: "Network problem. Check the connection and scan again." };
+        setResult(r);
+        return r;
       } finally {
         busyRef.current = false;
       }
@@ -198,14 +203,37 @@ export function Scanner({
 
   useEffect(() => {
     if (query.trim().length < 2) return;
+    // Responses can land out of order; once the query changes, this one's answer is stale and must not overwrite newer hits.
+    let stale = false;
     const t = setTimeout(async () => {
       const res = await search(query);
-      if (res.ok) setHits(res.results);
+      if (res.ok && !stale) setHits(res.results);
     }, 250);
-    return () => clearTimeout(t);
+    return () => {
+      stale = true;
+      clearTimeout(t);
+    };
   }, [query, search]);
 
   const tone = result?.ok ? TONE[result.outcome] : null;
+  const failed = result !== null && !result.ok && !("info" in result);
+
+  // Undo's answer is shown either way: neutral when it worked, red when it didn't.
+  const undoCheckIn = (registrationId: string) =>
+    start(async () => {
+      const r = await undo(registrationId);
+      if (r.ok) setCount((c) => Math.max(0, c - 1));
+      setResult(r.ok ? { ok: false, message: r.message, info: true } : { ok: false, message: r.message });
+    });
+
+  // Only mark the row once the server says this check-in happened; otherwise the result panel explains why not.
+  const manualCheckIn = (registrationId: string) =>
+    start(async () => {
+      const r = await handle(manual(registrationId));
+      if (r.ok && r.outcome === "checked_in") {
+        setHits((prev) => prev.map((x) => (x.id === registrationId ? { ...x, checkedInAt: new Date() } : x)));
+      }
+    });
 
   if (door) {
     // Portalled to <body>: the Console's work surface establishes a containing block, which would trap a fixed overlay inside it.
@@ -243,7 +271,7 @@ export function Scanner({
         <section
           aria-live="assertive"
           aria-atomic="true"
-          className={`mx-4 mt-4 min-h-28 rounded-3xl border-2 border-ink p-5 text-ink sm:mx-auto sm:w-[28rem] ${tone?.bg ?? (result && !result.ok ? "bg-g-red-pastel" : "bg-white/10 text-white")}`}
+          className={`mx-4 mt-4 min-h-28 rounded-3xl border-2 border-ink p-5 text-ink sm:mx-auto sm:w-[28rem] ${tone?.bg ?? (failed ? "bg-g-red-pastel" : "bg-white/10 text-white")}`}
         >
           {!result && <p className="text-lg">Point the camera at a ticket QR.</p>}
           {result && !result.ok && <p className="text-xl font-medium">{result.message}</p>}
@@ -258,13 +286,7 @@ export function Scanner({
                 <button
                   type="button"
                   className="mt-2 min-h-11 text-sm underline underline-offset-4"
-                  onClick={() =>
-                    start(async () => {
-                      const r = await undo(result.registrationId!);
-                      if (r.ok) setCount((c) => Math.max(0, c - 1));
-                      setResult({ ok: false, message: r.message });
-                    })
-                  }
+                  onClick={() => undoCheckIn(result.registrationId!)}
                 >
                   Undo (scanned by mistake)
                 </button>
@@ -279,7 +301,10 @@ export function Scanner({
             className="mt-3 flex gap-2"
             onSubmit={(e) => {
               e.preventDefault();
-              if (typed.trim()) start(() => handle(scan(typed)));
+              if (typed.trim())
+                start(async () => {
+                  await handle(scan(typed));
+                });
             }}
           >
             <label htmlFor="door-code" className="sr-only">Ticket code</label>
@@ -309,12 +334,7 @@ export function Scanner({
                   <Button
                     variant="secondary"
                     disabled={pending}
-                    onClick={() =>
-                      start(async () => {
-                        await handle(manual(h.id));
-                        setHits((prev) => prev.map((x) => (x.id === h.id ? { ...x, checkedInAt: new Date() } : x)));
-                      })
-                    }
+                    onClick={() => manualCheckIn(h.id)}
                   >
                     Check in
                   </Button>
@@ -356,7 +376,7 @@ export function Scanner({
       </section>
 
       <div className="space-y-6">
-        <section aria-live="assertive" aria-atomic="true" className={`min-h-36 rounded-[var(--radius-tile)] border-2 border-ink p-5 ${tone?.bg ?? (result && !result.ok ? "bg-g-red-pastel" : "bg-off-white")}`}>
+        <section aria-live="assertive" aria-atomic="true" className={`min-h-36 rounded-[var(--radius-tile)] border-2 border-ink p-5 ${tone?.bg ?? (failed ? "bg-g-red-pastel" : "bg-off-white")}`}>
           {!result && <p className="text-ink-muted">Scan results appear here.</p>}
           {result && !result.ok && <p className="text-xl font-medium">{result.message}</p>}
           {result?.ok && tone && (
@@ -370,13 +390,7 @@ export function Scanner({
                 <button
                   type="button"
                   className="mt-3 min-h-11 text-sm underline underline-offset-4"
-                  onClick={() =>
-                    start(async () => {
-                      const r = await undo(result.registrationId!);
-                      if (r.ok) setCount((c) => Math.max(0, c - 1));
-                      setResult({ ok: false, message: r.message });
-                    })
-                  }
+                  onClick={() => undoCheckIn(result.registrationId!)}
                 >
                   Undo (scanned by mistake)
                 </button>
@@ -391,7 +405,10 @@ export function Scanner({
             className="mt-2 flex gap-2"
             onSubmit={(e) => {
               e.preventDefault();
-              if (typed.trim()) start(() => handle(scan(typed)));
+              if (typed.trim())
+                start(async () => {
+                  await handle(scan(typed));
+                });
             }}
           >
             <label htmlFor="code" className="sr-only">Ticket code</label>
@@ -418,12 +435,7 @@ export function Scanner({
                   <Button
                     variant="secondary"
                     disabled={pending}
-                    onClick={() =>
-                      start(async () => {
-                        await handle(manual(h.id));
-                        setHits((prev) => prev.map((x) => (x.id === h.id ? { ...x, checkedInAt: new Date() } : x)));
-                      })
-                    }
+                    onClick={() => manualCheckIn(h.id)}
                   >
                     Check in
                   </Button>

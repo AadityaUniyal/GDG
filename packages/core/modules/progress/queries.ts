@@ -7,7 +7,7 @@ import type { CertificateKind, History } from "./rules";
 export async function getHistory(db: DbOrTx, userId: string, now: Date): Promise<History> {
   const [attended, certRows, [confirmedRow]] = await Promise.all([
     db
-      .select({ kind: events.kind, startsAt: events.startsAt, registeredAt: registrations.createdAt })
+      .select({ kind: events.kind, startsAt: events.startsAt, endsAt: events.endsAt, registeredAt: registrations.createdAt })
       .from(registrations)
       .innerJoin(events, eq(events.id, registrations.eventId))
       .where(and(eq(registrations.userId, userId), isNotNull(registrations.checkedInAt))),

@@ -54,11 +54,13 @@ async function Certificate({ params }: Pick<PageProps<"/app/certificates/[id]">,
   const qr = await QRCode.toString(verifyUrl, { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#1e1e1e", light: "#ffffff" } });
 
   return (
-    <article className="certificate relative aspect-[1.414] w-full overflow-hidden rounded-3xl border-2 border-ink bg-white print:rounded-none print:border-0">
+    // A4 landscape ratio from md up and in print. On phones a fixed ratio is too short for the text, and overflow-hidden
+    // (needed for the corner circles) clipped the footer with the date, verify code and QR, so it takes its natural height.
+    <article className="certificate relative w-full overflow-hidden rounded-3xl border-2 border-ink bg-white md:aspect-[1.414] print:aspect-[1.414] print:rounded-none print:border-0">
       <BrandBar className="h-3" />
       <div className="absolute -top-16 -right-16 size-56 rounded-full bg-g-blue-pastel" aria-hidden="true" />
       <div className="absolute -bottom-20 -left-12 size-64 rounded-full bg-g-yellow-pastel" aria-hidden="true" />
-      <div className="relative flex h-[calc(100%-0.75rem)] flex-col p-[5%]">
+      <div className="relative flex flex-col gap-8 p-[5%] md:h-[calc(100%-0.75rem)] md:gap-0 print:h-[calc(100%-0.75rem)] print:gap-0">
         <GdgLogo className="h-8 w-auto self-start sm:h-11" />
         <div className="my-auto text-center">
           <p className="font-mono text-xs tracking-widest text-ink-muted uppercase sm:text-sm">{HEADLINE[cert.kind] ?? "Certificate"}</p>
@@ -68,7 +70,7 @@ async function Certificate({ params }: Pick<PageProps<"/app/certificates/[id]">,
           <p className="mt-1 text-xl font-medium sm:text-3xl">{cert.event.title}</p>
           <p className="mt-2 font-mono text-xs text-ink-muted sm:text-sm">{DATE.format(cert.event.startsAt)}</p>
         </div>
-        <div className="flex items-end justify-between gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="text-xs sm:text-sm">
             <p className="font-medium">GDG on Campus GEU Organisers</p>
             <p className="text-ink-muted">Issued {DATE.format(cert.issuedAt)}</p>

@@ -90,7 +90,7 @@ async function Certificates({ searchParams }: Pick<PageProps<"/admin/certificate
                             <span className="text-xs text-ink-muted">{r.email}</span>
                           </td>
                           <td className="px-3 py-2.5">
-                            <KindSelect current={(r.kind as "participation" | null) ?? null} setKind={setCertificateKindAction.bind(null, r.registrationId)} label={`Certificate type for ${r.name}`} />
+                            <KindSelect current={(r.kind as "participation" | null) ?? null} setKind={setCertificateKindAction.bind(null, r.registrationId)} label={`Certificate type for ${r.name}`} revoked={Boolean(r.revokedAt)} />
                           </td>
                           <td className="px-3 py-2.5 font-mono text-xs">
                             {r.verifyCode ? (

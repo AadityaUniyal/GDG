@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ProjectCard } from "@/components/project-card";
 import { getShowcase } from "@gdg/core/modules/projects";
-import { ButtonLink } from "@gdg/ui/ui/button";
+import { AppLink } from "@gdg/ui/ui/button";
 import { EmptyState } from "@gdg/ui/ui/empty-state";
 import { MonoLabel } from "@gdg/ui/ui/mono-label";
 
@@ -25,13 +25,16 @@ export default function ShowcasePage() {
             Hackathon builds, study-jam apps and side projects from chapter members. Members add their own from GDG Pass.
           </p>
           <div className="rise-in mt-6" style={{ "--d": "450ms" } as React.CSSProperties}>
-            <ButtonLink href="/app/projects" variant="pop">
+            {/* GDG Pass is a separate app: a plain link, since the client router can't navigate into it. */}
+            <AppLink href="/app/projects" variant="pop">
               Add your project
-            </ButtonLink>
+            </AppLink>
           </div>
         </div>
       </section>
-      <section aria-label="Projects" className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+      <section aria-labelledby="projects-title" className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+        {/* Keeps the outline h1 → h2 → h3 (each project card is an h3). */}
+        <h2 id="projects-title" className="sr-only">Projects</h2>
         <Suspense fallback={<div className="grid gap-6 md:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="h-64 skeleton rounded-[var(--radius-card)]" />)}</div>}>
           <Grid />
         </Suspense>

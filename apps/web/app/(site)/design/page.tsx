@@ -77,7 +77,10 @@ export default function DesignPage() {
           </NotchCard>
         </div>
         <div className="max-w-sm">
-          <EventCard event={sample} />
+          {/* inert: the sample's slug isn't a real event, so its link must not be clickable. */}
+          <div inert>
+            <EventCard event={sample} />
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-8 text-ink">
           <GlobeMotif />

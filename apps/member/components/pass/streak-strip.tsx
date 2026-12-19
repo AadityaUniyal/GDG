@@ -5,8 +5,11 @@ const NARROW = new Intl.DateTimeFormat("en-IN", { month: "narrow", timeZone: "As
 
 /** The last 12 months as tiles: filled when the member checked in to something that month. */
 export function StreakStrip({ months, now, size = "md" }: { months: Set<string>; now: Date; size?: "md" | "lg" }) {
+  // Count back from the IST month (what computeStreak uses), not the server's local clock: on a UTC server the
+  // strip lagged a month behind for the first 5.5 hours of each IST month. Mid-month UTC is the same month in IST.
+  const [year, month] = monthKey(now).split("-").map(Number);
   const tiles = Array.from({ length: 12 }, (_, i) => {
-    const d = new Date(now.getFullYear(), now.getMonth() - (11 - i), 15);
+    const d = new Date(Date.UTC(year, month - 1 - (11 - i), 15));
     return { key: monthKey(d), label: MONTH.format(d), short: size === "lg" ? MONTH.format(d).slice(0, 3) : NARROW.format(d) };
   });
   const tones = ["bg-g-blue", "bg-g-red", "bg-g-yellow", "bg-g-green"];

@@ -18,6 +18,8 @@ export type BuddyEvent = {
   summary: string | null;
   state: RegistrationState;
   seatsLeft: number | null;
+  /** False when a full event takes no waitlist (Byte must not promise one). */
+  waitlistEnabled?: boolean;
 };
 
 export type BuddyFacts = {
@@ -43,6 +45,7 @@ type EventRow = {
   confirmedCount: number;
   registrationOpensAt: Date | null;
   registrationClosesAt: Date | null;
+  waitlistEnabled?: boolean;
 };
 
 export function toBuddyEvent(e: EventRow, now: Date): BuddyEvent {
@@ -55,6 +58,7 @@ export function toBuddyEvent(e: EventRow, now: Date): BuddyEvent {
     summary: e.summary,
     state: registrationState(e, now),
     seatsLeft: seatsLeft(e.capacity, e.confirmedCount),
+    waitlistEnabled: e.waitlistEnabled ?? true,
   };
 }
 
@@ -63,11 +67,12 @@ export function todayIst(now: Date) {
 }
 
 /** "registration open · 2 seats left", in words a student would use. */
-export function stateLabel(e: Pick<BuddyEvent, "state" | "seatsLeft">) {
+export function stateLabel(e: Pick<BuddyEvent, "state" | "seatsLeft" | "waitlistEnabled">) {
   switch (e.state) {
     case "open":
       if (e.seatsLeft === null) return "registration open";
-      return e.seatsLeft === 0 ? "full, waitlist open" : `registration open · ${e.seatsLeft} seat${e.seatsLeft === 1 ? "" : "s"} left`;
+      if (e.seatsLeft === 0) return e.waitlistEnabled === false ? "full" : "full, waitlist open";
+      return `registration open · ${e.seatsLeft} seat${e.seatsLeft === 1 ? "" : "s"} left`;
     case "not_open_yet":
       return "registration opens soon";
     case "closed":

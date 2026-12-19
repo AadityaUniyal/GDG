@@ -21,9 +21,9 @@ export function GrantRoleForm({
 
   return (
     <form action={formAction} className="flex flex-wrap items-end gap-3">
-      <div>
+      <div className="w-full sm:w-auto">
         <label htmlFor="email" className="block text-sm font-medium">Email they sign in with</label>
-        <input id="email" name="email" type="email" required className="mt-1 min-h-11 w-72 rounded-xl border-2 border-ink px-3" />
+        <input id="email" name="email" type="email" required className="mt-1 min-h-11 w-full rounded-xl border-2 border-ink px-3 sm:w-72" />
       </div>
       <div>
         <label htmlFor="role" className="block text-sm font-medium">Role</label>
@@ -55,7 +55,8 @@ export function RevokeRole({ label, revoke }: { label: string; revoke: () => Pro
           router.refresh();
         });
       }}
-      className="ml-1 rounded-full px-1 text-g-red-text hover:bg-g-red-pastel disabled:opacity-50"
+      // size-7 keeps the tap target above the 24px WCAG minimum.
+      className="ml-1 inline-grid size-7 place-items-center rounded-full text-g-red-text hover:bg-g-red-pastel disabled:opacity-50"
     >
       ✕
     </button>

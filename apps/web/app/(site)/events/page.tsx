@@ -34,11 +34,14 @@ async function SeatMeter({ event }: { event: PublicEvent }) {
       ? left === null
         ? "Registration open · unlimited seats"
         : left === 0
-          ? "Full · waitlist open"
+          ? event.waitlistEnabled
+            ? "Full · waitlist open"
+            : "Full"
           : `Registration open · ${left} of ${event.capacity} seats left`
       : state === "not_open_yet"
         ? event.registrationOpensAt
-          ? `Registration opens ${new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: event.timezone }).format(event.registrationOpensAt)} IST`
+          ? // timeZoneName prints the event's own zone ("IST" for Asia/Kolkata) instead of assuming IST.
+            `Registration opens ${new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: event.timezone, timeZoneName: "short" }).format(event.registrationOpensAt)}`
           : "Registration opens soon"
         : state === "closed"
           ? "Registration closed"
@@ -106,7 +109,7 @@ function Featured({ event }: { event: PublicEvent }) {
               <MonoLabel>
                 <StartedText at={event.startsAt.toISOString()} before="Starts in" after="Status" />
               </MonoLabel>
-              <Countdown to={event.startsAt.toISOString()} className="mt-3" />
+              <Countdown to={event.startsAt.toISOString()} endsAt={event.endsAt.toISOString()} className="mt-3" />
             </div>
             <div className="relative">
               <Suspense fallback={<p className="font-mono text-sm text-ink-muted">Checking seats…</p>}>
@@ -125,7 +128,9 @@ const facets = (e: PublicEvent) => ({ level: e.level, topics: e.topics, hasResou
 
 export default async function EventsPage() {
   const [upcoming, past] = await Promise.all([getUpcomingEvents(), getPastEvents()]);
-  const [next, ...rest] = upcoming;
+  // A cancelled event stays listed (with a "Cancelled" chip) but is never featured as "Next up".
+  const next = upcoming.find((e) => e.status !== "cancelled");
+  const rest = upcoming.filter((e) => e !== next);
   const listed = [...rest, ...past];
 
   const items: ExplorerItem[] = [

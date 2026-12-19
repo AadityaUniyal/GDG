@@ -63,7 +63,7 @@ async function Home() {
   const badges = computeBadges(history, now);
   const earned = badges.filter((b) => b.earned).length;
   const almost = badges.filter((b) => !b.earned).sort((a, b) => b.progress - a.progress).slice(0, 3);
-  const rate = showUpRate(history);
+  const rate = showUpRate(history, now);
 
   return (
     <div className="space-y-6">
@@ -105,8 +105,8 @@ async function Home() {
           {next ? (
             <>
               <h2 className="mt-2 text-xl leading-snug font-medium">{next.event.title}</h2>
-              <p className="mt-1 font-mono text-xs">{formatEventDate(next.event.startsAt, next.event.endsAt)}</p>
-              {next.event.startsAt > now && <Countdown to={next.event.startsAt.toISOString()} className="mt-4" />}
+              <p className="mt-1 font-mono text-xs">{formatEventDate(next.event.startsAt, next.event.endsAt, next.event.timezone)}</p>
+              {next.event.startsAt > now && <Countdown to={next.event.startsAt.toISOString()} endsAt={next.event.endsAt.toISOString()} className="mt-4" />}
               <ButtonLink href={`/app/tickets/${next.id}`} variant="pop" className="mt-5">
                 <Icon name="ticket" size={18} /> {next.status === "confirmed" ? "Show ticket" : "Waitlisted"}
               </ButtonLink>

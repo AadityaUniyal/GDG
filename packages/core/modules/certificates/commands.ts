@@ -37,10 +37,19 @@ export async function setCertificateKind(db: Db, actorId: string, registrationId
       .where(eq(registrations.id, registrationId))
       .limit(1);
     if (!reg?.checkedInAt) throw new UserFacingError("Only checked-in attendees can get a certificate.");
+    // Changing the type used to clear the revocation too, quietly making a revoked certificate valid
+    // again on /verify and losing the reason. A revoked certificate stays revoked.
+    const [existing] = await tx
+      .select({ revokedAt: certificates.revokedAt })
+      .from(certificates)
+      .where(eq(certificates.registrationId, registrationId))
+      .for("update")
+      .limit(1);
+    if (existing?.revokedAt) throw new UserFacingError("This certificate was revoked, so its type can't be changed.");
     const [row] = await tx
       .insert(certificates)
       .values({ registrationId, verifyCode: newVerifyCode(), kind })
-      .onConflictDoUpdate({ target: certificates.registrationId, set: { kind, revokedAt: null, revokedReason: null } })
+      .onConflictDoUpdate({ target: certificates.registrationId, set: { kind } })
       .returning({ id: certificates.id });
     await audit(tx, { actorId, action: "certificates.set_kind", entity: "certificate", entityId: row.id, after: { kind } });
     return row.id;

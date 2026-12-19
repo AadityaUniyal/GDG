@@ -71,7 +71,13 @@ export function BuddyChat({ phoneTabBar = false }: { phoneTabBar?: boolean } = {
         const res = await fetch("/api/buddy", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ messages: history.map(({ role, content }) => ({ role, content })) }),
+          // The server only uses the last few turns; empty replies (failed or stopped) are skipped.
+          body: JSON.stringify({
+            messages: history
+              .filter((m) => m.content.trim())
+              .slice(-8)
+              .map(({ role, content }) => ({ role, content: content.slice(0, 2_000) })),
+          }),
           signal: ctrl.signal,
         });
         setMode(res.headers.get("x-buddy-mode") === "ai" ? "ai" : "scripted");

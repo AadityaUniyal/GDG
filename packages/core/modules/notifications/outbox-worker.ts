@@ -64,8 +64,22 @@ export async function drainOutbox(
   const result: DrainResult = { claimed: claimed.length, sent: 0, skipped: 0, retried: 0, dead: 0 };
 
   for (const job of claimed) {
+    // Sends run one after another, so a slow batch can outlast the claim. Renew this row's lock just
+    // before working on it, and only if we still own it: if the lock expired and another worker took
+    // the row, skip it rather than send the email a second time.
+    const lockedUntil = new Date(Date.now() + LOCK_MS);
+    const [mine] = await db
+      .update(outbox)
+      .set({ lockedUntil })
+      .where(and(eq(outbox.id, job.id), eq(outbox.status, "processing"), eq(outbox.lockedUntil, job.lockedUntil!)))
+      .returning({ id: outbox.id });
+    if (!mine) {
+      result.skipped++;
+      continue;
+    }
+    const owned = and(eq(outbox.id, job.id), eq(outbox.status, "processing"), eq(outbox.lockedUntil, lockedUntil));
     const finish = (status: "done" | "dead", lastError: string | null = null) =>
-      db.update(outbox).set({ status, lockedUntil: null, lastError }).where(eq(outbox.id, job.id));
+      db.update(outbox).set({ status, lockedUntil: null, lastError }).where(owned);
 
     const spec = TOPICS[job.topic];
     if (!spec) {
@@ -125,7 +139,7 @@ export async function drainOutbox(
         await db
           .update(outbox)
           .set({ status: "pending", lockedUntil: null, lastError: message, runAfter: new Date(now.getTime() + backoffMs(job.attempts)) })
-          .where(eq(outbox.id, job.id));
+          .where(owned);
         result.retried++;
       }
     }
