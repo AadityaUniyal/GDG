@@ -14,9 +14,9 @@
     "db:demo": "tsx db/demo-pass.ts"
   },
   "dependencies": {
-    "@aws-sdk/client-bedrock-runtime": "^3.1189.0",
-    "@aws-sdk/client-sesv2": "^3.1189.0",
-    "@vercel/oidc-aws-credentials-provider": "^4.0.0",
+    "@aws-sdk/client-bedrock-runtime": "^3.1192.0",
+    "@aws-sdk/client-sesv2": "^3.1192.0",
+    "@vercel/oidc-aws-credentials-provider": "^4.0.3",
     "better-auth": "1.7",
     "drizzle-orm": "^0.45.4",
     "pg": "^8.23.1",
@@ -25,7 +25,7 @@
     "zod": "^4.6.7"
   },
   "peerDependencies": {
-    "next": "16.5.1",
+    "next": "^16.5.3",
     "react": "19.3.1"
   }
 }
