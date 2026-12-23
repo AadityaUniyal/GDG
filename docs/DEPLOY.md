@@ -60,6 +60,19 @@ VERCEL_ORG_ID=team_nHBZ94CLHprNDBtnyo6msH2W VERCEL_PROJECT_ID=<project id> verce
 
 Project id: `prj_f0ia31eE82d7kQlVeMh4X4jq3FxP` (`gdg-geu-portal`). A push to `main` also deploys it.
 
+## Slow first loads (under investigation)
+
+Measured 2026-12-23 on the live site: repeat loads of signed-in pages take 0.2-0.5 s, but about 1 in 20 first loads
+stalls for 5-22 s before our code runs, on no particular page.
+
+- `attachDatabasePool` (`packages/core/lib/db/client.ts`) closes idle database connections before Vercel pauses an
+  instance, as Vercel documents for `pg`. It stopped no stalls on its own, but it prevents a separate dead-connection hang.
+- Timing lines, on Vercel only, to find the cause. Search the logs for `[perf]`:
+  - `[perf] boot` is a new server instance; `uptimeMs` is how long Node took to reach `register()`
+    (`apps/web/instrumentation.ts`, `apps/web/lib/perf-boot.ts`).
+  - `[perf] db-connect` / `db-close` are database connections opening (with `tookMs`) and closing.
+- Remove both once the cause is known.
+
 ## Still to do
 
 1. ~~One domain for all three apps~~ Done 2026-12-13 with rewrites, then replaced on 2026-12-23 by merging the three apps into one (see above).

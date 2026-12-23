@@ -30,7 +30,29 @@ function createPool() {
   // socket and the next query would hang on it (seen live: 10-22 s first loads). This closes idle connections
   // before the pause. It does nothing outside Vercel (local dev, tests, scripts).
   attachDatabasePool(pool);
+  if (process.env.VERCEL) logConnections(pool);
   return pool;
+}
+
+/**
+ * Timing lines for the slow-first-load investigation (apps/web/instrumentation.ts): when this instance opens and
+ * closes database connections, and how long opening one took. Only on Vercel; remove with the boot line.
+ */
+function logConnections(pool: Pool) {
+  const since = () => Math.round(process.uptime() * 1000);
+  type Connect = (...args: unknown[]) => unknown;
+  const target = pool as unknown as { connect: Connect };
+  const origConnect = target.connect.bind(pool);
+  let opening = 0;
+  pool.on("connect", () => console.log(`[perf] db-connect ${JSON.stringify({ tookMs: opening ? Date.now() - opening : null, uptimeMs: since() })}`));
+  pool.on("remove", () => console.log(`[perf] db-close ${JSON.stringify({ uptimeMs: since() })}`));
+  pool.on("error", (err) => console.error(`[perf] db-error ${JSON.stringify({ message: err.message, uptimeMs: since() })}`));
+  // Remember when a checkout starts while no idle connection is waiting, i.e. when the pool has to open a new one.
+  // Every argument passes straight through: pool.query() itself calls connect() with a callback.
+  target.connect = (...args: unknown[]) => {
+    if (pool.idleCount === 0) opening = Date.now();
+    return origConnect(...args);
+  };
 }
 
 // Reuse across hot reloads in development; create lazily so importing a module that
