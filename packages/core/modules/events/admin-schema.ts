@@ -3,7 +3,7 @@
  * unit-tested and reused by the form builder preview.
  */
 import { z } from "zod";
-import { eventKindEnum, eventLevelEnum } from "@gdg/core/db/schema";
+import { EVENT_BANNERS, EVENT_COLOURS, eventKindEnum, eventLevelEnum, LEADERBOARD_VISIBILITY } from "@gdg/core/db/schema";
 import type { FormQuestion } from "@gdg/core/db/schema";
 
 export const FORM_QUESTION_TYPES = ["text", "textarea", "select", "checkbox", "url"] as const;
@@ -75,6 +75,34 @@ export function prepItems(prepMd: string): string[] {
     .filter(Boolean);
 }
 
+/** Empty, or a single emoji (one grapheme that is a pictograph). */
+const emojiSchema = z
+  .string()
+  .trim()
+  .max(16)
+  .refine((v) => {
+    if (v === "") return true;
+    const parts = [...new Intl.Segmenter("en", { granularity: "grapheme" }).segment(v)];
+    return parts.length === 1 && /\p{Extended_Pictographic}/u.test(v);
+  }, "Use a single emoji, or leave it empty");
+
+export const eventThemeSchema = z.object({
+  colour: z.enum(EVENT_COLOURS, { message: "Pick a card colour" }),
+  banner: z.enum(EVENT_BANNERS, { message: "Pick a banner" }),
+  emoji: emojiSchema,
+  bannerImageUrl: optionalUrl,
+});
+
+export const eventFeaturesSchema = z.object({
+  challenges: z.boolean(),
+  leaderboard: z.boolean(),
+  leaderboardVisibility: z.enum(LEADERBOARD_VISIBILITY, { message: "Pick who can see the leaderboard" }),
+  leaderboardFrozen: z.boolean(),
+  announcements: z.boolean(),
+  agenda: z.boolean(),
+  resources: z.boolean(),
+});
+
 export const eventInputSchema = z
   .object({
     title: z.string().trim().min(3, "Title is too short").max(120),
@@ -104,6 +132,8 @@ export const eventInputSchema = z
       .transform((v) => v ?? null),
     topics: topicsSchema,
     prepMd: z.string().trim().max(2000, "Keep the checklist under 2,000 characters").default(""),
+    theme: eventThemeSchema,
+    features: eventFeaturesSchema,
   })
   .superRefine((e, ctx) => {
     if (e.endsAt <= e.startsAt) ctx.addIssue({ code: "custom", path: ["endsAt"], message: "End must be after start" });
@@ -117,6 +147,9 @@ export const eventInputSchema = z
       ctx.addIssue({ code: "custom", path: ["registrationClosesAt"], message: "Registration can't close after the event ends" });
     }
     if (!e.isOnline && !e.venue) ctx.addIssue({ code: "custom", path: ["venue"], message: "Add a venue, or mark the event online" });
+    if (e.theme.banner === "photo" && !e.theme.bannerImageUrl) {
+      ctx.addIssue({ code: "custom", path: ["theme"], message: "The photo banner needs an image link" });
+    }
   });
 
 export type EventInput = z.output<typeof eventInputSchema>;

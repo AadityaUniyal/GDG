@@ -3,7 +3,7 @@
  */
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { auditLog, events, outbox, registrations, userRoles, users } from "@gdg/core/db/schema";
+import { auditLog, DEFAULT_EVENT_FEATURES, DEFAULT_EVENT_THEME, events, outbox, registrations, userRoles, users } from "@gdg/core/db/schema";
 import type { Mailer, MailMessage } from "@gdg/core/lib/mail";
 import { createEvent as adminCreate, EventAdminError, transitionEvent, updateEvent, updateRegistrationForm } from "@gdg/core/modules/events/admin-commands";
 import { getAdminOverview, listAdminEvents } from "@gdg/core/modules/events/admin-queries";
@@ -46,6 +46,8 @@ function input(overrides: Partial<EventInput> = {}): EventInput {
     level: null,
     topics: [],
     prepMd: "",
+    theme: DEFAULT_EVENT_THEME,
+    features: DEFAULT_EVENT_FEATURES,
     ...overrides,
   };
 }

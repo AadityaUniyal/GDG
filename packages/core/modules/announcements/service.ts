@@ -38,6 +38,8 @@ export async function listForViewer(db: DbOrTx, opts: { isStaff: boolean; now: D
         lte(announcements.publishedAt, opts.now),
         or(isNull(announcements.expiresAt), gt(announcements.expiresAt, opts.now)),
         inArray(announcements.audience, audiences),
+        // Event announcements live in that event's hub, not the chapter-wide feed.
+        isNull(announcements.eventId),
       ),
     )
     .orderBy(desc(announcements.pinned), desc(announcements.publishedAt))

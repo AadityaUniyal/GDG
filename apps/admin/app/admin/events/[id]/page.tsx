@@ -1,3 +1,4 @@
+import { resolveFeatures, resolveTheme } from "@gdg/core/db/schema/event-settings";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -51,6 +52,8 @@ async function Workspace({ params }: Pick<PageProps<"/admin/events/[id]">, "para
           level: event.level ?? "",
           topics: event.topics.join(", "),
           prepMd: event.prepMd,
+          theme: resolveTheme(event.theme),
+          features: resolveFeatures(event.features),
         };
         const checklist = event.status === "draft" ? publishChecklist(event, new Date()) : [];
 

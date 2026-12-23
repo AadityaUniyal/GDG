@@ -18,6 +18,7 @@
         "GOOGLE_CLIENT_ID",
         "GOOGLE_CLIENT_SECRET",
         "DEV_LOGIN",
+        "OWNER_EMAILS",
         "JOBS_SECRET",
         "MAIL_TRANSPORT",
         "MAIL_FROM",

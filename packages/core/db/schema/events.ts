@@ -15,6 +15,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { createdAt, tstz, updatedAt } from "./_columns";
 import { users } from "./auth";
+import { DEFAULT_EVENT_FEATURES, DEFAULT_EVENT_THEME, type EventFeatures, type EventTheme } from "./event-settings";
 
 export const eventStatusEnum = pgEnum("event_status", [
   "draft",
@@ -85,6 +86,10 @@ export const events = pgTable(
     topics: text("topics").array().notNull().default(sql`'{}'::text[]`),
     /** "Before you come" checklist: one item per line. */
     prepMd: text("prep_md").notNull().default(""),
+    /** Look: colour family, banner template, emoji. See `EventTheme`. */
+    theme: jsonb("theme").$type<EventTheme>().notNull().default(DEFAULT_EVENT_THEME),
+    /** Hub modules switched on for this event. See `EventFeatures`. */
+    features: jsonb("features").$type<EventFeatures>().notNull().default(DEFAULT_EVENT_FEATURES),
     publishedAt: tstz("published_at"),
     createdBy: text("created_by").references(() => users.id),
     createdAt: createdAt(),

@@ -15,8 +15,10 @@ export const announcements = pgTable(
     title: text("title").notNull(),
     body: text("body").notNull(),
     audience: audienceEnum("audience").notNull().default("everyone"),
-    /** Visual tone in the member app: info (blue), celebrate (green), urgent (red). */
+    /** Visual tone in the member app: info, celebrate, reminder or urgent (colours follow the Launchpad roles). */
     tone: text("tone").notNull().default("info"),
+    /** Null = chapter-wide. Set = shown only inside that event's hub. */
+    eventId: uuid("event_id").references(() => events.id, { onDelete: "cascade" }),
     pinned: boolean("pinned").notNull().default(false),
     /** Null while a draft. */
     publishedAt: tstz("published_at"),
@@ -27,7 +29,8 @@ export const announcements = pgTable(
   },
   (t) => [
     index("announcements_published_idx").on(t.publishedAt),
-    check("announcements_tone_valid", sql`${t.tone} in ('info','celebrate','urgent')`),
+    index("announcements_event_idx").on(t.eventId, t.publishedAt),
+    check("announcements_tone_valid", sql`${t.tone} in ('info','celebrate','reminder','urgent')`),
     check("announcements_title_length", sql`char_length(${t.title}) between 3 and 120`),
     check("announcements_body_length", sql`char_length(${t.body}) <= 2000`),
   ],

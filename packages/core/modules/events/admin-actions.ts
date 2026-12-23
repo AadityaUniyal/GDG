@@ -39,6 +39,21 @@ function parseEventForm(fd: FormData) {
     level: str("level") === "" ? null : str("level"),
     topics: str("topics"),
     prepMd: str("prepMd"),
+    theme: {
+      colour: str("themeColour"),
+      banner: str("themeBanner"),
+      emoji: str("themeEmoji"),
+      bannerImageUrl: str("themeBannerImageUrl"),
+    },
+    features: {
+      challenges: fd.get("featChallenges") === "on",
+      leaderboard: fd.get("featLeaderboard") === "on",
+      leaderboardVisibility: str("featLeaderboardVisibility"),
+      leaderboardFrozen: fd.get("featLeaderboardFrozen") === "on",
+      announcements: fd.get("featAnnouncements") === "on",
+      agenda: fd.get("featAgenda") === "on",
+      resources: fd.get("featResources") === "on",
+    },
   });
 }
 

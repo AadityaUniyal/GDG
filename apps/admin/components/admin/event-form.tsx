@@ -2,6 +2,13 @@
 
 import { startTransition, useActionState, useState } from "react";
 import type { EventKind } from "@gdg/core/db/schema";
+import {
+  DEFAULT_EVENT_FEATURES,
+  DEFAULT_EVENT_THEME,
+  type EventColour,
+  type EventFeatures,
+  type EventTheme,
+} from "@gdg/core/db/schema/event-settings";
 import { Button } from "@gdg/ui/ui/button";
 import { KindChip } from "@gdg/ui/ui/kind-chip";
 import { TabCard } from "@gdg/ui/ui/tab-card";
@@ -26,6 +33,8 @@ export type EventFormValues = {
   level: string;
   topics: string;
   prepMd: string;
+  theme: EventTheme;
+  features: EventFeatures;
 };
 
 export const emptyEventValues: EventFormValues = {
@@ -47,7 +56,24 @@ export const emptyEventValues: EventFormValues = {
   level: "",
   topics: "",
   prepMd: "",
+  theme: DEFAULT_EVENT_THEME,
+  features: DEFAULT_EVENT_FEATURES,
 };
+
+/** Card colours, each a Launchpad role. Class names are written out in full so Tailwind keeps them. */
+const COLOURS: { value: EventColour; label: string; role: string; swatch: string; card: string }[] = [
+  { value: "blue", label: "Blue", role: "Learn", swatch: "bg-g-blue", card: "bg-g-blue-pastel" },
+  { value: "green", label: "Green", role: "Build", swatch: "bg-g-green", card: "bg-g-green-pastel" },
+  { value: "yellow", label: "Yellow", role: "Celebrate", swatch: "bg-g-yellow", card: "bg-g-yellow-pastel" },
+  { value: "red", label: "Red", role: "Live", swatch: "bg-g-red", card: "bg-g-red-pastel" },
+];
+
+const HUB_FEATURES: { name: string; key: "challenges" | "announcements" | "agenda" | "resources"; label: string; hint: string }[] = [
+  { name: "featChallenges", key: "challenges", label: "Challenges and submissions", hint: "Post tasks; people submit a link, text or file and you review them." },
+  { name: "featAnnouncements", key: "announcements", label: "Event announcements", hint: "Updates shown only inside this event's hub." },
+  { name: "featAgenda", key: "agenda", label: "Agenda", hint: "The sessions you add under Extras." },
+  { name: "featResources", key: "resources", label: "Resources", hint: "Slides, repos and links you add under Extras." },
+];
 
 const KINDS = [
   ["workshop", "Workshop"],
@@ -124,10 +150,14 @@ export function EventForm({
   const [startsAt, setStartsAt] = useState(defaults.startsAt);
   const [venue, setVenue] = useState(defaults.venue);
   const [capacity, setCapacity] = useState(defaults.capacity);
+  const [colour, setColour] = useState<EventColour>(defaults.theme.colour);
+  const [emoji, setEmoji] = useState(defaults.theme.emoji);
+  const [leaderboard, setLeaderboard] = useState(defaults.features.leaderboard);
   const errors = state && !state.ok ? (state.fieldErrors ?? {}) : {};
 
   const aria = (name: string) => (errors[name] ? { "aria-invalid": true, "aria-describedby": `${name}-error` } : {});
   const when = previewWhen(startsAt);
+  const cardTone = COLOURS.find((c) => c.value === colour)?.card ?? "bg-white";
 
   return (
     <form
@@ -227,7 +257,7 @@ export function EventForm({
               </div>
             </div>
             <label className={toggle}>
-              <input type="checkbox" name="isOnline" checked={online} onChange={(e) => setOnline(e.target.checked)} className="mt-0.5 size-5 accent-ink" />
+              <input type="checkbox" name="isOnline" checked={online} onChange={(e) => setOnline(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-ink" />
               <span>
                 Online event
                 <span className="block text-sm font-normal text-ink-muted">People join from a meeting link instead of a room.</span>
@@ -258,7 +288,7 @@ export function EventForm({
                 <Err errors={errors} name="capacity" />
               </div>
               <label className={`${toggle} self-end`}>
-                <input type="checkbox" name="waitlistEnabled" defaultChecked={defaults.waitlistEnabled} className="mt-0.5 size-5 accent-ink" />
+                <input type="checkbox" name="waitlistEnabled" defaultChecked={defaults.waitlistEnabled} className="mt-0.5 size-5 shrink-0 accent-ink" />
                 <span>
                   Waitlist when full
                   <span className="block text-sm font-normal text-ink-muted">People move up when someone cancels.</span>
@@ -322,6 +352,89 @@ export function EventForm({
           </div>
         </TabCard>
 
+        <TabCard tab="Look & event hub" role="celebrate" icon={<Step n={5} />}>
+          <div className="space-y-6">
+            <fieldset>
+              <legend className="font-medium">Card colour</legend>
+              <p className={hint}>Used for the event card, its page and its hub in GDG Pass. One colour family per event, as the brand guide asks.</p>
+              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {COLOURS.map((c) => (
+                  <label key={c.value} className="cursor-pointer">
+                    <input type="radio" name="themeColour" value={c.value} checked={colour === c.value} onChange={() => setColour(c.value)} className="peer sr-only" />
+                    <span
+                      className={`flex items-center gap-3 rounded-xl border-2 border-ink p-3 transition-[translate,box-shadow] duration-150 peer-checked:-translate-y-0.5 peer-checked:shadow-[3px_3px_0_0_var(--color-ink)] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-g-blue ${c.card}`}
+                    >
+                      <span aria-hidden="true" className={`size-6 shrink-0 rounded-full border-2 border-ink ${c.swatch}`} />
+                      <span className="leading-tight">
+                        <span className="block font-medium">{c.label}</span>
+                        <span className="block text-xs text-ink-muted">{c.role}</span>
+                      </span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <div className="max-w-xs">
+              <label htmlFor="themeEmoji" className="font-medium">Emoji (optional)</label>
+              <input id="themeEmoji" name="themeEmoji" value={emoji} onChange={(e) => setEmoji(e.target.value)} placeholder="e.g. 🚀" maxLength={16} className={`${input} text-lg`} />
+              <p className={hint}>One emoji for the card and hub header.</p>
+            </div>
+            {/* Banner templates get their own picker in a later step; keep whatever is saved. */}
+            <input type="hidden" name="themeBanner" value={defaults.theme.banner} />
+            <input type="hidden" name="themeBannerImageUrl" value={defaults.theme.bannerImageUrl ?? ""} />
+            <Err errors={errors} name="theme" />
+
+            <fieldset className="space-y-3">
+              <legend className="font-medium">Event hub features</legend>
+              <p className={hint}>Switch on what this event needs. Participants only see the parts that are on.</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {HUB_FEATURES.map((f) => (
+                  <label key={f.name} className={toggle}>
+                    <input type="checkbox" name={f.name} defaultChecked={defaults.features[f.key]} className="mt-0.5 size-5 shrink-0 accent-ink" />
+                    <span>
+                      {f.label}
+                      <span className="block text-sm font-normal text-ink-muted">{f.hint}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+              <div className="rounded-xl border-2 border-ink bg-g-yellow-pastel/50 p-3">
+                <label className="flex cursor-pointer items-start gap-3 font-medium">
+                  <input
+                    type="checkbox"
+                    name="featLeaderboard"
+                    checked={leaderboard}
+                    onChange={(e) => setLeaderboard(e.target.checked)}
+                    className="mt-0.5 size-5 shrink-0 accent-ink"
+                  />
+                  <span>
+                    Points and leaderboard
+                    <span className="block text-sm font-normal text-ink-muted">Individual scores from accepted submissions and points you give by hand.</span>
+                  </span>
+                </label>
+                <div className={`mt-3 grid gap-3 border-t-2 border-dashed border-ink/20 pt-3 sm:grid-cols-2 ${leaderboard ? "" : "opacity-50"}`}>
+                  <div>
+                    <label htmlFor="featLeaderboardVisibility" className="text-sm font-medium">Who sees the board</label>
+                    <select id="featLeaderboardVisibility" name="featLeaderboardVisibility" defaultValue={defaults.features.leaderboardVisibility} className={input}>
+                      <option value="public">Everyone, with names</option>
+                      <option value="anonymous">Everyone, without other people’s names</option>
+                      <option value="hidden">Only the team (Console)</option>
+                    </select>
+                  </div>
+                  <label className="flex cursor-pointer items-start gap-3 self-end rounded-xl border-2 border-ink bg-white p-3 text-sm font-medium has-[:checked]:bg-g-blue-pastel">
+                    <input type="checkbox" name="featLeaderboardFrozen" defaultChecked={defaults.features.leaderboardFrozen} className="mt-0.5 size-5 shrink-0 accent-ink" />
+                    <span>
+                      Freeze the board
+                      <span className="block font-normal text-ink-muted">Participants keep seeing the scores from when you froze it.</span>
+                    </span>
+                  </label>
+                </div>
+              </div>
+              <Err errors={errors} name="features" />
+            </fieldset>
+          </div>
+        </TabCard>
+
         <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[var(--radius-tile)] border-2 border-ink bg-white/95 px-4 py-3 shadow-hard backdrop-blur">
           <Button type="submit" variant="pop" disabled={pending}>{pending ? "Saving…" : submitLabel}</Button>
           <p role="status" aria-live="polite" className={`font-medium ${state && !state.ok ? "text-g-red-text" : "text-g-green-text"}`}>
@@ -337,8 +450,11 @@ export function EventForm({
 
       <aside aria-label="Live preview" className="xl:sticky xl:top-6">
         <TabCard tab="Live preview" role="learn" bodyClassName="bg-g-blue-pastel/40">
-          <div className="rounded-[var(--radius-tile)] border-2 border-ink bg-white p-4">
-            <KindChip kind={kind as EventKind} />
+          <div className={`rounded-[var(--radius-tile)] border-2 border-ink p-4 transition-colors ${cardTone}`}>
+            <div className="flex items-center justify-between gap-2">
+              <KindChip kind={kind as EventKind} />
+              {emoji && <span aria-hidden="true" className="text-2xl leading-none">{emoji}</span>}
+            </div>
             <p className={`mt-3 text-xl leading-tight font-medium break-words ${title ? "" : "text-ink-muted"}`}>{title || "Your event title"}</p>
             <p className={`mt-2 text-sm break-words ${summary ? "" : "text-ink-muted"}`}>{summary || "The one-line summary shows here."}</p>
             <dl className="mt-4 space-y-1 border-t-2 border-dashed border-ink/20 pt-3 font-mono text-xs">

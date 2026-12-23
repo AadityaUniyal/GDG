@@ -65,6 +65,16 @@ const validEvent = {
   waitlistEnabled: true,
   registrationOpensAt: null,
   registrationClosesAt: null,
+  theme: { colour: "green", banner: "upcoming", emoji: "", bannerImageUrl: "" },
+  features: {
+    challenges: true,
+    leaderboard: true,
+    leaderboardVisibility: "public",
+    leaderboardFrozen: false,
+    announcements: true,
+    agenda: false,
+    resources: true,
+  },
 };
 
 describe("event input validation", () => {
