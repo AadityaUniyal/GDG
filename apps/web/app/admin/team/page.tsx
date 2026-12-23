@@ -40,7 +40,7 @@ async function Roles() {
               someone leaves the core team (DESIGN.md §23 handover).
             </p>
 
-            <section aria-labelledby="grant-h" className="mt-8 rounded-[var(--radius-tile)] border-2 border-ink p-5">
+            <section aria-labelledby="grant-h" className="console-card mt-8 rounded-[var(--radius-tile)] border-2 border-ink bg-white p-5">
               <h2 id="grant-h" className="text-xl font-medium">Grant a role</h2>
               <div className="mt-3">
                 <GrantRoleForm action={grantRoleAction} roles={grantable} />
@@ -57,7 +57,7 @@ async function Roles() {
 
             <section aria-labelledby="staff-h" className="mt-8">
               <h2 id="staff-h" className="text-xl font-medium">People with roles ({staff.length})</h2>
-              <ul className="mt-3 divide-y-2 divide-off-white rounded-[var(--radius-tile)] border-2 border-ink">
+              <ul className="mt-3 divide-y-2 divide-off-white console-card rounded-[var(--radius-tile)] border-2 border-ink bg-white">
                 {staff.map((s) => (
                   <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 p-4">
                     <div>

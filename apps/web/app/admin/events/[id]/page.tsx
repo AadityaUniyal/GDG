@@ -69,7 +69,7 @@ async function Workspace({ params }: Pick<PageProps<"/admin/events/[id]">, "para
             </section>
 
             {canManage && (
-              <section aria-labelledby="status-h" className="mt-8 rounded-[var(--radius-tile)] border-2 border-ink p-5">
+              <section aria-labelledby="status-h" className="console-card mt-8 rounded-[var(--radius-tile)] border-2 border-ink bg-white p-5">
                 <h2 id="status-h" className="text-xl font-medium">Status</h2>
                 {checklist.length > 0 && (
                   <div className="mt-3 rounded-xl bg-g-yellow-pastel p-4">

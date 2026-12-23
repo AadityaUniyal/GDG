@@ -46,10 +46,10 @@ async function Analytics() {
         return (
           <div className="mt-8 space-y-6">
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-              <Kpi label="Members" value={growth.total} delta={pctChange(growth.current, growth.previous)} hint={`+${growth.current} in 30 days`} />
-              <Kpi label="Registrations · 12 wks" value={regs12} delta={pctChange(recent, earlier)} hint="last 6 vs previous 6 wks" />
-              <Kpi label="Show-up rate" value={overview.attendanceRate === null ? "—" : `${overview.attendanceRate}%`} hint="checked in ÷ confirmed, past events" />
-              <Kpi label="Check-ins · all time" value={overview.checkIns} />
+              <Kpi role="build" label="Members" value={growth.total} delta={pctChange(growth.current, growth.previous)} hint={`+${growth.current} in 30 days`} />
+              <Kpi role="learn" label="Registrations · 12 wks" value={regs12} delta={pctChange(recent, earlier)} hint="last 6 vs previous 6 wks" />
+              <Kpi role="celebrate" label="Show-up rate" value={overview.attendanceRate === null ? "—" : `${overview.attendanceRate}%`} hint="checked in ÷ confirmed, past events" />
+              <Kpi role="learn" label="Check-ins · all time" value={overview.checkIns} />
             </div>
 
             <ChartCard

@@ -263,7 +263,7 @@ export default function HomePage() {
                       href={instagram.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border-2 border-ink bg-white px-7 py-3 text-lg font-medium transition-[transform,background-color] duration-150 hover:-translate-y-0.5 hover:bg-off-white"
+                      className="press inline-flex min-h-11 items-center justify-center gap-2 rounded-full border-2 border-ink bg-white px-7 py-3 text-lg font-medium transition-[transform,background-color] hover:bg-off-white [--press:var(--color-ink)]"
                     >
                       Follow @gdg.geu
                       <span className="sr-only">on Instagram (opens in a new tab)</span>

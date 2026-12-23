@@ -5,7 +5,7 @@ import { formatEventDate } from "@gdg/core/lib/format";
 import { db } from "@gdg/core/lib/db";
 import { listPublicEvents, registrationState, seatsLeft } from "@gdg/core/modules/events";
 import { listMyRegistrations } from "@gdg/core/modules/registrations";
-import { KindChip } from "@gdg/ui/ui/kind-chip";
+import { KindChip, kindTone } from "@gdg/ui/ui/kind-chip";
 import { cn } from "@gdg/ui/ui/cn";
 import { Icon } from "@/components/icons";
 import { PageHeader, Skeleton } from "@/components/pass/page-header";
@@ -42,7 +42,7 @@ async function Events() {
 
   if (events.length === 0) {
     return (
-      <div className="rounded-[var(--radius-card)] border-2 border-dashed border-ink bg-white px-6">
+      <div className="pass-empty rounded-[var(--radius-card)] border-2 border-dashed border-ink px-6">
         <EmptyState title="Nothing on the calendar yet">The core team is cooking. Follow the chapter on Instagram for the first announcement.</EmptyState>
       </div>
     );
@@ -56,8 +56,9 @@ async function Events() {
         const left = seatsLeft(e.capacity, e.confirmedCount);
         const s = STATE[state] ?? STATE.closed;
         return (
-          <li key={e.id} className="rise-in flex flex-col rounded-[var(--radius-card)] border-2 border-ink bg-white p-5 transition-transform hover:-translate-y-0.5 hover:shadow-hard" style={{ animationDelay: `${i * 50}ms` }}>
-            <div className="flex flex-wrap items-center gap-2">
+          <li key={e.id} className={cn("rise-in flex flex-col rounded-[var(--radius-card)] border-2 border-ink bg-white p-5 shadow-tone transition-[translate,box-shadow] hover:-translate-y-0.5 hover:shadow-tone-lg", kindTone(e.kind))} style={{ animationDelay: `${i * 50}ms` }}>
+            {/* Title strip in the event kind's colour; the card's shadow and Register button share it. */}
+            <div className="-mx-5 -mt-5 flex flex-wrap items-center gap-2 rounded-t-[calc(var(--radius-card)-2px)] border-b-2 border-ink bg-(--tone-pastel) px-5 py-3">
               <KindChip kind={e.kind} />
               {reg ? (
                 <span className="inline-flex items-center gap-1 rounded-full border-2 border-ink bg-ink px-2.5 py-0.5 text-xs font-medium text-white">
@@ -76,12 +77,12 @@ async function Events() {
             </p>
             <div className="mt-auto pt-4">
               {reg?.status === "confirmed" ? (
-                <Link href={`/app/tickets/${reg.id}`} className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-white px-5 font-medium hover:bg-off-white">
+                <Link href={`/app/tickets/${reg.id}`} className="press inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-white px-5 font-medium hover:bg-off-white [--press:var(--color-ink)]">
                   <Icon name="ticket" size={18} /> Your ticket
                 </Link>
               ) : (
                 // Registration lives on the event page (the site): a full navigation to another app.
-                <a href={`/events/${e.slug}`} className={cn("inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink px-5 font-medium", state === "open" && !reg ? "bg-ink text-white" : "bg-white hover:bg-off-white")}>
+                <a href={`/events/${e.slug}`} className={cn("press inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink px-5 font-medium", state === "open" && !reg ? "bg-ink text-white" : "bg-white hover:bg-off-white [--press:var(--color-ink)]")}>
                   {state === "open" && !reg ? "Register" : "Details"} <Icon name="arrow" size={18} />
                 </a>
               )}

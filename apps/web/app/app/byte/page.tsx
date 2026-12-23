@@ -12,7 +12,7 @@ export default function BytePage() {
     <div className="space-y-6">
       <PageHeader icon="bot" tone="bg-white" eyebrow="Your chapter buddy" title="Ask Byte" />
       <div className="grid gap-6 lg:grid-cols-[1fr_18rem]">
-        <section className="rounded-[var(--radius-card)] border-2 border-ink bg-white p-5 sm:p-6">
+        <section className="rounded-[var(--radius-card)] border-2 border-ink bg-white p-5 shadow-hard sm:p-6">
           <div className="flex items-center gap-4">
             <BuddyAvatar mood="wave" size={88} />
             <div>

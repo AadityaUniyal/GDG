@@ -31,7 +31,7 @@ export async function SeatPanel({ eventId, slug, form }: { eventId: string; slug
   const mine = user ? await getMyRegistration(db, eventId, user.id) : null;
 
   return (
-    <div className="rounded-[var(--radius-card)] border-2 border-ink bg-white p-6">
+    <div className="rounded-[var(--radius-card)] border-2 border-ink bg-white p-6 shadow-tone-lg">
       {seats.capacity !== null && (
         <div>
           <MonoLabel>Seats left</MonoLabel>

@@ -9,7 +9,9 @@ import { notFound } from "next/navigation";
 import { Suspense, ViewTransition } from "react";
 import { eventVt } from "@/components/event-card";
 import { formatEventDate } from "@gdg/core/lib/format";
-import { KindChip } from "@gdg/ui/ui/kind-chip";
+import { KindChip, kindTone } from "@gdg/ui/ui/kind-chip";
+import { ToneArt, toneIn } from "@gdg/ui/ui/tone-art";
+import { cn } from "@gdg/ui/ui/cn";
 import { MonoLabel } from "@gdg/ui/ui/mono-label";
 import { getEvent, prepItems } from "@gdg/core/modules/events";
 import { getEventResources } from "@gdg/core/modules/engagement";
@@ -70,22 +72,28 @@ async function EventDetails({ params }: Pick<PageProps<"/events/[slug]">, "param
   };
 
   return (
-    <article className="mt-6 grid gap-10 lg:grid-cols-[1fr_22rem]">
+    // The page takes the event kind's colour (workshop blue, hackathon red, ...): the hero card, the
+    // registration panel, the agenda and the buttons all share it.
+    <article className={cn("mt-6 grid gap-10 lg:grid-cols-[1fr_22rem]", kindTone(event.kind))}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <div>
-        <div className="flex flex-wrap items-center gap-3">
-          <ViewTransition name={eventVt.kind(event.slug)} share="morph" default="none">
-            <KindChip kind={event.kind} />
+        <div className="relative overflow-hidden rounded-[var(--radius-card)] border-2 border-ink bg-(--tone-pastel) p-6 shadow-tone-lg sm:p-8">
+          <div aria-hidden="true" className="absolute inset-0 bg-dots" />
+          <ToneArt tone={toneIn(kindTone(event.kind)) ?? "blue"} className="absolute top-5 right-6 hidden sm:flex" />
+          <div className="relative flex flex-wrap items-center gap-3">
+            <ViewTransition name={eventVt.kind(event.slug)} share="morph" default="none">
+              <KindChip kind={event.kind} />
+            </ViewTransition>
+            {event.status !== "cancelled" && <Countdown startsAt={event.startsAt.toISOString()} endsAt={event.endsAt.toISOString()} />}
+          </div>
+          <ViewTransition name={eventVt.title(event.slug)} share="morph" default="none">
+            <h1 className="relative mt-4 text-4xl font-medium tracking-tight sm:text-5xl">{event.title}</h1>
           </ViewTransition>
-          {event.status !== "cancelled" && <Countdown startsAt={event.startsAt.toISOString()} endsAt={event.endsAt.toISOString()} />}
+          <MonoLabel className="relative mt-4 inline-block rounded-2xl border-2 border-ink bg-white px-3 py-1 text-ink">
+            {formatEventDate(event.startsAt, event.endsAt, event.timezone)} · {event.isOnline ? "Online" : (event.venue ?? "Venue TBA")}
+          </MonoLabel>
+          <p className="relative mt-5 max-w-2xl text-lg">{event.summary}</p>
         </div>
-        <ViewTransition name={eventVt.title(event.slug)} share="morph" default="none">
-          <h1 className="mt-4 text-4xl font-medium tracking-tight sm:text-5xl">{event.title}</h1>
-        </ViewTransition>
-        <MonoLabel className="mt-4">
-          {formatEventDate(event.startsAt, event.endsAt, event.timezone)} · {event.isOnline ? "Online" : (event.venue ?? "Venue TBA")}
-        </MonoLabel>
-        <p className="mt-6 text-lg">{event.summary}</p>
         {/* Phase 1: render body_md through a sanitising Markdown renderer (DESIGN.md §12.2). */}
         {event.bodyMd && <div className="mt-6 whitespace-pre-line text-ink-muted">{event.bodyMd}</div>}
 
@@ -116,7 +124,7 @@ async function EventDetails({ params }: Pick<PageProps<"/events/[slug]">, "param
             </h2>
             <ol className="mt-4 space-y-3">
               {event.agenda.map((s) => (
-                <li key={s.id} className="rounded-[var(--radius-tile)] border-2 border-ink p-4">
+                <li key={s.id} className="rounded-[var(--radius-tile)] border-2 border-l-8 border-ink border-l-(--tone) bg-white p-4 shadow-tone">
                   <MonoLabel>
                     {formatEventDate(s.startsAt, s.endsAt, event.timezone)}
                     {s.room ? ` · ${s.room}` : ""}
@@ -138,7 +146,7 @@ async function EventDetails({ params }: Pick<PageProps<"/events/[slug]">, "param
           <SeatPanel eventId={event.id} slug={event.slug} form={event.registrationForm} />
         </Suspense>
         {event.status !== "cancelled" && event.status !== "completed" && (
-          <div className="mt-4 rounded-[var(--radius-tile)] border-2 border-ink bg-white p-4">
+          <div className="mt-4 rounded-[var(--radius-tile)] border-2 border-ink bg-white p-4 shadow-tone">
             <p className="font-mono text-xs tracking-wide text-ink-muted uppercase">Add to your calendar</p>
             <div className="mt-3 grid grid-cols-2 gap-2">
               <a
@@ -204,9 +212,9 @@ async function Resources({ eventId, slug }: { eventId: string; slug: string }) {
               href={r.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="group flex items-center gap-3 rounded-[var(--radius-tile)] border-2 border-ink bg-white p-4 transition-[translate,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-hard"
+              className="group flex items-center gap-3 rounded-[var(--radius-tile)] border-2 border-ink bg-white p-4 transition-[translate,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-tone"
             >
-              <span className="rounded-full border-2 border-ink bg-g-blue-pastel px-2 py-0.5 font-mono text-xs uppercase">{RESOURCE_LABEL[r.kind] ?? r.kind}</span>
+              <span className="rounded-full border-2 border-ink bg-(--tone-pastel) px-2 py-0.5 font-mono text-xs uppercase">{RESOURCE_LABEL[r.kind] ?? r.kind}</span>
               <span className="min-w-0 flex-1 truncate font-medium">{r.title}</span>
               <LineIcon name="arrow" size={18} className="shrink-0 transition-transform group-hover:translate-x-0.5" />
               <span className="sr-only">(opens in a new tab)</span>

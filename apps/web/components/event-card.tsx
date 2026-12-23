@@ -3,7 +3,8 @@ import { ViewTransition } from "react";
 import type { EventKind } from "@gdg/core/db/schema";
 import { Tilt } from "@gdg/ui/motion/tilt";
 import { formatEventDate } from "@gdg/core/lib/format";
-import { KindChip } from "@gdg/ui/ui/kind-chip";
+import { KindChip, kindTone } from "@gdg/ui/ui/kind-chip";
+import { cn } from "@gdg/ui/ui/cn";
 import { MonoLabel } from "@gdg/ui/ui/mono-label";
 
 export type EventCardData = {
@@ -30,8 +31,9 @@ export function EventCard({ event, headingLevel = "h3" }: { event: EventCardData
   const Heading = headingLevel;
   return (
     <Tilt className="h-full rounded-[var(--radius-card)]">
-      <article className="group relative flex h-full flex-col gap-3 rounded-[var(--radius-card)] border-2 border-ink bg-white p-6 transition-shadow duration-200 hover:shadow-hard-lg">
-        <div className="flex flex-wrap items-center gap-2">
+      {/* Coloured by the event's kind: a pastel title strip and a hard shadow in the same colour. */}
+      <article className={cn("group relative flex h-full flex-col gap-3 rounded-[var(--radius-card)] border-2 border-ink bg-white p-6 shadow-tone transition-shadow duration-200 hover:shadow-tone-lg", kindTone(event.kind))}>
+        <div className="-mx-6 -mt-6 mb-1 flex flex-wrap items-center gap-2 rounded-t-[calc(var(--radius-card)-2px)] border-b-2 border-ink bg-(--tone-pastel) bg-dots px-6 py-4">
           <ViewTransition name={eventVt.kind(event.slug)} share="morph" default="none">
             <KindChip kind={event.kind} />
           </ViewTransition>

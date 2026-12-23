@@ -39,7 +39,7 @@ export function ProfileForm({ action, initial, name, levelName, badges }: Props)
 
   return (
     <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-      <form action={formAction} className="space-y-5 rounded-[var(--radius-card)] border-2 border-ink bg-white p-5 sm:p-6" noValidate>
+      <form action={formAction} className="space-y-5 rounded-[var(--radius-card)] border-2 border-ink bg-white p-5 shadow-tone sm:p-6" noValidate>
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label="Handle" hint="Your @name. Letters, numbers, dashes." error={err("handle")} htmlFor="handle">
             <div className="flex items-center rounded-xl border-2 border-ink focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-g-blue">
@@ -96,7 +96,7 @@ export function ProfileForm({ action, initial, name, levelName, badges }: Props)
           </span>
         </label>
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" disabled={pending} className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-ink px-6 font-medium text-white disabled:opacity-50">
+          <button type="submit" disabled={pending} className="press inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-ink px-6 font-medium text-white disabled:opacity-50">
             {pending ? "Saving…" : "Save profile"}
           </button>
           <p role="status" aria-live="polite" className={cn("font-medium", state?.ok ? "text-g-green-text" : "text-g-red-text")}>
@@ -107,7 +107,7 @@ export function ProfileForm({ action, initial, name, levelName, badges }: Props)
 
       <aside aria-label="Preview of your portfolio card" className="xl:sticky xl:top-8 xl:self-start">
         <p className="mb-2 font-mono text-xs text-ink-muted uppercase">Live preview</p>
-        <div className="rounded-[var(--radius-card)] border-2 border-ink bg-white p-6 shadow-hard-lg">
+        <div className="rounded-[var(--radius-card)] border-2 border-ink bg-white p-6 shadow-tone-lg">
           <div className="-mx-6 -mt-6 mb-5 h-20 rounded-t-[calc(var(--radius-card)-2px)] bg-[linear-gradient(90deg,#4285f4_0_25%,#ea4335_25%_50%,#f9ab00_50%_75%,#34a853_75%)]" />
           <p className="text-2xl font-medium">{name}</p>
           <p className="text-ink-muted">

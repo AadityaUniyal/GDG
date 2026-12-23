@@ -103,6 +103,55 @@
   box-shadow: 8px 8px 0 0 var(--color-ink);
 }
 
+/* Section colour. A page, section or card sets its colour role once (tone-blue / red / yellow / green) and the
+   pieces inside pick it up: --tone is the solid brand colour, --tone-pastel the light fill. */
+@utility tone-blue {
+  --tone: var(--color-g-blue);
+  --tone-pastel: var(--color-g-blue-pastel);
+}
+@utility tone-red {
+  --tone: var(--color-g-red);
+  --tone-pastel: var(--color-g-red-pastel);
+}
+@utility tone-yellow {
+  --tone: var(--color-g-yellow);
+  --tone-pastel: var(--color-g-yellow-pastel);
+}
+@utility tone-green {
+  --tone: var(--color-g-green);
+  --tone-pastel: var(--color-g-green-pastel);
+}
+
+/* The sticker shadow in the current section colour (ink when nothing sets a tone). */
+@utility shadow-tone {
+  box-shadow: 4px 4px 0 0 var(--tone, var(--color-ink));
+}
+@utility shadow-tone-lg {
+  box-shadow: 7px 7px 0 0 var(--tone, var(--color-ink));
+}
+
+/* A button that sits on a hard coloured shadow and presses into it. The shadow is --press if set, else the
+   section colour, else brand blue, so a black button is never a flat black pill. */
+@utility press {
+  box-shadow: 3px 3px 0 0 var(--press, var(--tone, var(--color-g-blue)));
+  transition-property: translate, box-shadow, background-color;
+  transition-duration: 150ms;
+  &:hover {
+    translate: 0 -2px;
+    box-shadow: 5px 5px 0 0 var(--press, var(--tone, var(--color-g-blue)));
+  }
+  &:active {
+    translate: 3px 3px;
+    box-shadow: 0 0 0 0 transparent;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:hover,
+    &:active {
+      translate: none;
+    }
+  }
+}
+
 /* Fade-and-rise as a section scrolls into view. CSS only (scroll-driven animations);
    browsers without support simply show the content. */
 @keyframes reveal-up {

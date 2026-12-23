@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { SiteHero } from "@/components/site-hero";
 
 export const metadata: Metadata = { title: "Verify a certificate" };
 
@@ -11,15 +12,20 @@ export default function VerifyPage() {
     redirect(`/verify/${encodeURIComponent(code || "-")}`);
   }
   return (
-    <div className="mx-auto max-w-xl px-4 py-16 sm:px-6">
-      <p className="font-mono text-sm text-ink-muted uppercase">Certificates</p>
-      <h1 className="mt-2 text-4xl font-medium">Verify a certificate</h1>
-      <p className="mt-3 text-lg text-ink-muted">Enter the code printed at the bottom of the certificate, like GDG-GEU-7K3M-Q9XA.</p>
-      <form action={lookUp} className="mt-8 flex flex-wrap gap-3">
-        <label htmlFor="code" className="sr-only">Certificate code</label>
-        <input id="code" name="code" required autoComplete="off" spellCheck={false} placeholder="GDG-GEU-XXXX-XXXX" className="min-h-12 flex-1 rounded-full border-2 border-ink px-5 font-mono uppercase" />
-        <button type="submit" className="min-h-12 rounded-full border-2 border-ink bg-ink px-6 font-medium text-white">Verify</button>
-      </form>
+    <div className="tone-yellow">
+      <SiteHero tone="yellow" eyebrow="certificates" title="Verify a certificate" narrow>
+        Every GDG GEU certificate has a code printed at the bottom, like GDG-GEU-7K3M-Q9XA. Enter it to check who it
+        was issued to and for which event.
+      </SiteHero>
+      <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+        <form action={lookUp} className="flex flex-wrap gap-3 rounded-[var(--radius-card)] border-2 border-ink bg-white p-5 shadow-tone sm:p-6">
+          <label htmlFor="code" className="w-full font-mono text-xs tracking-wide uppercase">
+            Certificate code
+          </label>
+          <input id="code" name="code" required autoComplete="off" spellCheck={false} placeholder="GDG-GEU-XXXX-XXXX" className="min-h-12 flex-1 rounded-full border-2 border-ink bg-off-white px-5 font-mono uppercase" />
+          <button type="submit" className="press min-h-12 rounded-full border-2 border-ink bg-ink px-6 font-medium text-white">Verify</button>
+        </form>
+      </div>
     </div>
   );
 }

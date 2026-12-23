@@ -56,7 +56,7 @@ async function ControlRoom() {
                 </div>
               </section>
               <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-                <div className="col-span-2 rounded-2xl border border-ink/10 bg-white p-5 lg:col-span-1">
+                <div className="col-span-2 console-card rounded-2xl border border-ink/10 bg-white p-5 lg:col-span-1">
                   <p className="font-mono text-[11px] tracking-wide text-ink-muted uppercase">Today vs cap</p>
                   <p className="mt-2 text-3xl font-medium tabular-nums">
                     {today.requests}
@@ -92,7 +92,7 @@ async function ControlRoom() {
               <ChartCard title="Test console" subtitle="Ask what a member would. Goes through the real endpoint and counts toward the cap.">
                 <TestConsole />
               </ChartCard>
-              <section className="rounded-2xl border border-ink/10 bg-white p-5">
+              <section className="console-card rounded-2xl border border-ink/10 bg-white p-5">
                 <h2 className="font-medium">Configuration</h2>
                 <dl className="mt-3 space-y-2.5 text-sm">
                   <Row label="Model" value={cfg.modelId} mono />

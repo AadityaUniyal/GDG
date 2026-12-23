@@ -43,7 +43,7 @@ async function Openings() {
                 <EmptyState compact title="No roles posted">When there are none, the Team page shows the usual “come to an event first” invitation.</EmptyState>
               </div>
             ) : (
-              <ul className="divide-y divide-ink/5 overflow-hidden rounded-2xl border border-ink/10 bg-white">
+              <ul className="divide-y divide-ink/5 overflow-hidden console-card rounded-2xl border border-ink/10 bg-white">
                 {rows.map((o) => {
                   const expired = o.closesAt && o.closesAt <= now;
                   const status = !o.isOpen ? "Closed" : expired ? "Past closing" : "Open";

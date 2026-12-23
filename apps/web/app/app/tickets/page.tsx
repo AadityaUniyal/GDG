@@ -19,7 +19,7 @@ export default function TicketsPage() {
   return (
     <div className="space-y-8">
       <PageHeader icon="ticket" tone="bg-g-blue-pastel" eyebrow="Your wallet" title="Tickets">
-        <Link href="/app/events" className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-white px-5 font-medium hover:bg-off-white">
+        <Link href="/app/events" className="press inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-white px-5 font-medium hover:bg-off-white [--press:var(--color-ink)]">
           Find events <Icon name="arrow" size={18} />
         </Link>
       </PageHeader>
@@ -46,7 +46,7 @@ async function Tickets() {
           Upcoming · {upcoming.length}
         </h2>
         {upcoming.length === 0 ? (
-          <div className="mt-3 rounded-[var(--radius-card)] border-2 border-dashed border-ink bg-white px-6">
+          <div className="pass-empty mt-3 rounded-[var(--radius-card)] border-2 border-dashed border-ink px-6">
             <EmptyState
               title="No upcoming tickets"
               action={
@@ -64,7 +64,7 @@ async function Tickets() {
               const confirmed = r.status === "confirmed";
               return (
                 <li key={r.id} className="rise-in" style={{ animationDelay: `${i * 70}ms` }}>
-                  <div className="flex overflow-hidden rounded-[var(--radius-tile)] border-2 border-ink bg-white shadow-hard">
+                  <div className="flex overflow-hidden rounded-[var(--radius-tile)] border-2 border-ink bg-white shadow-tone">
                     <div className="min-w-0 flex-1 p-5">
                       <div className="flex flex-wrap items-center gap-2">
                         <KindChip kind={r.event.kind} />
@@ -111,7 +111,7 @@ async function Tickets() {
         {past.length === 0 ? (
           <p className="mt-3 text-ink-muted">Events you&apos;ve been to will be listed here.</p>
         ) : (
-          <ul className="mt-3 divide-y-2 divide-ink/10 rounded-[var(--radius-tile)] border-2 border-ink bg-white">
+          <ul className="mt-3 divide-y-2 divide-ink/10 rounded-[var(--radius-tile)] border-2 border-ink bg-white shadow-tone">
             {past.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
                 <div className="min-w-0">

@@ -41,7 +41,7 @@ async function List() {
           );
         }
         return (
-          <ul className="mt-8 divide-y divide-ink/10 rounded-2xl border border-ink/10 bg-white">
+          <ul className="mt-8 divide-y divide-ink/10 console-card rounded-2xl border border-ink/10 bg-white">
             {rows.map((p) => (
               <li key={p.id} className="flex flex-wrap items-start gap-4 p-5">
                 <div className="min-w-0 flex-1">

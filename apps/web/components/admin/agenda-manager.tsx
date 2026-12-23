@@ -40,7 +40,7 @@ export function AgendaManager({
             No sessions yet. Single-session events can skip this; for a workshop day or a hackathon, add each block so people know when to arrive.
           </p>
         ) : (
-          <ol className="divide-y-2 divide-ink/10 rounded-[var(--radius-tile)] border-2 border-ink">
+          <ol className="divide-y-2 divide-ink/10 console-card rounded-[var(--radius-tile)] border-2 border-ink bg-white">
             {shown.map((s) => (
               <li key={s.id} className="flex items-start gap-3 p-4">
                 <div className="min-w-0 flex-1">
@@ -83,7 +83,7 @@ export function AgendaManager({
           const fd = new FormData(e.currentTarget);
           startTransition(() => formAction(fd));
         }}
-        className="space-y-3 rounded-[var(--radius-tile)] border-2 border-ink p-5"
+        className="console-card space-y-3 rounded-[var(--radius-tile)] border-2 border-ink bg-white p-5"
       >
         <h3 className="font-medium">Add a session</h3>
         <div>

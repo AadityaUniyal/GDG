@@ -29,7 +29,7 @@ export function AskByte() {
           </li>
         ))}
       </ul>
-      <button type="button" onClick={() => openBuddy()} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-ink px-5 font-medium text-white">
+      <button type="button" onClick={() => openBuddy()} className="press mt-4 inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-ink px-5 font-medium text-white">
         Open chat
       </button>
     </div>

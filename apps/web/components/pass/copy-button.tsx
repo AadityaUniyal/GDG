@@ -27,7 +27,7 @@ export function CopyButton({ text, label = "Copy" }: { text: string; label?: str
 
 export function PrintButton() {
   return (
-    <button type="button" onClick={() => window.print()} className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-ink px-5 font-medium text-white">
+    <button type="button" onClick={() => window.print()} className="press inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-ink px-5 font-medium text-white">
       <Icon name="print" size={18} /> Print or save as PDF
     </button>
   );

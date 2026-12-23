@@ -59,7 +59,7 @@ async function Certificates({ searchParams }: Pick<PageProps<"/admin/certificate
               ))}
             </nav>
 
-            <section className="min-w-0 rounded-2xl border border-ink/10 bg-white">
+            <section className="min-w-0 console-card rounded-2xl border border-ink/10 bg-white">
               <div className="flex flex-wrap items-start justify-between gap-4 border-b border-ink/10 p-5">
                 <div>
                   <h2 className="text-lg font-medium">{event.title}</h2>

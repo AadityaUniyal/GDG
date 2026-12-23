@@ -96,7 +96,7 @@ export function FormBuilder({
         <p className="mb-4 text-sm text-ink-muted">Name, email and photo come from the sign-in account, so don&apos;t ask for them.</p>
         <ol className="space-y-4">
           {qs.map((q, i) => (
-            <li key={q.id} className="rounded-[var(--radius-tile)] border-2 border-ink p-4">
+            <li key={q.id} className="console-card rounded-[var(--radius-tile)] border-2 border-ink bg-white p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono text-xs text-ink-muted">Q{i + 1} · id: {q.id}</span>
                 <div className="flex gap-1">

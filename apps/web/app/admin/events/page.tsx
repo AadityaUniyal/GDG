@@ -34,7 +34,7 @@ async function EventsTable() {
               <h1 className="text-4xl font-medium">Events</h1>
               {can(viewer.roles, "events:manage") && <ButtonLink href="/admin/events/new" variant="pop">+ New event</ButtonLink>}
             </div>
-            <div className="mt-6 overflow-x-auto rounded-[var(--radius-tile)] border-2 border-ink">
+            <div className="mt-6 console-card overflow-x-auto rounded-[var(--radius-tile)] border-2 border-ink bg-white">
               <table className="w-full min-w-[720px] text-left text-sm">
                 <thead className="bg-off-white font-mono text-xs uppercase">
                   <tr>

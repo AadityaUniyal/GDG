@@ -47,7 +47,7 @@ async function Announcements() {
                   <EmptyState compact title="Nothing posted yet">Write one with the composer. Members only see it once it is published.</EmptyState>
                 </div>
               ) : (
-                <ul className="mt-3 divide-y divide-ink/5 overflow-hidden rounded-2xl border border-ink/10 bg-white">
+                <ul className="mt-3 divide-y divide-ink/5 overflow-hidden console-card rounded-2xl border border-ink/10 bg-white">
                   {rows.map((a) => {
                     const live = a.publishedAt && a.publishedAt <= now && (!a.expiresAt || a.expiresAt > now);
                     const expired = a.expiresAt && a.expiresAt <= now;

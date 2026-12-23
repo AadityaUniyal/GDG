@@ -95,7 +95,7 @@ async function Table({ params, searchParams }: Pick<PageProps<"/admin/events/[id
               )}
             </div>
 
-            <div className="mt-3 overflow-x-auto rounded-[var(--radius-tile)] border-2 border-ink">
+            <div className="mt-3 console-card overflow-x-auto rounded-[var(--radius-tile)] border-2 border-ink bg-white">
               <table className="w-full min-w-[900px] text-left text-sm">
                 <thead className="bg-off-white font-mono text-xs uppercase">
                   <tr>

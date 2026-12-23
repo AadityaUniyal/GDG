@@ -9,10 +9,11 @@ export async function GET() {
   try {
     await db.execute(sql`select 1`);
     return Response.json(
-      { status: "ok", db: "ok", latencyMs: Math.round(performance.now() - started) },
+      // region: which Vercel region answered (also visible in Vercel's own x-vercel-id header); null locally.
+      { status: "ok", db: "ok", latencyMs: Math.round(performance.now() - started), region: process.env.VERCEL_REGION ?? null },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch {
-    return Response.json({ status: "degraded", db: "unreachable" }, { status: 503, headers: { "Cache-Control": "no-store" } });
+    return Response.json({ status: "degraded", db: "unreachable", region: process.env.VERCEL_REGION ?? null }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
 }

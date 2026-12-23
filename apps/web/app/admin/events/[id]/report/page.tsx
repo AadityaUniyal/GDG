@@ -80,7 +80,7 @@ async function Report({ params }: Pick<PageProps<"/admin/events/[id]/report">, "
               </ChartCard>
             </div>
 
-            <section aria-labelledby="comments-h" className="mt-6 rounded-2xl border border-ink/10 bg-white p-5">
+            <section aria-labelledby="comments-h" className="mt-6 console-card rounded-2xl border border-ink/10 bg-white p-5">
               <h2 id="comments-h" className="font-medium">
                 Comments <span className="text-ink-muted">({f.comments.length})</span>
               </h2>

@@ -80,3 +80,103 @@
     animation: none !important;
   }
 }
+
+/* ---------- Section colours (components/console/tone.tsx) ----------
+ * One brand colour per Console section, as CSS variables, so cards, table headers and the header band all follow it.
+ * Unlayered on purpose: these rules beat Tailwind's utility layer where both style the same element. */
+.console-surface {
+  --pad-x: 1rem;
+  --pad-y: 1.5rem;
+  --tone: var(--color-ink);
+  --tone-pastel: var(--color-off-white);
+  --tone-ht: var(--color-ink);
+}
+@media (min-width: 640px) {
+  .console-surface {
+    --pad-x: 2rem;
+    --pad-y: 2rem;
+  }
+}
+.console-tone {
+  position: relative;
+  isolation: isolate;
+}
+.console-tone[data-tone="blue"] {
+  --tone: var(--color-g-blue);
+  --tone-pastel: var(--color-g-blue-pastel);
+  --tone-ht: var(--color-g-blue-ht);
+}
+.console-tone[data-tone="red"] {
+  --tone: var(--color-g-red);
+  --tone-pastel: var(--color-g-red-pastel);
+  --tone-ht: var(--color-g-red-ht);
+}
+.console-tone[data-tone="yellow"] {
+  --tone: var(--color-g-yellow);
+  --tone-pastel: var(--color-g-yellow-pastel);
+  --tone-ht: var(--color-g-yellow-ht);
+}
+.console-tone[data-tone="green"] {
+  --tone: var(--color-g-green);
+  --tone-pastel: var(--color-g-green-pastel);
+  --tone-ht: var(--color-g-green-ht);
+}
+/* Nested sections (an event page inside Run events) keep the outer band only. */
+.console-tone .console-tone > .console-band {
+  display: none;
+}
+
+/* Pastel band with the brand dot grid behind the page header, bleeding to the surface's rounded top edge. */
+.console-band {
+  position: absolute;
+  z-index: -1;
+  top: calc(-1 * var(--pad-y));
+  inset-inline: calc(-1 * var(--pad-x));
+  height: 15rem;
+  border-radius: 1.5rem 1.5rem 0 0;
+  background-color: var(--tone-pastel);
+  background-image: radial-gradient(color-mix(in srgb, var(--color-ink) 16%, transparent) 1.3px, transparent 1.7px);
+  background-size: 20px 20px;
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  pointer-events: none;
+}
+/* Small, in the strip above the header: page actions start below it, so the two never meet. */
+.console-band-art {
+  position: absolute;
+  top: 0.2rem;
+  right: 1.25rem;
+  height: 1.5rem;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+/* Cards: white, 2px ink outline and a hard sticker shadow in the section colour (Launchpad). */
+.console-card {
+  background: #fff;
+  border: 2px solid var(--color-ink);
+  border-radius: 1.25rem;
+  box-shadow: 4px 4px 0 var(--tone);
+}
+/* Card title bars (a heading row ruled off from the content) pick up a wash of the section colour. */
+.console-card > .border-b:first-child {
+  background: color-mix(in srgb, var(--tone-pastel) 55%, #fff);
+  border-bottom: 2px solid var(--color-ink);
+  border-radius: calc(1.25rem - 2px) calc(1.25rem - 2px) 0 0;
+}
+/* Tables: header row in the section pastel, a light wash on the row under the pointer. */
+.console-card thead tr {
+  background: var(--tone-pastel);
+  color: var(--color-ink);
+}
+.console-card thead tr:first-child > :first-child {
+  border-top-left-radius: calc(1.25rem - 2px);
+}
+.console-card thead tr:first-child > :last-child {
+  border-top-right-radius: calc(1.25rem - 2px);
+}
+.console-card tbody tr {
+  transition: background-color 120ms;
+}
+.console-card tbody tr:hover {
+  background: color-mix(in srgb, var(--tone-pastel) 40%, #fff);
+}

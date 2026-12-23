@@ -146,3 +146,29 @@
     animation: none !important;
   }
 }
+
+/* ---------- Page colour ----------
+   PageHeader marks its banner with data-tone (the screen's rail colour). The whole page picks that colour up:
+   cards use it for their hard shadow (shadow-tone), buttons for the shadow they press into (press), and empty
+   boxes for their tint. Screens without a header (Home) keep ink shadows and blue buttons. */
+#main:has(.pass-hero[data-tone="blue"]) {
+  --tone: var(--color-g-blue);
+  --tone-pastel: var(--color-g-blue-pastel);
+}
+#main:has(.pass-hero[data-tone="red"]) {
+  --tone: var(--color-g-red);
+  --tone-pastel: var(--color-g-red-pastel);
+}
+#main:has(.pass-hero[data-tone="yellow"]) {
+  --tone: var(--color-g-yellow);
+  --tone-pastel: var(--color-g-yellow-pastel);
+}
+#main:has(.pass-hero[data-tone="green"]) {
+  --tone: var(--color-g-green);
+  --tone-pastel: var(--color-g-green-pastel);
+}
+
+/* "Nothing here yet" boxes: dashed, lightly tinted with the page colour. */
+.pass-empty {
+  background-color: color-mix(in srgb, var(--tone-pastel, #fff) 50%, #fff);
+}

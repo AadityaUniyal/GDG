@@ -37,7 +37,7 @@ export function Composer({ action }: { action: (prev: ActionState, fd: FormData)
 
   return (
     <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-      <form ref={form} action={formAction} className="space-y-4 rounded-2xl border border-ink/10 bg-white p-5" noValidate>
+      <form ref={form} action={formAction} className="space-y-4 console-card rounded-2xl border border-ink/10 bg-white p-5" noValidate>
         <div>
           <label htmlFor="a-title" className="text-sm font-medium">Title</label>
           <input id="a-title" name="title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} className="mt-1 min-h-11 w-full rounded-xl border border-ink/20 px-3 focus:border-ink" aria-invalid={Boolean(err("title"))} />

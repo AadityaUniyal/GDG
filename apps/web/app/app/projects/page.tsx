@@ -45,7 +45,7 @@ async function Projects() {
   return (
     <div className="mt-6 space-y-6">
       {items.length === 0 ? (
-        <EmptyState title="Nothing here yet" mood="happy">
+        <EmptyState title="Nothing here yet" mood="happy" className="pass-empty rounded-[var(--radius-card)] border-2 border-dashed border-ink px-6">
           Built something at a hackathon, a study jam or on your own? Add it below. It counts, even if it&apos;s small.
         </EmptyState>
       ) : (

@@ -21,7 +21,7 @@ export function NewTaskForm({
   const field = "min-h-10 w-full rounded-lg border border-ink/20 bg-white px-3 text-sm";
 
   return (
-    <details className="rounded-2xl border border-ink/10 bg-white p-4 open:pb-5">
+    <details className="console-card rounded-2xl border border-ink/10 bg-white p-4 open:pb-5">
       <summary className="cursor-pointer font-medium">+ New task</summary>
       <form ref={form} action={formAction} className="mt-4 grid gap-3 md:grid-cols-6" noValidate>
         <div className="md:col-span-3">

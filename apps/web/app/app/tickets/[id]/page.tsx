@@ -86,7 +86,7 @@ async function Ticket({ params }: Pick<PageProps<"/app/tickets/[id]">, "params">
         </p>
       )}
       {weeks && (
-        <section aria-labelledby="jam-h" className="mt-8 rounded-[var(--radius-tile)] border-2 border-ink bg-white p-5">
+        <section aria-labelledby="jam-h" className="mt-8 rounded-[var(--radius-tile)] border-2 border-ink bg-white p-5 shadow-tone">
           <h2 id="jam-h" className="text-xl font-medium">Your study jam progress</h2>
           <p className="mt-1 mb-4 text-sm text-ink-muted">Tick off each week as you finish it. Only you see this.</p>
           <StudyJamTracker
@@ -96,7 +96,7 @@ async function Ticket({ params }: Pick<PageProps<"/app/tickets/[id]">, "params">
         </section>
       )}
       {(feedback === "open" || feedback === "answered") && (
-        <section id="feedback" aria-labelledby="feedback-h" className="mt-8 scroll-mt-24 rounded-[var(--radius-tile)] border-2 border-ink bg-white p-5">
+        <section id="feedback" aria-labelledby="feedback-h" className="mt-8 scroll-mt-24 rounded-[var(--radius-tile)] border-2 border-ink bg-white p-5 shadow-tone">
           <ScrollToHash id="feedback" />
           <h2 id="feedback-h" className="text-xl font-medium">
             {feedback === "open" ? "Tell the organisers how it went" : "Feedback sent"}

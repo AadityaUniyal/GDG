@@ -20,11 +20,16 @@ const DATE = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", y
 
 export default function VerifyCodePage(props: PageProps<"/verify/[code]">) {
   return (
-    <div className="mx-auto max-w-xl px-4 py-16 sm:px-6">
-      <Link href="/verify" className="-my-2 inline-block py-2 text-sm font-medium underline underline-offset-4">← Check another code</Link>
-      <Suspense fallback={<p className="mt-8" aria-busy="true">Checking…</p>}>
-        <Result params={props.params} />
-      </Suspense>
+    // The same yellow, dotted backdrop as /verify (certificates are "celebrate" yellow), so the result card
+    // doesn't sit on plain white.
+    <div className="relative bg-g-yellow-pastel/60">
+      <div aria-hidden="true" className="absolute inset-0 bg-dots" />
+      <div className="relative mx-auto max-w-xl px-4 py-16 sm:px-6">
+        <Link href="/verify" className="-my-2 inline-block py-2 text-sm font-medium underline underline-offset-4">← Check another code</Link>
+        <Suspense fallback={<p className="mt-8" aria-busy="true">Checking…</p>}>
+          <Result params={props.params} />
+        </Suspense>
+      </div>
     </div>
   );
 }
@@ -36,7 +41,7 @@ async function Result({ params }: Pick<PageProps<"/verify/[code]">, "params">) {
 
   if (!cert) {
     return (
-      <div className="mt-8 rounded-[var(--radius-card)] border-2 border-ink bg-g-red-pastel p-8">
+      <div className="mt-8 rounded-[var(--radius-card)] border-2 border-ink bg-g-red-pastel p-8 shadow-hard">
         <p className="font-mono text-sm uppercase">Not found</p>
         <h1 className="mt-2 text-3xl font-medium">No certificate has this code</h1>
         <p className="mt-2">Check for typos. Codes look like GDG-GEU-7K3M-Q9XA (no letters I, L, O or U).</p>
@@ -45,7 +50,7 @@ async function Result({ params }: Pick<PageProps<"/verify/[code]">, "params">) {
   }
   if (cert.revokedAt) {
     return (
-      <div className="mt-8 rounded-[var(--radius-card)] border-2 border-ink bg-g-yellow-pastel p-8">
+      <div className="mt-8 rounded-[var(--radius-card)] border-2 border-ink bg-g-yellow-pastel p-8 shadow-hard">
         <p className="font-mono text-sm uppercase">Revoked</p>
         <h1 className="mt-2 text-3xl font-medium">This certificate was revoked</h1>
         <p className="mt-2">It was issued for {cert.eventTitle} but is no longer valid.</p>

@@ -20,7 +20,7 @@ export function niceMax(max: number): number {
 
 export function ChartCard({ title, subtitle, children, table, action }: { title: string; subtitle?: string; children: ReactNode; table?: ReactNode; action?: ReactNode }) {
   return (
-    <section className="rounded-2xl border border-ink/10 bg-white p-5 shadow-[0_1px_0_rgb(0_0_0/0.04)]">
+    <section className="console-card rounded-2xl border border-ink/10 bg-white p-5 shadow-[0_1px_0_rgb(0_0_0/0.04)]">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="font-medium">{title}</h2>
@@ -132,13 +132,20 @@ export function BarList({ data, label, format = (n: number) => String(n) }: { da
 /** Big number with an optional trend chip (text + arrow, not colour alone). */
 export function Kpi({ label, value, delta, hint, role, className }: { label: string; value: ReactNode; delta?: number | null; hint?: string; role?: Role; className?: string }) {
   return (
-    <div className={cn("rounded-2xl border border-ink/10 bg-white p-5", className)}>
-      <p className="flex items-center gap-2 font-mono text-[11px] tracking-wide text-ink-muted uppercase">
-        {/* Launchpad colour role as a small block; the label carries the meaning. */}
-        {role && <span aria-hidden="true" className={cn("size-2.5 shrink-0 rounded-[3px]", ROLES[role].fill)} />}
+    // A filled tile in its Launchpad colour role (white without one), ink outline and a hard shadow, like the site's
+    // stat tiles. The label carries the meaning; colour only groups.
+    <div
+      className={cn(
+        "relative overflow-hidden rounded-[var(--radius-tile)] border-2 border-ink p-5 shadow-[4px_4px_0_var(--color-ink)]",
+        role ? ROLES[role].pastel : "bg-white",
+        className,
+      )}
+    >
+      <p className="flex items-center gap-2 font-mono text-[11px] tracking-wide text-ink uppercase">
+        {role && <span aria-hidden="true" className={cn("size-2.5 shrink-0 rounded-[3px] border border-ink", ROLES[role].fill)} />}
         {label}
       </p>
-      <p className="mt-2 text-3xl font-medium tabular-nums">{value}</p>
+      <p className="mt-2 text-4xl font-bold tracking-tight tabular-nums">{value}</p>
       <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-muted">
         {delta !== undefined && delta !== null && (
           <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", delta >= 0 ? "bg-g-green-pastel text-g-green-text" : "bg-g-red-pastel text-g-red-text")}>

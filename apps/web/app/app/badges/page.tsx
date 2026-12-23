@@ -83,7 +83,7 @@ async function Badges() {
           Earned · {earned.length} of {badges.length}
         </h2>
         {earned.length === 0 ? (
-          <div className="mt-3 rounded-[var(--radius-tile)] border-2 border-dashed border-ink bg-white">
+          <div className="mt-3 pass-empty rounded-[var(--radius-tile)] border-2 border-dashed border-ink">
             <EmptyState title="No badges yet" mood="point">
               Your first badge, <span className="font-medium text-ink">First Commit</span>, unlocks the moment you&apos;re checked in at an event.
             </EmptyState>
@@ -91,7 +91,7 @@ async function Badges() {
         ) : (
           <ul className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
             {earned.map((b, i) => (
-              <li key={b.id} className="pop-in flex flex-col items-center rounded-[var(--radius-tile)] border-2 border-ink bg-white p-4 text-center" style={{ animationDelay: `${i * 60}ms` }}>
+              <li key={b.id} className="pop-in flex flex-col items-center rounded-[var(--radius-tile)] border-2 border-ink bg-white p-4 shadow-tone text-center" style={{ animationDelay: `${i * 60}ms` }}>
                 <BadgeMedal badge={b} size={92} />
                 <p className="mt-2 font-medium">{b.name}</p>
                 <p className="text-sm text-ink-muted">{b.description}</p>

@@ -39,7 +39,7 @@ export function ResourceManager({
             No resources yet. Add slides, the code repo or a recording once you have them; they appear on the public event page.
           </p>
         ) : (
-          <ul className="divide-y-2 divide-ink/10 rounded-[var(--radius-tile)] border-2 border-ink">
+          <ul className="divide-y-2 divide-ink/10 console-card rounded-[var(--radius-tile)] border-2 border-ink bg-white">
             {shown.map((r) => (
               <li key={r.id} className="flex items-center gap-3 p-4">
                 <span className="rounded-full border-2 border-ink px-2 py-0.5 font-mono text-xs uppercase">{r.kind}</span>
@@ -80,7 +80,7 @@ export function ResourceManager({
             formAction(fd);
           });
         }}
-        className="space-y-3 rounded-[var(--radius-tile)] border-2 border-ink p-5"
+        className="console-card space-y-3 rounded-[var(--radius-tile)] border-2 border-ink bg-white p-5"
       >
         <h3 className="font-medium">Add a resource</h3>
         <div>

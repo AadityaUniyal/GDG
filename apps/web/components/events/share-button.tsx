@@ -34,7 +34,7 @@ export function ShareButton({ url, title, className }: { url: string; title: str
         type="button"
         onClick={share}
         className={cn(
-          "flex items-center justify-center gap-2 rounded-full border-2 border-ink bg-white px-5 py-2.5 font-medium transition-[translate,background-color] hover:-translate-y-0.5 hover:bg-off-white",
+          "press flex items-center justify-center gap-2 rounded-full border-2 border-ink bg-[var(--tone-pastel,white)] px-5 py-2.5 font-medium [--press:var(--color-ink)]",
           status === "copied" && "bg-g-green-pastel hover:bg-g-green-pastel",
           className,
         )}

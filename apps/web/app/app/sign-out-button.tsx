@@ -20,7 +20,7 @@ export function SignOutButton({ compact = false }: { compact?: boolean }) {
     );
   }
   return (
-    <button type="button" onClick={signOut} disabled={busy} className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-white px-5 font-medium disabled:opacity-50">
+    <button type="button" onClick={signOut} disabled={busy} className="press inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-white px-5 font-medium disabled:opacity-50 [--press:var(--color-ink)]">
       <Icon name="logout" size={18} /> {busy ? "Signing out…" : "Sign out"}
     </button>
   );

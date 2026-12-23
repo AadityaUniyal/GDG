@@ -99,11 +99,11 @@ export function ProjectForm({
         </span>
       </label>
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={pending} className="inline-flex min-h-11 items-center rounded-full border-2 border-ink bg-ink px-6 font-medium text-white disabled:opacity-50">
+        <button type="submit" disabled={pending} className="press inline-flex min-h-11 items-center rounded-full border-2 border-ink bg-ink px-6 font-medium text-white disabled:opacity-50">
           {pending ? "Saving…" : submitLabel}
         </button>
         {onCancel && (
-          <button type="button" onClick={onCancel} disabled={pending} className="inline-flex min-h-11 items-center rounded-full border-2 border-ink bg-white px-6 font-medium disabled:opacity-50">
+          <button type="button" onClick={onCancel} disabled={pending} className="press inline-flex min-h-11 items-center rounded-full border-2 border-ink bg-white px-6 font-medium disabled:opacity-50 [--press:var(--color-ink)]">
             Cancel
           </button>
         )}

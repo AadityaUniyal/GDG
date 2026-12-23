@@ -36,7 +36,7 @@ export function OpeningForm({ action }: { action: (prev: ActionState, fd: FormDa
         e.preventDefault();
         const fd = new FormData(e.currentTarget);
         startTransition(() => formAction(fd));
-      }} className="space-y-4 rounded-2xl border border-ink/10 bg-white p-5">
+      }} className="space-y-4 console-card rounded-2xl border border-ink/10 bg-white p-5">
       <h2 className="font-medium">Post a role</h2>
       <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
         <div>

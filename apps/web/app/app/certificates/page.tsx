@@ -38,7 +38,7 @@ async function Certificates() {
 
   if (certs.length === 0) {
     return (
-      <div className="rounded-[var(--radius-card)] border-2 border-dashed border-ink bg-white px-6">
+      <div className="pass-empty rounded-[var(--radius-card)] border-2 border-dashed border-ink px-6">
         <EmptyState title="No certificates yet">
           Organisers issue certificates after an event to everyone who was checked in at the door. Each one has a code anyone can verify on the GDG GEU site, so you can put it on your CV or LinkedIn.
         </EmptyState>
@@ -54,7 +54,7 @@ async function Certificates() {
           // Revoked: dim the card (dashed border, grey fill, no shadow), not the text. opacity-60 took text to ~2.6:1.
           <li
             key={c.id}
-            className={cn("rise-in rounded-[var(--radius-card)] border-2 p-5", revoked ? "border-dashed border-ink/40 bg-off-white" : "border-ink bg-white shadow-hard")}
+            className={cn("rise-in rounded-[var(--radius-card)] border-2 p-5", revoked ? "border-dashed border-ink/40 bg-off-white" : "border-ink bg-white shadow-tone")}
             style={{ animationDelay: `${i * 60}ms` }}
           >
             <div className="flex items-start justify-between gap-3">
@@ -71,10 +71,10 @@ async function Certificates() {
             </div>
             {!revoked && (
               <div className="mt-4 flex flex-wrap gap-2">
-                <Link href={`/app/certificates/${c.id}`} className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-ink px-5 font-medium text-white">
+                <Link href={`/app/certificates/${c.id}`} className="press inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-ink px-5 font-medium text-white">
                   View certificate <Icon name="arrow" size={18} />
                 </Link>
-                <a href={`/verify/${c.verifyCode}`} className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-white px-5 font-medium hover:bg-off-white">
+                <a href={`/verify/${c.verifyCode}`} className="press inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-white px-5 font-medium hover:bg-off-white [--press:var(--color-ink)]">
                   Public verify link
                 </a>
               </div>

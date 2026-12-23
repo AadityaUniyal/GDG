@@ -29,7 +29,7 @@ async function Log() {
           <>
             <h1 className="text-4xl font-medium">Audit log</h1>
             <p className="mt-2 text-ink-muted">Every admin change and every data export, newest first. Rows can&apos;t be edited.</p>
-            <div className="mt-6 overflow-x-auto rounded-[var(--radius-tile)] border-2 border-ink">
+            <div className="mt-6 console-card overflow-x-auto rounded-[var(--radius-tile)] border-2 border-ink bg-white">
               <table className="w-full min-w-[900px] text-left text-sm">
                 <thead className="bg-off-white font-mono text-xs uppercase">
                   <tr>

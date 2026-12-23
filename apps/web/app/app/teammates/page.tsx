@@ -65,13 +65,13 @@ async function Teammates({ searchParams }: Pick<PageProps<"/app/teammates">, "se
       )}
 
       {people.length === 0 ? (
-        <EmptyState title={skill ? `Nobody with “${skill}” yet` : "Nobody listed yet"}>
+        <EmptyState title={skill ? `Nobody with “${skill}” yet` : "Nobody listed yet"} className="pass-empty mt-6 rounded-[var(--radius-card)] border-2 border-dashed border-ink px-6">
           {skill ? "Try another skill, or ask around at the next event." : "As members tick “I'm looking for a hackathon team” in their profile, they show up here."}
         </EmptyState>
       ) : (
         <ul className="grid gap-4 md:grid-cols-2">
           {people.map((p, i) => (
-            <li key={p.userId} className="flex flex-col rounded-[var(--radius-card)] border-2 border-ink bg-white p-5">
+            <li key={p.userId} className="flex flex-col rounded-[var(--radius-card)] border-2 border-ink bg-white p-5 shadow-tone">
               <div className="flex items-center gap-4">
                 <PersonAvatar person={p} tone={TONES[i % TONES.length]} size={52} />
                 <div className="min-w-0">

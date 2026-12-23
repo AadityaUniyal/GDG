@@ -12,6 +12,8 @@ import { EventStatusBadge } from "@/components/admin/status-badge";
 import { ChartCard, ColumnChart, Kpi } from "@/components/console/charts";
 import { ConsoleHeader } from "@/components/console/header";
 import { CIcon, type ConsoleIconName } from "@/components/console/icons";
+import { SystemCheck } from "@/components/console/system-check";
+import { ConsoleTone } from "@/components/console/tone";
 import { ButtonLink } from "@gdg/ui/ui/button";
 import { EmptyState } from "@gdg/ui/ui/empty-state";
 
@@ -19,9 +21,11 @@ const WEEK = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", 
 
 export default function ConsoleHome() {
   return (
-    <Suspense fallback={<div className="h-96 skeleton rounded-2xl" aria-busy="true" />}>
-      <Overview />
-    </Suspense>
+    <ConsoleTone tone="blue">
+      <Suspense fallback={<div className="h-96 skeleton rounded-2xl" aria-busy="true" />}>
+        <Overview />
+      </Suspense>
+    </ConsoleTone>
   );
 }
 
@@ -62,7 +66,7 @@ async function Overview() {
             </section>
 
             <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-              <section aria-labelledby="next-up" className="rounded-2xl border border-ink/10 bg-white">
+              <section aria-labelledby="next-up" className="console-card rounded-2xl border border-ink/10 bg-white">
                 <div className="flex items-center justify-between border-b border-ink/10 px-5 py-4">
                   <h2 id="next-up" className="flex items-center gap-2 font-medium">
                     <span aria-hidden="true" className="size-2.5 rounded-[3px] bg-g-blue" /> Next up
@@ -114,7 +118,7 @@ async function Overview() {
                 )}
               </section>
 
-              <section aria-labelledby="my-tasks" className="rounded-2xl border border-ink/10 bg-white">
+              <section aria-labelledby="my-tasks" className="console-card rounded-2xl border border-ink/10 bg-white">
                 <div className="flex items-center justify-between border-b border-ink/10 px-5 py-4">
                   <h2 id="my-tasks" className="flex items-center gap-2 font-medium">
                     <span aria-hidden="true" className="size-2.5 rounded-[3px] bg-g-green" /> Your tasks
@@ -151,6 +155,8 @@ async function Overview() {
                 </ChartCard>
               </div>
             )}
+
+            <SystemCheck />
           </>
         );
       }}

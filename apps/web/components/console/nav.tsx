@@ -42,6 +42,14 @@ export const SECTIONS: { title: string; items: Item[] }[] = [
   },
 ];
 
+/** The active item fills with its section's pastel, so the rail shows where you are in colour too. */
+const ACTIVE: Record<string, string> = {
+  "bg-g-blue": "bg-g-blue-pastel",
+  "bg-g-red": "bg-g-red-pastel",
+  "bg-g-yellow": "bg-g-yellow-pastel",
+  "bg-g-green": "bg-g-green-pastel",
+};
+
 function isActive(pathname: string, href: string) {
   return href === "/admin" ? pathname === "/admin" : pathname === href || pathname.startsWith(`${href}/`);
 }
@@ -59,7 +67,10 @@ export function ConsoleNavList({ allowed, pathname }: { allowed: Permission[]; p
         if (items.length === 0) return null;
         return (
           <div key={section.title}>
-            <p className="px-3 font-mono text-[10px] tracking-widest text-white/60 uppercase">{section.title}</p>
+            <p className="flex items-center gap-2 px-3 font-mono text-[10px] tracking-widest text-white/60 uppercase">
+              <span aria-hidden="true" className={cn("size-1.5 rounded-full", items[0].dot)} />
+              {section.title}
+            </p>
             <ul className="mt-1.5 space-y-0.5">
               {items.map((item) => {
                 const active = isActive(pathname, item.href);
@@ -70,7 +81,7 @@ export function ConsoleNavList({ allowed, pathname }: { allowed: Permission[]; p
                       aria-current={active ? "page" : undefined}
                       className={cn(
                         "console-link group relative flex min-h-9 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors",
-                        active ? "bg-white text-ink" : "text-white/75 hover:bg-white/10 hover:text-white",
+                        active ? cn(ACTIVE[item.dot] ?? "bg-white", "text-ink shadow-[3px_3px_0_rgb(255_255_255/0.18)]") : "text-white/75 hover:bg-white/10 hover:text-white",
                       )}
                     >
                       <span className={cn("absolute top-1/2 left-0 h-5 w-1 -translate-y-1/2 rounded-r-full transition-opacity", item.dot, active ? "opacity-100" : "opacity-0 group-hover:opacity-60")} aria-hidden="true" />

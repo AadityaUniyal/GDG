@@ -10,12 +10,13 @@ const base =
 
 const lift = "hover:-translate-y-0.5 active:translate-y-0";
 
-// Primary is Black 02 + white (16.7:1). Brand colours stay as accents (DESIGN.md §16.4).
+// Primary is Black 02 + white (16.7:1). Brand colours stay as accents (DESIGN.md §16.4): primary and secondary
+// sit on a hard shadow in the section colour (the `press` utility in brand.css) and press into it.
 // "pop" is Launchpad's colourful call to action: a hard ink shadow the button presses into. It defaults to
 // yellow; pass a background class (e.g. "bg-g-blue-ht") to recolour it. Ink text on every brand fill passes AA.
 const variants: Record<Variant, string> = {
-  primary: `border-ink bg-ink text-white hover:bg-black ${lift}`,
-  secondary: `border-ink bg-white text-ink hover:bg-off-white ${lift}`,
+  primary: "press border-ink bg-ink text-white hover:bg-black",
+  secondary: "press border-ink bg-white text-ink hover:bg-off-white [--press:var(--color-ink)]",
   ghost: `border-transparent bg-transparent text-ink hover:bg-off-white ${lift}`,
   pop: "border-ink text-ink shadow-[4px_4px_0_0_var(--color-ink)] hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_var(--color-ink)] active:translate-x-1 active:translate-y-1 active:shadow-none",
 };

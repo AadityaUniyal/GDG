@@ -27,7 +27,7 @@ export function ProjectList({
   return (
     <ul className="stagger grid gap-4 lg:grid-cols-2">
       {shown.map((p) => (
-        <li key={p.id} className="rounded-[var(--radius-card)] border-2 border-ink bg-white p-5 shadow-hard">
+        <li key={p.id} className="rounded-[var(--radius-card)] border-2 border-ink bg-white p-5 shadow-tone">
           {editing === p.id ? (
             <ProjectForm action={save[p.id]} initial={p} events={events} submitLabel="Save" onDone={() => setEditing(null)} onCancel={() => setEditing(null)} />
           ) : (

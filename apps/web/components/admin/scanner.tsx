@@ -399,7 +399,7 @@ export function Scanner({
           )}
         </section>
 
-        <section aria-labelledby="manual-h" className="rounded-[var(--radius-tile)] border-2 border-ink p-5">
+        <section aria-labelledby="manual-h" className="console-card rounded-[var(--radius-tile)] border-2 border-ink bg-white p-5">
           <h2 id="manual-h" className="font-medium">Ticket code</h2>
           <form
             className="mt-2 flex gap-2"
@@ -417,7 +417,7 @@ export function Scanner({
           </form>
         </section>
 
-        <section aria-labelledby="search-h" className="rounded-[var(--radius-tile)] border-2 border-ink p-5">
+        <section aria-labelledby="search-h" className="console-card rounded-[var(--radius-tile)] border-2 border-ink bg-white p-5">
           <h2 id="search-h" className="font-medium">Find by name or email</h2>
           <label htmlFor="who" className="sr-only">Name or email</label>
           <input id="who" value={query} onChange={(e) => {
