@@ -5,7 +5,10 @@ export const authProviders = {
   devLogin: process.env.DEV_LOGIN === "true" && process.env.NODE_ENV !== "production",
 };
 
-/** Only allow same-site relative redirects after sign-in (prevents open redirects). */
+/**
+ * Only allow same-site relative redirects after sign-in (prevents open redirects). Without one, sign-in ends at
+ * /dashboard, which sends staff to the Console and members to GDG Pass.
+ */
 export function safeNext(next: string | null | undefined): string {
-  return next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/app";
+  return next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/dashboard";
 }

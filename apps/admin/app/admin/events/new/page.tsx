@@ -16,6 +16,18 @@ export default function NewEventPage() {
       </nav>
       <h1 className="mt-2 text-4xl font-medium">New event</h1>
       <p className="mt-2 text-ink-muted">It starts as a draft. Nobody can see it until you publish it.</p>
+      <ol aria-label="How an event goes live" className="mt-4 flex flex-wrap gap-2 text-sm font-medium">
+        {[
+          ["Create the draft", "bg-g-blue-pastel"],
+          ["Publish: it gets its own page on the site", "bg-g-yellow-pastel"],
+          ["Open registration: members sign up in GDG Pass", "bg-g-green-pastel"],
+        ].map(([label, bg], i) => (
+          <li key={label} className={`inline-flex items-center gap-2 rounded-xl border-2 border-ink px-3 py-1 ${bg}`}>
+            <span aria-hidden="true" className="grid size-5 place-items-center rounded-full border-2 border-ink bg-white text-[0.65rem] font-bold">{i + 1}</span>
+            {label}
+          </li>
+        ))}
+      </ol>
       <div className="mt-8">
         <Suspense fallback={<p aria-busy="true">Loading…</p>}>
           <Gate />

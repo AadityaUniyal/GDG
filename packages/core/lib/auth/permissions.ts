@@ -48,6 +48,11 @@ export function grantableRoles(actorRoles: readonly Role[]): Role[] {
   return [];
 }
 
+/** Where "Dashboard" takes someone: the Console for staff, GDG Pass for members. */
+export function dashboardFor(roles: readonly Role[]): "/admin" | "/app" {
+  return can(roles, "admin:access") ? "/admin" : "/app";
+}
+
 /** Every permission the given roles hold (for building permission-aware navigation). */
 export function permissionsFor(roles: readonly Role[]): Permission[] {
   return (Object.keys(GRANTS) as Permission[]).filter((p) => can(roles, p));

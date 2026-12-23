@@ -88,7 +88,7 @@ function Menu({ items, pathname }: { items: Items; pathname: string | null }) {
         })}
         {/* GDG Pass is another app on this domain, so AppLink (a full page load). */}
         <li className="mt-1 sm:hidden">
-          <AppLink href="/app" variant="primary" size="lg" className="w-full">
+          <AppLink href="/dashboard" variant="primary" size="lg" className="w-full">
             Dashboard
           </AppLink>
         </li>

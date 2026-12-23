@@ -32,7 +32,7 @@ export function SiteHeader() {
             ))}
           </ul>
           {/* Opens GDG Pass (a separate app): this button morphs into the app's frame. On phones it's in the menu. */}
-          <AppLink href="/app" variant="primary" className="max-sm:hidden md:ml-2" style={{ viewTransitionName: "app-frame" }}>
+          <AppLink href="/dashboard" variant="primary" className="max-sm:hidden md:ml-2" style={{ viewTransitionName: "app-frame" }}>
             Dashboard
           </AppLink>
           <PhoneMenu items={mainNav} />
