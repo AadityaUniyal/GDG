@@ -6,7 +6,7 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   {
-    settings: { next: { rootDir: ["apps/web/", "apps/member/", "apps/admin/"] } },
+    settings: { next: { rootDir: ["apps/web/"] } },
   },
   {
     // Module boundaries (DESIGN.md §7.2): outside a module, import only its public entry point
@@ -58,9 +58,16 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    // GDG Pass (/app) and the Console (/admin) are separate microfrontends: "/" and every site page belong to
-    // apps/web, so links there must be full-document <a> navigations, never next/link or router.push.
-    files: ["apps/member/**/*.{ts,tsx}", "apps/admin/**/*.{ts,tsx}"],
+    // The site, GDG Pass (/app) and the Console (/admin) each keep their own layout and stylesheet. Links between
+    // the three are full-document <a> navigations (AppLink), never next/link or router.push, so each part's CSS
+    // stays on its own pages and the cross-document launch transition runs.
+    files: [
+      "apps/web/app/app/**/*.{ts,tsx}",
+      "apps/web/app/admin/**/*.{ts,tsx}",
+      "apps/web/components/{admin,console,pass,shell}/**/*.{ts,tsx}",
+      "apps/web/components/icons.tsx",
+      "apps/web/lib/member.ts",
+    ],
     rules: {
       "@next/next/no-html-link-for-pages": "off",
       "@next/next/no-location-assign-relative-destination": "off",

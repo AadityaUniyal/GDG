@@ -19,7 +19,7 @@ npm install
 cp .env.example .env.local && cp .env.example .env   # then set BETTER_AUTH_SECRET
 npm run db:start          # terminal 1: embedded Postgres on :5433 (keep it running)
 npm run db:migrate && npm run db:seed   # terminal 2
-npm run dev               # http://localhost:3000
+npm run dev               # http://localhost:3100
 ```
 
 ## Status

@@ -12,8 +12,6 @@
         "BETTER_AUTH_SECRET",
         "BETTER_AUTH_URL",
         "SITE_URL",
-        "MEMBER_APP_URL",
-        "ADMIN_APP_URL",
         "VERCEL",
         "GOOGLE_CLIENT_ID",
         "GOOGLE_CLIENT_SECRET",

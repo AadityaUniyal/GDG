@@ -10,6 +10,8 @@ Decided with the owner (2026-12-23):
 - The visual template is the official **GDG On Campus Brand Guide** deck the owner shared (58 slides). §11 lists its rules
   for the portal.
 - Design target: any event can have 200 to 500 participants using it at once.
+- Most events are **online**. New work targets online events only: no new venue or in-person-only features. The existing
+  check-in and certificates stay exactly as they are.
 
 ## 1. What we are building
 
@@ -35,7 +37,7 @@ published.
 | Announcements | Chapter-wide, audience "everyone" or "staff" | Can't be tied to one event, scheduled, or styled per event |
 | Tasks | A **staff** kanban board (`modules/tasks`) | No participant tasks, submissions, points or leaderboard |
 | XP and badges | Worked out from check-ins and certificates; no points table | Event points need their own ledger (§4) |
-| App install | None | Web app manifest, icons, offline ticket |
+| App install | None | Web app manifest, icons, install button |
 | Byte (AI) | Amazon Bedrock only; off in production (`BUDDY_AI=off`) | Groq → Gemini → Bedrock fallback chain |
 | Database | Neon free plan, compute fixed at 0.25 CU, 1 GB storage | Needs headroom and caching for 500 users (§7) |
 
@@ -66,8 +68,8 @@ The current form becomes a step-by-step builder with a live preview.
    - Points and leaderboard (individual), with public, anonymous or hidden visibility and a "freeze" switch for the final hour
    - Event announcements
    - Agenda and resources (these already exist under Extras)
-   - Check-in QR (already there)
    - Certificates (already there)
+   - Check-in stays where it is today (Console → Check-in); the hub does not add anything new for in-person events.
 6. **Review and publish.**
 
 ### 3.3 Challenges, reviews and points
@@ -111,7 +113,7 @@ The current form becomes a step-by-step builder with a live preview.
 - **Event hub** at `/app/e/<event>`:
   - The event's own banner and colours.
   - Tabs for each enabled feature: Home (countdown, pinned announcements, your rank), Challenges (open, submitted, accepted,
-    with points), Leaderboard (live, your row highlighted, top 3 on a podium), Agenda, Resources, Ticket.
+    with points), Leaderboard (live, your row highlighted, top 3 on a podium), Agenda, Resources.
 - **No blank screens:**
   - Every page gets a coloured header band in its colour role (blue = learn, green = build, yellow = celebrate, red = live).
   - Every page gets a Byte empty state and skeleton loaders.
@@ -125,7 +127,7 @@ The current form becomes a step-by-step builder with a live preview.
   - An "Install app" button.
 - On Android/Chrome/Edge it installs like an app. On iPhone it is "Add to Home Screen" (Apple has no install button for web
   apps; we show a short guide).
-- A small service worker keeps the app shell and your ticket QR available offline, which helps with weak Wi-Fi at the venue.
+- No offline mode: events are online, so the app always loads live data.
 - **Not planned:** Play Store or App Store apps. Store accounts, review and native builds are a big extra cost, and the PWA
   gives the same install-and-open experience.
 
@@ -190,7 +192,7 @@ Each phase ends with tests, a full build and a browser check, then ships on its 
 | 3 | Event hub for participants; event announcements | The hub shows only the features the admin switched on |
 | 4 | Event builder "Look" step: banner templates, card colours, live preview (built from the brand guide's templates, §11) | Six or more banner templates, all within brand colours |
 | 5 | Colour pass across every Console and GDG Pass page; empty states; celebrations | No plain-white screens left (checked page by page at phone and laptop size) |
-| 6 | PWA: manifest, icons, install button, offline ticket | Installs on Android and desktop Chrome; iPhone guide shown |
+| 6 | PWA: manifest, icons, install button | Installs on Android and desktop Chrome; iPhone guide shown |
 | 7 | Byte provider chain; rate limits; caching review | Fallback proven by forcing each provider to fail |
 | 8 | Load test on a Neon branch; fix what it finds | 500 simulated users pass the mark in §7 |
 

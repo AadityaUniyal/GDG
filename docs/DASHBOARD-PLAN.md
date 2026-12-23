@@ -9,6 +9,10 @@ Platform split (ADR-002):
 
 ## 1. Shape: one domain, three apps (Vercel Microfrontends)
 
+> **Update 2026-12-23:** the three apps were merged into one Next.js app in `apps/web` (one Vercel project). The
+> routes below are unchanged; GDG Pass now lives in `apps/web/app/app` and the Console in `apps/web/app/admin`.
+> See `docs/DEPLOY.md`. The rest of this section describes the original setup.
+
 | Path | App | Folder | Local port | Who |
 |---|---|---|---|---|
 | `/`, `/events`, `/team`, `/verify`, `/login`, `/api/*` | Site (default app) | `apps/web` | 3100 | Everyone |

@@ -7,6 +7,8 @@ import { cn } from "@gdg/ui/ui/cn";
 import { CIcon } from "@/components/console/icons";
 import { MobileMenu } from "@/components/console/mobile-menu";
 import { ConsoleNav, ConsoleNavList } from "@/components/console/nav";
+// Console-only styles. Imported here (not in the root globals) so they load only on these pages, as before the merge.
+import "./console.css";
 
 export const metadata: Metadata = {
   title: { default: "Console", template: "%s · Console · GDG GEU" },

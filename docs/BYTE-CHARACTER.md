@@ -64,7 +64,7 @@ Export each part as a separate vector with outlines expanded.
   - Face: eyes, mouth and blink. Blink runs on its own looping timeline.
   - Look: the eyes blend.
 - **Budget**: under 60 KB `.riv` and under 40 bones. No raster images.
-- **File**: `apps/web/public/byte/byte.riv`. The site app is the microfrontends default app, so `/byte/byte.riv` resolves for GDG Pass and the Console too.
+- **File**: `apps/web/public/byte/byte.riv`. The site, GDG Pass and the Console are one app, so `/byte/byte.riv` resolves for all of them.
 
 ## 5. Runtime plan (when the `.riv` exists)
 

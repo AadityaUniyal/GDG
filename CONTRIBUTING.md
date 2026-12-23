@@ -50,7 +50,7 @@ Then, in another terminal:
 ```bash
 npm run db:migrate
 npm run db:seed      # fictional sample data; refuses to run against non-local hosts
-npm run dev          # http://localhost:3000
+npm run dev          # http://localhost:3100
 ```
 
 ## 4. Signing in locally
@@ -59,7 +59,7 @@ npm run dev          # http://localhost:3000
   sign-in" form. Any email and an 8+ character password create an account on first use. It is disabled whenever
   `NODE_ENV=production`.
 - **With Google:** create an OAuth client (Google Cloud Console → APIs & Services → Credentials → OAuth client
-  ID → Web application), add `http://localhost:3000/api/auth/callback/google` as an authorised redirect URI, and
+  ID → Web application), add `http://localhost:3100/api/auth/callback/google` as an authorised redirect URI, and
   set `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` in `.env.local`. Never commit them.
 - **Admin pages (`/admin`):** sign in once, then give yourself a role from the terminal:
   `npm run grant -- you@example.com admin`. After that, grant roles to others in **Admin → Roles** (audited).
