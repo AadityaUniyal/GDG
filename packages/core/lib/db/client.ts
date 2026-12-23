@@ -1,4 +1,5 @@
 import "server-only";
+import { attachDatabasePool } from "@vercel/functions";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as schema from "@gdg/core/db/schema";
@@ -17,7 +18,7 @@ function createPool() {
   // Neon's transaction pooler (a "-pooler" host) rejects startup parameters, so pooled connections get the
   // same timeouts from role defaults set on the database (ALTER ROLE ... SET; docs/DEPLOY.md) instead.
   const pooled = /-pooler\./.test(new URL(connectionString).hostname);
-  return new Pool({
+  const pool = new Pool({
     connectionString: withExplicitSslMode(connectionString),
     max: Number(process.env.DB_POOL_MAX ?? 5),
     idleTimeoutMillis: 10_000,
@@ -25,6 +26,11 @@ function createPool() {
     // Kill runaway queries and forgotten transactions (DESIGN.md §13.2).
     ...(pooled ? {} : { options: "-c statement_timeout=5000 -c idle_in_transaction_session_timeout=10000" }),
   });
+  // Vercel pauses idle function instances, and idle timers stop while paused, so a connection could outlive its
+  // socket and the next query would hang on it (seen live: 10-22 s first loads). This closes idle connections
+  // before the pause. It does nothing outside Vercel (local dev, tests, scripts).
+  attachDatabasePool(pool);
+  return pool;
 }
 
 // Reuse across hot reloads in development; create lazily so importing a module that

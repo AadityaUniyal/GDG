@@ -16,6 +16,7 @@
   "dependencies": {
     "@aws-sdk/client-bedrock-runtime": "^3.1189.0",
     "@aws-sdk/client-sesv2": "^3.1189.0",
+    "@vercel/functions": "^4.0.7",
     "@vercel/oidc-aws-credentials-provider": "^4.0.0",
     "better-auth": "1.7",
     "drizzle-orm": "^0.45.4",
