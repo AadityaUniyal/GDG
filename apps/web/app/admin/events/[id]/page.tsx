@@ -1,6 +1,7 @@
 import { resolveFeatures, resolveTheme } from "@gdg/core/db/schema/event-settings";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { looksLikeId } from "@/lib/ids";
 import { Suspense } from "react";
 import { EventForm, type EventFormValues } from "@/components/admin/event-form";
 import { EventWorkspaceHeader } from "@/components/admin/event-tabs";
@@ -28,9 +29,9 @@ async function Workspace({ params }: Pick<PageProps<"/admin/events/[id]">, "para
   return (
     <StaffGate permission="admin:access" next={`/admin/events/${id}`}>
       {async (viewer) => {
-        const event = await getAdminEvent(db, id);
+        if (!looksLikeId(id)) notFound();
+        const [event, counts] = await Promise.all([getAdminEvent(db, id), registrationCounts(db, id)]);
         if (!event) notFound();
-        const counts = await registrationCounts(db, id);
         const canManage = can(viewer.roles, "events:manage");
         const tz = event.timezone;
         const defaults: EventFormValues = {

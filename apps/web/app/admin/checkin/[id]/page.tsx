@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { looksLikeId } from "@/lib/ids";
 import { Suspense } from "react";
 import { EventWorkspaceHeader } from "@/components/admin/event-tabs";
 import { Scanner } from "@/components/admin/scanner";
@@ -30,9 +31,9 @@ async function Desk({ params }: Pick<PageProps<"/admin/checkin/[id]">, "params">
   return (
     <StaffGate permission="checkin" next={`/admin/checkin/${id}`}>
       {async (viewer) => {
-        const event = await getAdminEvent(db, id);
+        if (!looksLikeId(id)) notFound();
+        const [event, counts] = await Promise.all([getAdminEvent(db, id), registrationCounts(db, id)]);
         if (!event) notFound();
-        const counts = await registrationCounts(db, id);
         return (
           <>
             <EventWorkspaceHeader event={event} active="checkin" roles={viewer.roles} />

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { looksLikeId } from "@/lib/ids";
 import { Suspense } from "react";
 import { EventWorkspaceHeader } from "@/components/admin/event-tabs";
 import { StaffGate } from "@/components/admin/staff-gate";
@@ -27,9 +28,9 @@ async function Report({ params }: Pick<PageProps<"/admin/events/[id]/report">, "
   return (
     <StaffGate permission="analytics:read" next={`/admin/events/${id}/report`}>
       {async (viewer) => {
-        const event = await getAdminEvent(db, id);
+        if (!looksLikeId(id)) notFound();
+        const [event, r] = await Promise.all([getAdminEvent(db, id), eventReport(db, id)]);
         if (!event) notFound();
-        const r = await eventReport(db, id);
         const f = r.feedback;
         const ended = event.endsAt < new Date();
 

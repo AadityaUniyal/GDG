@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@gdg/ui/ui/cn";
 import { MonoLabel } from "@gdg/ui/ui/mono-label";
 import { Byte3D } from "../three/byte-3d";
-import { blendPose, LAYOUTS, POSES, type BlockLayout } from "../three/byte-model";
+import { blendPose, LAYOUTS, POSES, type BlockLayout } from "../three/byte-poses";
 
 const CHAPTERS = [
   {

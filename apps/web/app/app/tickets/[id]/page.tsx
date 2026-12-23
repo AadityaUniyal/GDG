@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { looksLikeId } from "@/lib/ids";
 import QRCode from "qrcode";
 import { Suspense } from "react";
 import { formatEventDate } from "@gdg/core/lib/format";
@@ -33,10 +34,15 @@ export default function TicketPage(props: PageProps<"/app/tickets/[id]">) {
 async function Ticket({ params }: Pick<PageProps<"/app/tickets/[id]">, "params">) {
   const { id } = await params;
   const user = await requireUser();
-  const t = await getMyTicket(db, id, user.id);
-  if (!t) notFound();
+  if (!looksLikeId(id)) notFound();
   const now = new Date();
-  const [feedback, weeks] = await Promise.all([feedbackStatus(db, id, user.id, now), studyJamChecklist(db, id, user.id, now)]);
+  // All three are scoped to this user's own registration, so running them together exposes nothing extra.
+  const [t, feedback, weeks] = await Promise.all([
+    getMyTicket(db, id, user.id),
+    feedbackStatus(db, id, user.id, now),
+    studyJamChecklist(db, id, user.id, now),
+  ]);
+  if (!t) notFound();
 
   const confirmed = t.status === "confirmed";
   // The QR holds only the random ticket code: no name, email or event data (DESIGN.md §8.3).

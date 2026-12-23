@@ -1,11 +1,12 @@
 /**
- * The public site, GDG Pass and the Console are separate Next.js apps (separate Vercel projects), each with its
- * own cache. `updateTag()` in a Console or Pass server action only clears that app's cache, so the public pages
- * kept serving old data until their cacheLife ran out. `updatePublicTags()` clears the local cache and asks the
- * public site to drop the same tags through /api/revalidate.
+ * Clearing the cache for anything a public page reads.
  *
- * Auth: a token derived from BETTER_AUTH_SECRET, which every app already shares (sign-in works across all three).
- * Only the HMAC goes over the wire, never the secret.
+ * Since 2026-12-23 the site, GDG Pass and the Console are one Next.js app with one cache, so `updateTag()` in a
+ * server action is enough: `updatePublicTags()` no longer also calls /api/revalidate over HTTP (that cost every
+ * admin save an extra function call, up to 4 s). The endpoint and its token stay only for the old separate member
+ * and admin projects, which are kept as the rollback path and still post to it.
+ *
+ * Auth for that endpoint: a token derived from BETTER_AUTH_SECRET. Only the HMAC goes over the wire, never the secret.
  */
 import { createHmac } from "node:crypto";
 import { safeEqual } from "@gdg/core/lib/safe-equal";
@@ -29,22 +30,5 @@ export function checkRevalidateToken(given: string): boolean {
 
 /** Call from server actions instead of updateTag() for any tag a public page reads. Never throws. */
 export async function updatePublicTags(...tags: string[]) {
-  const wanted = [...new Set(tags)].filter(isPublicTag);
-  for (const t of wanted) updateTag(t);
-  const origin = process.env.BETTER_AUTH_URL;
-  const token = revalidateToken();
-  if (!origin || !token || wanted.length === 0) return;
-  try {
-    const res = await fetch(new URL("/api/revalidate", origin), {
-      method: "POST",
-      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-      body: JSON.stringify({ tags: wanted }),
-      cache: "no-store",
-      signal: AbortSignal.timeout(4000),
-    });
-    if (!res.ok) console.error("public cache revalidation refused", res.status);
-  } catch (err) {
-    // The change is saved either way; the public page just catches up when its cache expires.
-    console.error("public cache revalidation failed", err);
-  }
+  for (const t of new Set(tags)) if (isPublicTag(t)) updateTag(t);
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { requireUser } from "@gdg/core/lib/auth/session";
 import { formatEventDate } from "@gdg/core/lib/format";
 import { db } from "@gdg/core/lib/db";
 import { listForViewer } from "@gdg/core/modules/announcements";
@@ -48,12 +49,17 @@ const SINCE = new Intl.DateTimeFormat("en-IN", { month: "short", year: "numeric"
 const SHORT = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 
 async function Home() {
-  const { user, profile, isStaff } = await getMember();
-  const { now, history, level, streak } = await getProgress(user.id);
-  const [regs, news, toRate] = await Promise.all([
+  // One session lookup (cached), then everything else at once: each query starts as soon as what it needs is ready,
+  // instead of four rounds in a row.
+  const user = await requireUser();
+  const memberP = getMember();
+  const progressP = getProgress(user.id);
+  const [{ profile }, { now, history, level, streak }, regs, news, toRate] = await Promise.all([
+    memberP,
+    progressP,
     listMyRegistrations(db, user.id),
-    listForViewer(db, { isStaff, now, limit: 5 }),
-    pendingFeedback(db, user.id, now),
+    Promise.all([memberP, progressP]).then(([m, p]) => listForViewer(db, { isStaff: m.isStaff, now: p.now, limit: 5 })),
+    progressP.then((p) => pendingFeedback(db, user.id, p.now)),
   ]);
 
   const upcoming = regs

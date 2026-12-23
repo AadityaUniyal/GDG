@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { looksLikeId } from "@/lib/ids";
 import { Suspense } from "react";
 import { EventWorkspaceHeader } from "@/components/admin/event-tabs";
 import { RowCancel } from "@/components/admin/row-cancel";
@@ -41,9 +42,13 @@ async function Table({ params, searchParams }: Pick<PageProps<"/admin/events/[id
   return (
     <StaffGate permission="registrations:read" next={`/admin/events/${id}/registrations`}>
       {async (viewer) => {
-        const event = await getAdminEvent(db, id);
+        if (!looksLikeId(id)) notFound();
+        const [event, rows, counts] = await Promise.all([
+          getAdminEvent(db, id),
+          listEventRegistrations(db, id, { status, q }),
+          registrationCounts(db, id),
+        ]);
         if (!event) notFound();
-        const [rows, counts] = await Promise.all([listEventRegistrations(db, id, { status, q }), registrationCounts(db, id)]);
         const canExport = can(viewer.roles, "registrations:export");
         const canManage = can(viewer.roles, "registrations:manage");
         const countFor: Record<string, number> = {
