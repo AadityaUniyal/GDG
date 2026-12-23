@@ -59,7 +59,8 @@ export async function ogCard({
         >
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <div style={{ display: "flex", flexDirection: "column" }}>
-              {/* 1920×390 source scaled to 340 wide */}
+              {/* 1920×390 source scaled to 340 wide. next/og (Satori) only understands a plain <img>. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={src} width={340} height={69} alt="" />
               <div style={{ marginTop: -14, marginLeft: 91, fontSize: 22, color: "#4285f4" }}>Graphic Era University</div>
             </div>

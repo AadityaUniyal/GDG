@@ -2,6 +2,7 @@ import "server-only";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as schema from "@gdg/core/db/schema";
+import { withExplicitSslMode } from "./ssl";
 import type { Db } from "./types";
 
 /**
@@ -17,7 +18,7 @@ function createPool() {
   // same timeouts from role defaults set on the database (ALTER ROLE ... SET; docs/DEPLOY.md) instead.
   const pooled = /-pooler\./.test(new URL(connectionString).hostname);
   return new Pool({
-    connectionString,
+    connectionString: withExplicitSslMode(connectionString),
     max: Number(process.env.DB_POOL_MAX ?? 5),
     idleTimeoutMillis: 10_000,
     connectionTimeoutMillis: 5_000,

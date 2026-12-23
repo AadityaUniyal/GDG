@@ -206,6 +206,6 @@ export async function getPublicProfile(db: DbOrTx, handle: string) {
     .where(and(eq(registrations.userId, p.userId), isNotNull(registrations.checkedInAt), ne(events.status, "draft")))
     .orderBy(desc(events.startsAt))
     .limit(30);
-  return { ...p, projects: projectRows.map(({ ownerWebProfile: _w, ...r }) => r), attended };
+  return { ...p, projects: projectRows.map(({ ownerWebProfile, ...r }) => r), attended };
 }
 

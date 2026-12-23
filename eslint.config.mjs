@@ -9,6 +9,11 @@ const eslintConfig = defineConfig([
     settings: { next: { rootDir: ["apps/web/"] } },
   },
   {
+    // `const { secret, ...rest } = row` is how we drop a field before it reaches a page: the dropped name is
+    // meant to go unused.
+    rules: { "@typescript-eslint/no-unused-vars": ["warn", { ignoreRestSiblings: true }] },
+  },
+  {
     // Module boundaries (DESIGN.md §7.2): outside a module, import only its public entry point
     // `@gdg/core/modules/<name>`, never its internals.
     files: ["apps/**/*.{ts,tsx}", "packages/ui/**/*.{ts,tsx}"],

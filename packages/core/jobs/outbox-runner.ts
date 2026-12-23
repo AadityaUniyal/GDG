@@ -7,11 +7,12 @@ import "@gdg/core/db/load-env";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as schema from "../db/schema";
+import { withExplicitSslMode } from "../lib/db/ssl";
 import { mailerFromEnv } from "../lib/mail";
 import { drainOutbox } from "../modules/notifications/outbox-worker";
 import { enqueueDueReminders } from "../modules/notifications/reminders";
 
-const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
+const pool = new Pool({ connectionString: withExplicitSslMode(process.env.DATABASE_URL), max: 1 });
 const db = drizzle(pool, { schema });
 const mailer = mailerFromEnv();
 let stopping = false;

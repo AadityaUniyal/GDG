@@ -9,6 +9,7 @@ import "@gdg/core/db/load-env";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Client } from "pg";
+import { withExplicitSslMode } from "../lib/db/ssl";
 import * as schema from "./schema";
 
 async function main() {
@@ -20,7 +21,7 @@ async function main() {
     process.exit(1);
   }
 
-  const client = new Client({ connectionString: process.env.DATABASE_URL });
+  const client = new Client({ connectionString: withExplicitSslMode(process.env.DATABASE_URL) });
   await client.connect();
   try {
     const db = drizzle(client, { schema });
