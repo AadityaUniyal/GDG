@@ -3,7 +3,7 @@
  * unit-tested and reused by the form builder preview.
  */
 import { z } from "zod";
-import { EVENT_BANNERS, EVENT_COLOURS, eventKindEnum, eventLevelEnum, LEADERBOARD_VISIBILITY } from "@gdg/core/db/schema";
+import { EVENT_BANNERS, EVENT_COLOURS, EVENT_SKINS, eventKindEnum, eventLevelEnum, LEADERBOARD_VISIBILITY } from "@gdg/core/db/schema";
 import type { FormQuestion } from "@gdg/core/db/schema";
 
 export const FORM_QUESTION_TYPES = ["text", "textarea", "select", "checkbox", "url"] as const;
@@ -91,6 +91,8 @@ export const eventThemeSchema = z.object({
   banner: z.enum(EVENT_BANNERS, { message: "Pick a banner" }),
   emoji: emojiSchema,
   bannerImageUrl: optionalUrl,
+  // Optional in input so older forms and callers keep working; events without one use the standard hub look.
+  skin: z.enum(EVENT_SKINS, { message: "Pick a hub look" }).default("gdg"),
 });
 
 export const eventFeaturesSchema = z.object({
@@ -101,6 +103,11 @@ export const eventFeaturesSchema = z.object({
   announcements: z.boolean(),
   agenda: z.boolean(),
   resources: z.boolean(),
+  hub: z.boolean().default(false),
+  projects: z.boolean().default(false),
+  attendancePoints: z.number({ message: "Attendance points must be a number" }).int("Use a whole number").min(0).max(100, "At most 100 points a session").default(0),
+  /** Never taken from the form: the server stamps it when the board is frozen. */
+  leaderboardFrozenAt: z.string().nullable().default(null),
 });
 
 export const eventInputSchema = z

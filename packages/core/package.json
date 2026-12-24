@@ -11,7 +11,8 @@
     "db:studio": "drizzle-kit studio",
     "grant": "tsx db/grant-role.ts",
     "jobs:outbox": "tsx jobs/outbox-runner.ts",
-    "db:demo": "tsx db/demo-pass.ts"
+    "db:demo": "tsx db/demo-pass.ts",
+    "db:demo-hub": "tsx db/demo-hub.ts"
   },
   "dependencies": {
     "@aws-sdk/client-bedrock-runtime": "^3.1189.0",

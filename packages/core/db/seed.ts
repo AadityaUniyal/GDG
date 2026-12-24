@@ -34,7 +34,7 @@ const at = (days: number, hourIst: number) => {
 };
 
 /** A cover theme for a sample event, so the event cards show their art. */
-const look = (colour: EventColour, banner: EventBanner, emoji: string): EventTheme => ({ colour, banner, emoji, bannerImageUrl: null });
+const look = (colour: EventColour, banner: EventBanner, emoji: string): EventTheme => ({ colour, banner, emoji, bannerImageUrl: null, skin: "gdg" });
 
 async function main() {
   const client = new Client({ connectionString: url });

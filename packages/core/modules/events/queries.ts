@@ -25,6 +25,8 @@ const publicEventColumns = {
   registrationClosesAt: events.registrationClosesAt,
   level: events.level,
   topics: events.topics,
+  /** Which hub parts are on (no secrets: just switches). */
+  features: events.features,
 };
 
 export type PublicEvent = Awaited<ReturnType<typeof listPublicEvents>>[number];
@@ -54,8 +56,17 @@ export async function getPublicEventBySlug(db: DbOrTx, slug: string) {
     .limit(1);
   if (!event) return null;
 
+  // Named columns: Meet and recording links stay out of this public, cached payload (the hub reads them itself).
   const agenda = await db
-    .select()
+    .select({
+      id: eventSessions.id,
+      eventId: eventSessions.eventId,
+      title: eventSessions.title,
+      description: eventSessions.description,
+      room: eventSessions.room,
+      startsAt: eventSessions.startsAt,
+      endsAt: eventSessions.endsAt,
+    })
     .from(eventSessions)
     .where(eq(eventSessions.eventId, event.id))
     .orderBy(asc(eventSessions.startsAt));

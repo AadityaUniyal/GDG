@@ -136,10 +136,23 @@ export const eventSessions = pgTable(
     room: text("room"),
     startsAt: tstz("starts_at").notNull(),
     endsAt: tstz("ends_at").notNull(),
+    /** Google Meet link for online sessions (only https://meet.google.com/ links). */
+    meetUrl: text("meet_url"),
+    recordingUrl: text("recording_url"),
+    /** Organiser override: true = live now, false = not live, null = go by the times. */
+    liveOverride: boolean("live_override"),
   },
   (t) => [
     index("event_sessions_event_idx").on(t.eventId, t.startsAt),
     check("event_sessions_time_order", sql`${t.endsAt} > ${t.startsAt}`),
+    check(
+      "event_sessions_meet_url",
+      sql`${t.meetUrl} is null or (${t.meetUrl} ~ '^https://meet[.]google[.]com/[a-z0-9-]+$' and char_length(${t.meetUrl}) <= 100)`,
+    ),
+    check(
+      "event_sessions_recording_url",
+      sql`${t.recordingUrl} is null or (${t.recordingUrl} ~ '^https://' and char_length(${t.recordingUrl}) <= 2000)`,
+    ),
   ],
 );
 

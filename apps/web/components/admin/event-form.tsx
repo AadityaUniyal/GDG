@@ -81,7 +81,7 @@ const BANNERS: { value: EventBanner; label: string }[] = [
 ];
 
 const HUB_FEATURES: { name: string; key: "challenges" | "announcements" | "agenda" | "resources"; label: string; hint: string }[] = [
-  { name: "featChallenges", key: "challenges", label: "Challenges and submissions", hint: "Post tasks; people submit a link, text or file and you review them." },
+  { name: "featChallenges", key: "challenges", label: "Tasks and submissions", hint: "Post tasks in the hub; people submit a link or text and you review them." },
   { name: "featAnnouncements", key: "announcements", label: "Event announcements", hint: "Updates shown only inside this event's hub." },
   { name: "featAgenda", key: "agenda", label: "Agenda", hint: "The sessions you add under Extras." },
   { name: "featResources", key: "resources", label: "Resources", hint: "Slides, repos and links you add under Extras." },
@@ -167,6 +167,7 @@ export function EventForm({
   const [banner, setBanner] = useState<EventBanner>(defaults.theme.banner);
   const [imageUrl, setImageUrl] = useState(defaults.theme.bannerImageUrl ?? "");
   const [leaderboard, setLeaderboard] = useState(defaults.features.leaderboard);
+  const [hubOn, setHubOn] = useState(defaults.features.hub);
   const errors = state && !state.ok ? (state.fieldErrors ?? {}) : {};
 
   const aria = (name: string) => (errors[name] ? { "aria-invalid": true, "aria-describedby": `${name}-error` } : {});
@@ -177,6 +178,8 @@ export function EventForm({
 
   return (
     <form
+      // POST, so a submit before hydration never puts the fields in the URL.
+      method="post"
       // Submitting via onSubmit (not action=) stops React 19 resetting the fields when the server returns errors.
       onSubmit={(e) => {
         e.preventDefault();
@@ -444,7 +447,52 @@ export function EventForm({
             <Err errors={errors} name="theme" />
 
             <fieldset className="space-y-3">
-              <legend className="font-medium">Event hub features</legend>
+              <legend className="font-medium">Event hub</legend>
+              <div className="rounded-xl border-2 border-ink bg-g-green-pastel/60 p-3">
+                <label className="flex cursor-pointer items-start gap-3 font-medium">
+                  <input type="checkbox" name="featHub" checked={hubOn} onChange={(e) => setHubOn(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-ink" />
+                  <span>
+                    Give this event its own hub
+                    <span className="block text-sm font-normal text-ink-muted">
+                      Confirmed participants get a private space at <span className="font-mono">/e/{slug || "…"}</span>: today&apos;s banner, sessions with Join buttons,
+                      projects, tasks and the leaderboard. Fill it from the event&apos;s Hub tab after saving.
+                    </span>
+                  </span>
+                </label>
+                <div className={`mt-3 grid gap-3 border-t-2 border-dashed border-ink/20 pt-3 sm:grid-cols-2 ${hubOn ? "" : "opacity-50"}`}>
+                  <div>
+                    <label htmlFor="themeSkin" className="text-sm font-medium">Hub look</label>
+                    <select id="themeSkin" name="themeSkin" defaultValue={defaults.theme.skin} className={input}>
+                      <option value="gdg">Standard</option>
+                      <option value="git">Open source (branch lines, commit-graph journey, Pixel)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="featAttendancePoints" className="text-sm font-medium">Points per session attended</label>
+                    <input
+                      id="featAttendancePoints"
+                      name="featAttendancePoints"
+                      type="number"
+                      min={0}
+                      max={100}
+                      step={1}
+                      defaultValue={defaults.features.attendancePoints}
+                      className={input}
+                      {...aria("features")}
+                    />
+                    <p className={hint}>Given when someone taps &quot;I&apos;m here&quot; during a live session. 0 = none.</p>
+                  </div>
+                  <label className={`${toggle} sm:col-span-2`}>
+                    <input type="checkbox" name="featProjects" defaultChecked={defaults.features.projects} className="mt-0.5 size-5 shrink-0 accent-ink" />
+                    <span>
+                      GitHub projects
+                      <span className="block text-sm font-normal text-ink-muted">
+                        Paste repository links; the hub shows each repo&apos;s description, health checks and beginner issues straight from GitHub.
+                      </span>
+                    </span>
+                  </label>
+                </div>
+              </div>
               <p className={hint}>Switch on what this event needs. Participants only see the parts that are on.</p>
               <div className="grid gap-3 sm:grid-cols-2">
                 {HUB_FEATURES.map((f) => (

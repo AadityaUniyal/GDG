@@ -1,0 +1,36 @@
+import { connection } from "next/server";
+import { resolveFeatures } from "@gdg/core/db/schema";
+import { getUserRoles } from "@gdg/core/lib/auth/rbac";
+import { getCurrentUser } from "@gdg/core/lib/auth/session";
+import { db } from "@gdg/core/lib/db";
+import { getEvent } from "@gdg/core/modules/events";
+import { featuredSession, getHubAccess, listHubSessions, sessionState } from "@gdg/core/modules/hub";
+
+/**
+ * /e/<slug>/join[?s=<session id>]: a stable link that always opens the right Google Meet. Calendar entries and
+ * reminders point here, so a changed Meet link never strands anyone. Only signed-in confirmed participants and the
+ * event's team are sent on; everyone else lands on the hub, which explains why.
+ */
+export async function GET(req: Request, { params }: RouteContext<"/e/[slug]/join">) {
+  await connection();
+  const { slug } = await params;
+  const url = new URL(req.url);
+  const hub = new URL(`/e/${slug}`, url);
+  const event = await getEvent(slug);
+  if (!event || !resolveFeatures(event.features).hub) return new Response("Not found", { status: 404 });
+
+  const user = await getCurrentUser();
+  if (!user) return Response.redirect(new URL(`/login?next=${encodeURIComponent(`/e/${slug}/join${url.search}`)}`, url), 303);
+  const access = await getHubAccess(db, event.id, user.id, await getUserRoles(user.id));
+  if (access.kind === "none") return Response.redirect(hub, 303);
+
+  const sessions = await listHubSessions(db, event.id);
+  const now = new Date();
+  const wanted = url.searchParams.get("s");
+  const session = (wanted && sessions.find((s) => s.id === wanted)) || featuredSession(sessions, now);
+  // Meet opens from 15 minutes before; earlier (or after the end) the sessions page explains the timing.
+  // The event's team can always go through, so a host can open the call early.
+  const open = session && session.joinUrl && (access.kind === "staff" || ["joinable", "live"].includes(sessionState(session, now)));
+  if (!open) return Response.redirect(new URL(`/e/${slug}/sessions`, url), 303);
+  return Response.redirect(session.joinUrl!, 303);
+}

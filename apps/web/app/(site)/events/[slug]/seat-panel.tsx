@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import type { FormQuestion } from "@gdg/core/db/schema";
+import { resolveFeatures, type FormQuestion } from "@gdg/core/db/schema";
 import { AppLink, ButtonLink } from "@gdg/ui/ui/button";
 import { MonoLabel } from "@gdg/ui/ui/mono-label";
 import { getCurrentUser } from "@gdg/core/lib/auth/session";
@@ -51,6 +51,11 @@ export async function SeatPanel({ eventId, slug, form }: { eventId: string; slug
             <p className="font-medium">
               {mine.status === "confirmed" ? "✓ You're registered." : "You're on the waitlist."}
             </p>
+            {mine.status === "confirmed" && event && resolveFeatures(event.features).hub && (
+              <AppLink href={`/e/${slug}`} variant="pop" className="mt-3 w-full bg-g-green">
+                Open the event hub
+              </AppLink>
+            )}
             <AppLink href="/app" variant="secondary" className="mt-3 w-full">
               View my ticket
             </AppLink>

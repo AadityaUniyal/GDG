@@ -6,9 +6,10 @@
  * score can be traced and undone.
  */
 import { sql } from "drizzle-orm";
-import { boolean, check, index, integer, pgEnum, pgTable, smallint, text, unique, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, index, integer, jsonb, pgEnum, pgTable, smallint, text, unique, uuid } from "drizzle-orm/pg-core";
 import { createdAt, tstz, updatedAt } from "./_columns";
 import { users } from "./auth";
+import { eventProjects } from "./event-hub";
 import { events } from "./events";
 
 /** What a submission may contain. A challenge accepts one or more of these. */
@@ -22,10 +23,31 @@ export type SubmissionFileKind = (typeof SUBMISSION_FILE_KINDS)[number];
 /** Largest file a submission may store, in bytes (2 MB). */
 export const MAX_SUBMISSION_FILE_BYTES = 2 * 1024 * 1024;
 
-export const submissionStatusEnum = pgEnum("submission_status", ["pending", "accepted", "rejected"]);
+export const submissionStatusEnum = pgEnum("submission_status", ["pending", "accepted", "rejected", "changes_requested"]);
 export type SubmissionStatus = (typeof submissionStatusEnum.enumValues)[number];
 
-export const pointsSourceEnum = pgEnum("points_source", ["submission", "manual"]);
+export const pointsSourceEnum = pgEnum("points_source", ["submission", "manual", "attendance"]);
+
+/** What kind of task a challenge is (event hub). Existing challenges read as "report". */
+export const CHALLENGE_KINDS = ["report", "contribution", "quest", "showcase"] as const;
+export type ChallengeKind = (typeof CHALLENGE_KINDS)[number];
+
+/** Automatic check run on a submission. */
+export const CHALLENGE_VERIFY = ["none", "github_pr", "github_quest"] as const;
+export type ChallengeVerify = (typeof CHALLENGE_VERIFY)[number];
+
+/** Result of an automatic check, stored on the submission. */
+export type SubmissionMeta = {
+  verify?: {
+    kind: ChallengeVerify;
+    ok: boolean;
+    checkedAt: string;
+    /** Per-check results, e.g. { repo: true, author: true, openedDuringEvent: false }. */
+    checks: Record<string, boolean>;
+    prState?: "open" | "closed" | "merged";
+    note?: string;
+  };
+};
 export type PointsSource = (typeof pointsSourceEnum.enumValues)[number];
 
 export const challenges = pgTable(
@@ -49,12 +71,18 @@ export const challenges = pgTable(
     /** How many times a participant may submit (resubmitting replaces a pending or rejected entry). */
     maxAttempts: smallint("max_attempts").notNull().default(1),
     sortOrder: smallint("sort_order").notNull().default(0),
+    kind: text("kind").$type<ChallengeKind>().notNull().default("report"),
+    /** Linked GitHub project (null = any repo, or not a code task). */
+    projectId: uuid("project_id").references(() => eventProjects.id, { onDelete: "set null" }),
+    verify: text("verify").$type<ChallengeVerify>().notNull().default("none"),
     createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
     index("challenges_event_idx").on(t.eventId, t.opensAt),
+    check("challenges_kind_valid", sql`${t.kind} in ('report','contribution','quest','showcase')`),
+    check("challenges_verify_valid", sql`${t.verify} in ('none','github_pr','github_quest')`),
     check("challenges_title_length", sql`char_length(${t.title}) between 3 and 120`),
     check("challenges_body_length", sql`char_length(${t.bodyMd}) <= 20000`),
     check("challenges_points_range", sql`${t.points} between 0 and 10000`),
@@ -95,6 +123,8 @@ export const submissions = pgTable(
     reviewedBy: text("reviewed_by").references(() => users.id, { onDelete: "set null" }),
     reviewedAt: tstz("reviewed_at"),
     reviewNote: text("review_note"),
+    /** Automatic check results (e.g. pull-request verification). */
+    meta: jsonb("meta").$type<SubmissionMeta>(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

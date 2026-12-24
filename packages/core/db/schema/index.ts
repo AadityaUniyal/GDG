@@ -12,3 +12,4 @@ export * from "./platform";
 export * from "./community";
 export * from "./engagement";
 export * from "./challenges";
+export * from "./event-hub";

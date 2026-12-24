@@ -3,7 +3,7 @@
  * Authorisation is checked by the caller (server action) with `requirePermission`.
  */
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
-import { events, registrations } from "@gdg/core/db/schema";
+import { events, registrations, resolveFeatures } from "@gdg/core/db/schema";
 import type { EventStatus, FormQuestion } from "@gdg/core/db/schema";
 import { audit } from "@gdg/core/lib/audit";
 import type { Db } from "@gdg/core/lib/db/types";
@@ -34,7 +34,12 @@ export async function createEvent(db: Db, actorId: string, input: EventInput): P
     return await db.transaction(async (tx) => {
       const [row] = await tx
         .insert(events)
-        .values({ ...input, status: "draft", createdBy: actorId })
+        .values({
+          ...input,
+          features: { ...input.features, leaderboardFrozenAt: input.features.leaderboardFrozen ? new Date().toISOString() : null },
+          status: "draft",
+          createdBy: actorId,
+        })
         .returning({ id: events.id, slug: events.slug });
       await audit(tx, { actorId, action: "event.create", entity: "event", entityId: row.id, after: { slug: row.slug, title: input.title } });
       return row;
@@ -71,6 +76,15 @@ export async function updateEvent(
         throw new EventAdminError("invalid", "The URL of a published event can't change");
       }
 
+      // Keep the moment the board was frozen; a new freeze starts now, unfreezing clears it.
+      const before = resolveFeatures(current.features);
+      input = {
+        ...input,
+        features: {
+          ...input.features,
+          leaderboardFrozenAt: input.features.leaderboardFrozen ? (before.leaderboardFrozenAt ?? new Date().toISOString()) : null,
+        },
+      };
       await tx.update(events).set(input).where(eq(events.id, eventId));
       const promoted = await fillSeats(tx, eventId);
 

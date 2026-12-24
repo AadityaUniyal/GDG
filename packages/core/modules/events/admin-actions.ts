@@ -44,6 +44,7 @@ function parseEventForm(fd: FormData) {
       banner: str("themeBanner"),
       emoji: str("themeEmoji"),
       bannerImageUrl: str("themeBannerImageUrl"),
+      skin: str("themeSkin") || "gdg",
     },
     features: {
       challenges: fd.get("featChallenges") === "on",
@@ -53,6 +54,10 @@ function parseEventForm(fd: FormData) {
       announcements: fd.get("featAnnouncements") === "on",
       agenda: fd.get("featAgenda") === "on",
       resources: fd.get("featResources") === "on",
+      hub: fd.get("featHub") === "on",
+      projects: fd.get("featProjects") === "on",
+      attendancePoints: str("featAttendancePoints").trim() === "" ? 0 : Number(str("featAttendancePoints")),
+      leaderboardFrozenAt: null,
     },
   });
 }

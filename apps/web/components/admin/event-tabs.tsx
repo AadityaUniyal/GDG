@@ -9,6 +9,7 @@ const tabs = [
   { key: "details", label: "Details", perm: "admin:access", href: (id: string) => `/admin/events/${id}` },
   { key: "form", label: "Form", perm: "events:manage", href: (id: string) => `/admin/events/${id}/form` },
   { key: "extras", label: "Extras", perm: "events:manage", href: (id: string) => `/admin/events/${id}/extras` },
+  { key: "hub", label: "Hub", perm: "events:manage", href: (id: string) => `/admin/events/${id}/hub` },
   { key: "registrations", label: "Registrations", perm: "registrations:read", href: (id: string) => `/admin/events/${id}/registrations` },
   { key: "checkin", label: "Check-in", perm: "checkin", href: (id: string) => `/admin/checkin/${id}` },
   { key: "report", label: "Report", perm: "analytics:read", href: (id: string) => `/admin/events/${id}/report` },

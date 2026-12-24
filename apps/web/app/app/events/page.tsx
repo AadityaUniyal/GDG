@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { resolveFeatures } from "@gdg/core/db/schema";
 import { formatEventDate } from "@gdg/core/lib/format";
 import { db } from "@gdg/core/lib/db";
 import { listPublicEvents, registrationState, seatsLeft } from "@gdg/core/modules/events";
@@ -80,9 +81,17 @@ async function Events() {
               </p>
               <div className="mt-auto pt-4">
                 {reg?.status === "confirmed" ? (
-                  <Link href={`/app/tickets/${reg.id}`} className="press inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-white px-5 font-medium hover:bg-off-white [--press:var(--color-ink)]">
-                    <Icon name="ticket" size={18} /> Your ticket
-                  </Link>
+                  <div className="flex flex-wrap gap-2">
+                    {resolveFeatures(e.features).hub && (
+                      // The event's own hub: sessions, tasks and the leaderboard for people who are going.
+                      <a href={`/e/${e.slug}`} className="press inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-g-green px-5 font-medium [--press:var(--color-ink)]">
+                        Open the event hub <Icon name="arrow" size={18} />
+                      </a>
+                    )}
+                    <Link href={`/app/tickets/${reg.id}`} className="press inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-white px-5 font-medium hover:bg-off-white [--press:var(--color-ink)]">
+                      <Icon name="ticket" size={18} /> Your ticket
+                    </Link>
+                  </div>
                 ) : (
                   // Registration lives on the event page (the site): a full navigation to another app.
                   <a href={`/events/${e.slug}`} className={cn("press inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink px-5 font-medium", state === "open" && !reg ? "bg-ink text-white" : "bg-white hover:bg-off-white [--press:var(--color-ink)]")}>
