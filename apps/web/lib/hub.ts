@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { resolveFeatures, resolveTheme } from "@gdg/core/db/schema";
@@ -11,6 +12,14 @@ import { canEditHub, getHubAccess, type HubAccess } from "@gdg/core/modules/hub"
 
 /** What the hub knows about a visitor: the event access, or "signed_out" for someone not signed in. */
 export type HubVisitorAccess = HubAccess | { kind: "none"; reason: "signed_out" };
+
+/**
+ * The team's "view as" preview: a cookie scoped to one hub's path, so it never leaks into other events. Only honoured
+ * for real team members, and it only ever narrows what they see (participant: their own registration; visitor: the
+ * lobby). Actions keep checking the real access on the server.
+ */
+export const HUB_PREVIEW_COOKIE = "hub-preview";
+export type HubPreview = "participant" | "visitor";
 
 /**
  * Everything an event hub page needs about the event and the visitor, once per request (the layout and the page
@@ -29,9 +38,21 @@ export const getHub = cache(async (slug: string) => {
   if (!features.hub) redirect(`/events/${slug}`);
   const theme = resolveTheme(event.theme);
   const user = await getCurrentUser();
-  const access: HubVisitorAccess = user
+  const realAccess: HubVisitorAccess = user
     ? await getHubAccess(db, event.id, user.id, await getUserRoles(user.id))
     : { kind: "none", reason: "signed_out" };
+  let access: HubVisitorAccess = realAccess;
+  let preview: HubPreview | null = null;
+  if (realAccess.kind === "staff") {
+    const wanted = (await cookies()).get(HUB_PREVIEW_COOKIE)?.value;
+    if (wanted === "visitor") {
+      preview = "visitor";
+      access = { kind: "none", reason: "not_registered" };
+    } else if (wanted === "participant" && realAccess.registrationId) {
+      preview = "participant";
+      access = { kind: "participant", registrationId: realAccess.registrationId };
+    }
+  }
   return {
     event,
     theme,
@@ -42,6 +63,10 @@ export const getHub = cache(async (slug: string) => {
     isStaff: access.kind === "staff",
     /** Staff and participants: anyone who may see the inside of the hub. */
     inside: access.kind !== "none",
+    /** The team member's own access, whatever they are previewing. */
+    realAccess,
+    /** Set while a team member views the hub as a participant or a visitor. */
+    preview,
   };
 });
 export type Hub = Awaited<ReturnType<typeof getHub>>;

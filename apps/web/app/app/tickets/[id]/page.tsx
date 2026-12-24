@@ -88,7 +88,9 @@ async function Ticket({ params }: Pick<PageProps<"/app/tickets/[id]">, "params">
       )}
       {confirmed && !t.checkedInAt && (
         <p className="mt-6 text-sm text-ink-muted">
-          Show this QR at the door. Turn your screen brightness up. A screenshot works too if the network is bad.
+          {t.isOnline
+            ? "This is an online event, so there's no door to show the QR at. The join link appears here, or in the event's hub, once the organisers add it."
+            : "Show this QR at the door. Turn your screen brightness up. A screenshot works too if the network is bad."}
         </p>
       )}
       {weeks && (
