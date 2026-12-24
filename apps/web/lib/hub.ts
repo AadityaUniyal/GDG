@@ -7,12 +7,18 @@ import { getUserRoles } from "@gdg/core/lib/auth/rbac";
 import { getCurrentUser } from "@gdg/core/lib/auth/session";
 import { db } from "@gdg/core/lib/db";
 import { getEvent } from "@gdg/core/modules/events";
-import { canEditHub, getHubAccess } from "@gdg/core/modules/hub";
+import { canEditHub, getHubAccess, type HubAccess } from "@gdg/core/modules/hub";
+
+/** What the hub knows about a visitor: the event access, or "signed_out" for someone not signed in. */
+export type HubVisitorAccess = HubAccess | { kind: "none"; reason: "signed_out" };
 
 /**
  * Everything an event hub page needs about the event and the visitor, once per request (the layout and the page
  * both ask). Any event can have a hub: it is switched on per event in the Console ("Give this event its own hub").
  * Events without one keep using their public page. Reads cookies: call inside <Suspense>.
+ *
+ * The hub is the event's front door: anyone may open /e/slug. Visitors who can't be inside yet (signed out, not
+ * registered, waitlisted) see the lobby, which tells them about the event and takes registrations.
  */
 export const getHub = cache(async (slug: string) => {
   // Per-visitor and time-dependent (sessions, today's banner): always rendered at request time.
@@ -23,16 +29,16 @@ export const getHub = cache(async (slug: string) => {
   if (!features.hub) redirect(`/events/${slug}`);
   const theme = resolveTheme(event.theme);
   const user = await getCurrentUser();
-  if (!user) redirect(`/login?next=${encodeURIComponent(`/e/${slug}`)}`);
-  const roles = await getUserRoles(user.id);
-  const access = await getHubAccess(db, event.id, user.id, roles);
+  const access: HubVisitorAccess = user
+    ? await getHubAccess(db, event.id, user.id, await getUserRoles(user.id))
+    : { kind: "none", reason: "signed_out" };
   return {
     event,
     theme,
     features,
     user,
     access,
-    canEdit: canEditHub(access),
+    canEdit: access.kind !== "none" && canEditHub(access),
     isStaff: access.kind === "staff",
     /** Staff and participants: anyone who may see the inside of the hub. */
     inside: access.kind !== "none",
@@ -40,10 +46,14 @@ export const getHub = cache(async (slug: string) => {
 });
 export type Hub = Awaited<ReturnType<typeof getHub>>;
 
-/** For hub sub-pages: the hub, or a 404 when that part is switched off or the visitor can't be inside. */
+/**
+ * For hub sub-pages: the hub for someone inside it. Visitors who can't be inside go to the lobby; a part that is
+ * switched off is a 404.
+ */
 export async function requireHubPart(slug: string, part: "sessions" | "projects" | "tasks" | "leaderboard" | "organise") {
-  const hub = await getHub(slug);
-  if (!hub.inside) notFound();
+  const found = await getHub(slug);
+  if (!found.inside || !found.user) redirect(`/e/${slug}`);
+  const hub = { ...found, user: found.user };
   const f = hub.features;
   const on =
     part === "sessions"

@@ -62,7 +62,7 @@ function rankOf(board: BoardRow[], userId: string) {
 async function HomeContent({ params, searchParams }: Pick<PageProps<"/e/[slug]">, "params" | "searchParams">) {
   const { slug } = await params;
   const { event, user, access, features, theme } = await getHub(slug);
-  if (access.kind === "none") return null;
+  if (access.kind === "none" || !user) return null;
   const now = new Date();
   const registrationId = access.registrationId;
   const [sessions, attended] = await Promise.all([

@@ -17,6 +17,7 @@ import { getEvent, prepItems } from "@gdg/core/modules/events";
 import { getEventResources } from "@gdg/core/modules/engagement";
 import { LineIcon } from "@gdg/ui/ui/illustrations";
 import { SeatPanel } from "./seat-panel";
+import { resolveFeatures } from "@gdg/core/db/schema/event-settings";
 import { googleCalendarUrl } from "@/lib/calendar";
 
 export async function generateMetadata({ params }: PageProps<"/events/[slug]">): Promise<Metadata> {
@@ -93,6 +94,15 @@ async function EventDetails({ params }: Pick<PageProps<"/events/[slug]">, "param
               {formatEventDate(event.startsAt, event.endsAt, event.timezone)} · {event.isOnline ? "Online" : (event.venue ?? "Venue TBA")}
             </MonoLabel>
             <p className="mt-5 max-w-2xl text-lg">{event.summary}</p>
+            {resolveFeatures(event.features).hub && (
+              // The event's own space: its lobby for visitors, the full hub for participants and the team.
+              <Link
+                href={`/e/${event.slug}`}
+                className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-g-yellow px-5 font-bold shadow-[4px_4px_0_0_var(--color-ink)] transition-[translate,box-shadow] duration-150 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_var(--color-ink)] active:translate-x-1 active:translate-y-1 active:shadow-none"
+              >
+                Enter the {event.title} hub <LineIcon name="arrow" size={18} />
+              </Link>
+            )}
           </div>
         </div>
         {/* Phase 1: render body_md through a sanitising Markdown renderer (DESIGN.md §12.2). */}

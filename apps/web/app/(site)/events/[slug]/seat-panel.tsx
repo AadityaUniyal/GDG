@@ -20,7 +20,18 @@ const stateCopy = {
  * The only per-request part of the event page: seat count (cached ~5 s) and the visitor's own
  * registration (private). The rest of the page stays a cached static shell (DESIGN.md §10).
  */
-export async function SeatPanel({ eventId, slug, form }: { eventId: string; slug: string; form: FormQuestion[] }) {
+export async function SeatPanel({
+  eventId,
+  slug,
+  form,
+  returnTo = `/events/${slug}`,
+}: {
+  eventId: string;
+  slug: string;
+  form: FormQuestion[];
+  /** Where "Sign in to register" brings people back to (the event page, or the event's hub lobby). */
+  returnTo?: string;
+}) {
   await connection();
   const now = new Date();
   const [event, seats, user] = await Promise.all([getEvent(slug), getSeats(eventId), getCurrentUser()]);
@@ -63,7 +74,7 @@ export async function SeatPanel({ eventId, slug, form }: { eventId: string; slug
         ) : state !== "open" ? (
           <p className="font-medium">{stateCopy[state]}</p>
         ) : !user ? (
-          <ButtonLink href={`/login?next=/events/${slug}`} className="w-full">
+          <ButtonLink href={`/login?next=${encodeURIComponent(returnTo)}`} className="w-full">
             Sign in to register
           </ButtonLink>
         ) : (

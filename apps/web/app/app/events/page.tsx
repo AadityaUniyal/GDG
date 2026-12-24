@@ -13,6 +13,7 @@ import { Icon } from "@/components/icons";
 import { PageHeader, Skeleton } from "@/components/pass/page-header";
 import { getMember } from "@/lib/member";
 import { EmptyState } from "@gdg/ui/ui/empty-state";
+import { eventHref } from "@/lib/event-href";
 
 export const metadata: Metadata = { title: "Events" };
 
@@ -93,8 +94,8 @@ async function Events() {
                     </Link>
                   </div>
                 ) : (
-                  // Registration lives on the event page (the site): a full navigation to another app.
-                  <a href={`/events/${e.slug}`} className={cn("press inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink px-5 font-medium", state === "open" && !reg ? "bg-ink text-white" : "bg-white hover:bg-off-white [--press:var(--color-ink)]")}>
+                  // Registration lives on the event page, or in the hub's lobby for an event with a hub: a full navigation.
+                  <a href={eventHref(e)} className={cn("press inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink px-5 font-medium", state === "open" && !reg ? "bg-ink text-white" : "bg-white hover:bg-off-white [--press:var(--color-ink)]")}>
                     {state === "open" && !reg ? "Register" : "Details"} <Icon name="arrow" size={18} />
                   </a>
                 )}

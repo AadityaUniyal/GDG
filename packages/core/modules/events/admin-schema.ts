@@ -187,7 +187,18 @@ export function publishChecklist(e: {
   const problems: string[] = [];
   if (e.endsAt <= now) problems.push("The event has already ended");
   if (!e.isOnline && !e.venue) problems.push("Add a venue");
-  if (e.isOnline && !e.meetingUrl) problems.push("Add the meeting link for an online event (only confirmed people see it)");
   if (e.summary.trim().length < 10) problems.push("Write a summary");
   return problems;
+}
+
+/**
+ * Things worth fixing that don't block publishing. An online event can open registration before its meeting link
+ * exists (links often come a day before); until then confirmed people see "Link coming soon".
+ */
+export function publishReminders(e: { endsAt: Date; isOnline: boolean; meetingUrl: string | null }, now: Date): string[] {
+  const reminders: string[] = [];
+  if (e.endsAt > now && e.isOnline && !e.meetingUrl) {
+    reminders.push("Add the meeting link before the event starts. Until then, confirmed people see “Link coming soon”, and emails sent before then go out without it.");
+  }
+  return reminders;
 }

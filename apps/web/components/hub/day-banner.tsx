@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import type { EventColour, PixelMood } from "@gdg/core/db/schema";
 import type { HubDay } from "@gdg/core/modules/hub";
 import { cn } from "@gdg/ui/ui/cn";
@@ -22,6 +23,7 @@ export function DayBanner({
   fallback,
   slug,
   journey,
+  extra,
 }: {
   slug: string;
   banner: HubDay | null;
@@ -30,6 +32,8 @@ export function DayBanner({
   fallback: { title: string; colour: EventColour };
   /** The event's days for the journey track under the headline. */
   journey?: { dates: string[]; today: string; sessionDays: Set<string> };
+  /** More buttons next to the banner's own (the lobby's "Get your seat"). */
+  extra?: ReactNode;
 }) {
   const colour = (banner?.colour ?? fallback.colour) as EventColour;
   const c = HUB_COLOUR[colour];
@@ -59,9 +63,9 @@ export function DayBanner({
             ) : !banner ? (
               <p className="mt-3 max-w-2xl leading-relaxed text-ink-muted">Sessions, tasks and updates for this event all live here.</p>
             ) : null}
-            {cta && banner?.ctaLabel && (
+            {((cta && banner?.ctaLabel) || extra) && (
               <div className="mt-5 flex flex-wrap gap-3">
-                {cta.kind === "web" ? (
+                {!cta || !banner?.ctaLabel ? null : cta.kind === "web" ? (
                   <a href={cta.href} target="_blank" rel="noreferrer" className={ctaClass}>
                     {banner.ctaLabel} <HubIcon name="external" size={16} />
                   </a>
@@ -75,6 +79,7 @@ export function DayBanner({
                     {banner.ctaLabel} <HubIcon name="arrow" size={16} />
                   </Link>
                 )}
+                {extra}
               </div>
             )}
           </div>

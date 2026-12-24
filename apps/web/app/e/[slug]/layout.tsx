@@ -5,7 +5,7 @@ import { getEvent } from "@gdg/core/modules/events";
 import { eventDayNumber, featuredSession, listHubSessions, listTasksForParticipant, sessionState } from "@gdg/core/modules/hub";
 import { cn } from "@gdg/ui/ui/cn";
 import { HubBottomBar, HubTabs, type HubTab } from "@/components/hub/hub-tabs";
-import { HubIcon } from "@/components/hub/icons";
+import { HubLobby } from "@/components/hub/lobby";
 import { CommitDrift, HubWordmark } from "@/components/hub/world";
 import { Pixel } from "@/components/hub/pixel";
 import { getHub, HUB_COLOUR, type Hub } from "@/lib/hub";
@@ -16,7 +16,10 @@ export async function generateMetadata({ params }: LayoutProps<"/e/[slug]">): Pr
   return { title: event ? `${event.title} · hub` : "Event hub", robots: { index: false, follow: false } };
 }
 
-/** Event hub (/e/[slug]): one event's private space. Confirmed participants and the event's team only. */
+/**
+ * Event hub (/e/[slug]): one event's own space. Inside: confirmed participants and the event's team. Everyone else
+ * (signed out, not registered, waitlisted) gets the lobby, which shows the event in its own look and takes registrations.
+ */
 export default function HubLayout({ children, params }: LayoutProps<"/e/[slug]">) {
   return (
     <div className="min-h-dvh bg-off-white">
@@ -48,7 +51,7 @@ function tabsFor(hub: Hub, base: string, openTasks: number): HubTab[] {
 
 /** Tasks that are open and still need something from this participant (nothing sent yet, or changes asked). */
 async function countOpenTasks(hub: Hub, now: Date) {
-  if (!hub.features.challenges || hub.access.kind === "none" || !hub.access.registrationId) return 0;
+  if (!hub.features.challenges || !hub.user || hub.access.kind === "none" || !hub.access.registrationId) return 0;
   const tasks = await listTasksForParticipant(db, hub.event.id, hub.user.id, now);
   return tasks.filter((t) => (!t.dueAt || t.dueAt > now) && (!t.submission || t.submission.status === "changes_requested")).length;
 }
@@ -126,33 +129,10 @@ async function HubFrame({ params, children }: { params: LayoutProps<"/e/[slug]">
         </div>
       </header>
       <main id="main" className={cn("mx-auto max-w-6xl px-4 py-6 sm:py-8", hub.inside && "pb-28 md:pb-10")}>
-        {access.kind === "none" ? <NoAccess slug={slug} reason={access.reason} title={event.title} git={git} /> : children}
+        {access.kind === "none" ? <HubLobby hub={hub} reason={access.reason} /> : children}
       </main>
       {hub.inside && <HubBottomBar tabs={tabs} />}
     </>
-  );
-}
-
-const NO_ACCESS = {
-  not_registered: "This hub is for people registered for the event. Register on the event page, then come back here.",
-  waitlisted: "You're on the waitlist. The hub opens for you as soon as your seat is confirmed.",
-  cancelled: "Your registration was cancelled, so the hub is closed for you. You can register again on the event page if seats are open.",
-} as const;
-
-function NoAccess({ slug, reason, title, git }: { slug: string; reason: keyof typeof NO_ACCESS; title: string; git: boolean }) {
-  return (
-    <div className="mx-auto max-w-xl rounded-[var(--radius-card)] border-2 border-ink bg-white p-8 text-center shadow-hard rise-in">
-      {git ? (
-        <div className="flex justify-center">
-          <Pixel mood="sleepy" pose="head" size={110} />
-        </div>
-      ) : null}
-      <h2 className="mt-4 text-2xl font-medium">The {title} hub is for participants</h2>
-      <p className="mt-2 text-ink-muted">{NO_ACCESS[reason]}</p>
-      <a href={`/events/${slug}`} className="mt-6 inline-flex min-h-11 items-center rounded-full border-2 border-ink bg-ink px-5 font-medium text-white hover:bg-black">
-        Go to the event page
-      </a>
-    </div>
   );
 }
 

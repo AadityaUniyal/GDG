@@ -118,6 +118,7 @@ export async function findLiveEvent(db: DbOrTx, now: Date) {
       venue: events.venue,
       isOnline: events.isOnline,
       endsAt: events.endsAt,
+      features: events.features,
       checkedIn: sql<number>`(select count(*)::int from "registrations" r
         where r."event_id" = "events"."id" and r."checked_in_at" is not null)`,
     })

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { EventCard } from "@/components/event-card";
+import { eventHref } from "@/lib/event-href";
 import { ByteJourney } from "@/components/landing/byte-journey";
 import { HeroByteMobile, HeroCollage } from "@/components/landing/hero-collage";
 import { MeetByte } from "@/components/landing/meet-byte";
@@ -285,7 +286,7 @@ async function LiveBanner() {
   if (!live) return null;
   return (
     <Link
-      href={`/events/${live.slug}`}
+      href={eventHref(live)}
       className="group flex items-center justify-center gap-3 border-b-2 border-ink bg-g-red-text px-4 py-2.5 text-sm font-medium text-white"
     >
       <span className="relative flex size-2.5" aria-hidden="true">
@@ -339,7 +340,7 @@ async function NextEventPill() {
   }
   return (
     <Link
-      href={`/events/${next.slug}`}
+      href={eventHref(next)}
       className="group inline-flex max-w-full items-center gap-2 rounded-full border-2 border-ink bg-off-white py-1 pr-4 pl-1.5 text-sm transition-colors hover:bg-g-green-pastel"
     >
       <span className="relative flex size-6 shrink-0 items-center justify-center rounded-full bg-ink">

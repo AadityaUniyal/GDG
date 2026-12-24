@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { can, grantableRoles } from "@gdg/core/lib/auth/permissions";
 import { consoleMailer, mailerFromEnv } from "@gdg/core/lib/mail";
 import { fromZonedInput, toZonedInput } from "@gdg/core/lib/time";
-import { eventInputSchema, publishChecklist, registrationFormSchema } from "@gdg/core/modules/events/admin-schema";
+import { eventInputSchema, publishChecklist, publishReminders, registrationFormSchema } from "@gdg/core/modules/events/admin-schema";
 import { backoffMs } from "@gdg/core/modules/notifications/outbox-worker";
 import { renderEmail } from "@gdg/core/modules/notifications/templates";
 import { toCsv } from "@gdg/core/modules/registrations/admin-queries";
@@ -104,10 +104,14 @@ describe("event input validation", () => {
     expect(eventInputSchema.safeParse({ ...validEvent, externalUrl: "http://example.com" }).success).toBe(false);
     expect(eventInputSchema.safeParse({ ...validEvent, externalUrl: "https://example.com" }).success).toBe(true);
   });
-  it("publish checklist flags online events without a link", () => {
+  it("an online event can publish before its link exists, with a reminder", () => {
     const now = new Date("2027-01-01T00:00:00Z");
-    expect(publishChecklist({ ...validEvent, venue: null, isOnline: true, meetingUrl: null }, now)).toHaveLength(1);
-    expect(publishChecklist({ ...validEvent, meetingUrl: null }, now)).toEqual([]);
+    const online = { ...validEvent, venue: null, isOnline: true, meetingUrl: null };
+    expect(publishChecklist(online, now)).toEqual([]);
+    expect(publishReminders(online, now)).toHaveLength(1);
+    expect(publishReminders({ ...online, meetingUrl: "https://meet.google.com/abc-defg-hij" }, now)).toEqual([]);
+    expect(publishReminders({ ...validEvent, meetingUrl: null }, now)).toEqual([]);
+    expect(publishChecklist({ ...validEvent, venue: null, isOnline: false }, now)).toHaveLength(1);
   });
 });
 

@@ -11,7 +11,7 @@ import { StatusActions } from "@/components/admin/status-actions";
 import { can } from "@gdg/core/lib/auth/permissions";
 import { db } from "@gdg/core/lib/db";
 import { toZonedInput } from "@gdg/core/lib/time";
-import { allowedTransitions, getAdminEvent, publishChecklist, transitionEventAction, updateEventAction } from "@gdg/core/modules/events";
+import { allowedTransitions, getAdminEvent, publishChecklist, publishReminders, transitionEventAction, updateEventAction } from "@gdg/core/modules/events";
 import { registrationCounts } from "@gdg/core/modules/registrations";
 
 export const metadata: Metadata = { title: "Edit event" };
@@ -57,6 +57,7 @@ async function Workspace({ params }: Pick<PageProps<"/admin/events/[id]">, "para
           features: resolveFeatures(event.features),
         };
         const checklist = event.status === "draft" ? publishChecklist(event, new Date()) : [];
+        const reminders = event.status === "cancelled" ? [] : publishReminders(event, new Date());
 
         return (
           <>
@@ -77,6 +78,14 @@ async function Workspace({ params }: Pick<PageProps<"/admin/events/[id]">, "para
                     <p className="font-medium">Before publishing:</p>
                     <ul className="mt-1 list-disc pl-6">
                       {checklist.map((c) => <li key={c}>{c}</li>)}
+                    </ul>
+                  </div>
+                )}
+                {reminders.length > 0 && (
+                  <div className="mt-3 rounded-xl bg-g-blue-pastel p-4">
+                    <p className="font-medium">Still to do (doesn&apos;t block publishing):</p>
+                    <ul className="mt-1 list-disc pl-6">
+                      {reminders.map((r) => <li key={r}>{r}</li>)}
                     </ul>
                   </div>
                 )}

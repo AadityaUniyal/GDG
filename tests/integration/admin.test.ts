@@ -91,11 +91,12 @@ describe("event lifecycle", () => {
     expect(actions).toEqual(expect.arrayContaining(["event.create", "event.publish", "event.open", "event.cancel"]));
   });
 
-  it("refuses publishing an online event with no link, and illegal transitions", async () => {
+  it("publishes an online event before its link exists, but refuses an ended event and illegal transitions", async () => {
     const [admin] = await createUsers(t.db, 1);
     const { id } = await adminCreate(t.db, admin, input({ isOnline: true, venue: null }));
-    await expect(transitionEvent(t.db, admin, id, "publish")).rejects.toMatchObject({ code: "checklist" });
+    await expect(transitionEvent(t.db, admin, id, "publish", new Date("2100-01-01T00:00:00Z"))).rejects.toMatchObject({ code: "checklist" });
     await expect(transitionEvent(t.db, admin, id, "reopen")).rejects.toMatchObject({ code: "bad_transition" });
+    await expect(transitionEvent(t.db, admin, id, "publish")).resolves.toMatchObject({ status: "published" });
   });
 
   it("duplicate slugs get a friendly error", async () => {

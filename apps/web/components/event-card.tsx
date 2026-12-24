@@ -7,6 +7,7 @@ import { EventCover, lookTone, toLook } from "@gdg/ui/events/event-cover";
 import { KindChip } from "@gdg/ui/ui/kind-chip";
 import { cn } from "@gdg/ui/ui/cn";
 import { MonoLabel } from "@gdg/ui/ui/mono-label";
+import { eventHref } from "@/lib/event-href";
 
 export type EventCardData = {
   slug: string;
@@ -22,6 +23,8 @@ export type EventCardData = {
   status?: string;
   /** events.theme: colour family, banner template, emoji (the Console's "Look" step). */
   theme?: unknown;
+  /** events.features: an event with its own hub opens into it. */
+  features?: unknown;
 };
 
 /** View-transition names shared by the card and the event page, so title and chip morph between them. */
@@ -49,7 +52,7 @@ export function EventCard({ event, headingLevel = "h3" }: { event: EventCardData
         <ViewTransition name={eventVt.title(event.slug)} share="morph" default="none">
           <Heading className="text-xl font-medium">
             {/* The whole card is clickable via the stretched link; the heading is its accessible name. */}
-            <Link href={`/events/${event.slug}`} className="after:absolute after:inset-0 after:rounded-[var(--radius-card)]">
+            <Link href={eventHref(event)} className="after:absolute after:inset-0 after:rounded-[var(--radius-card)]">
               {event.title}
             </Link>
           </Heading>

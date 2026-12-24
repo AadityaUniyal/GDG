@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense, type CSSProperties } from "react";
 import { EventCard } from "@/components/event-card";
+import { eventHref } from "@/lib/event-href";
 import { Countdown } from "@gdg/ui/events/countdown";
 import { EventsExplorer, type ExplorerItem } from "@/components/events/events-explorer";
 import { StartedText } from "@/components/events/started-text";
@@ -89,7 +90,7 @@ function Featured({ event }: { event: PublicEvent }) {
             </dl>
             <div className="mt-8 flex flex-wrap gap-3">
               <Magnetic>
-                <ButtonLink href={`/events/${event.slug}`} size="lg" variant="pop" className="group/cta">
+                <ButtonLink href={eventHref(event)} size="lg" variant="pop" className="group/cta">
                   View & register
                   <LineIcon name="arrow" size={20} className="transition-transform group-hover/cta:translate-x-1" />
                 </ButtonLink>
