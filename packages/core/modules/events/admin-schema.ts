@@ -5,6 +5,7 @@
 import { z } from "zod";
 import { EVENT_BANNERS, EVENT_COLOURS, EVENT_SKINS, eventKindEnum, eventLevelEnum, LEADERBOARD_VISIBILITY } from "@gdg/core/db/schema";
 import type { FormQuestion } from "@gdg/core/db/schema";
+import { normaliseMeetingLink } from "../hub/links";
 
 export const FORM_QUESTION_TYPES = ["text", "textarea", "select", "checkbox", "url"] as const;
 export const MAX_FORM_QUESTIONS = 20;
@@ -44,6 +45,19 @@ const optionalText = (max: number) =>
     .nullable()
     .optional()
     .transform((v) => v ?? null);
+
+/** The event's meeting link: any https call link (Meet, Zoom, Teams…) or a bare Meet code, stored normalised. */
+const meetingLink = z
+  .string()
+  .trim()
+  .nullable()
+  .optional()
+  .transform((v, ctx) => {
+    if (!v) return null;
+    const url = normaliseMeetingLink(v);
+    if (!url) ctx.addIssue({ code: "custom", message: "Paste a meeting link that starts with https:// (Meet, Zoom, Teams…), or a Meet code" });
+    return url;
+  });
 
 const optionalUrl = z
   .string()
@@ -126,7 +140,7 @@ export const eventInputSchema = z
     endsAt: z.date({ message: "End time is required" }),
     venue: optionalText(200),
     isOnline: z.boolean(),
-    meetingUrl: optionalUrl,
+    meetingUrl: meetingLink,
     externalUrl: optionalUrl,
     capacity: z.number().int().positive("Capacity must be at least 1").max(100_000).nullable(),
     waitlistEnabled: z.boolean(),

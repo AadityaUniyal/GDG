@@ -9,17 +9,28 @@ import { actionError, type ActionState } from "@gdg/core/lib/action-state";
 import { db } from "@gdg/core/lib/db";
 import { fromZonedInput } from "@gdg/core/lib/time";
 import { requireHubStaff } from "./auth";
-import { addStaff, dayInputSchema, newsInputSchema, postNews, removeDay, removeNews, removeStaff, saveDay, sessionHubInputSchema, staffInputSchema, updateSessionHub } from "./manage";
+import { addStaff, dayInputSchema, newsInputSchema, postNews, removeDay, removeNews, removeStaff, saveDay, staffInputSchema } from "./manage";
 import { addProjects, moveProject, projectEditSchema, refreshProject, removeProject, updateProject } from "./projects";
 import { createTask, removeTask, reviewInputSchema, reviewSubmission, setTaskOpen, taskInputSchema, updateTask } from "./tasks";
 import { giveManualPoints, manualPointsSchema, removeManualPoints } from "./points";
+import { createHubSession, editHubSession, markPresent, markPresentSchema, removeHubSession, sessionFormSchema, unmarkAttendance } from "./sessions";
+import { hubPartsSchema, leaderboardSettingsSchema, updateHubSettings } from "./settings";
+import { updatePublicTags } from "@gdg/core/lib/public-cache";
+import { eventTags } from "../events/cached";
 
 const TZ = "Asia/Kolkata";
 
-/** The hub and its Console page render per request; refresh both after a change. */
-function refresh(eventId: string, slug: string) {
+/**
+ * The hub and its Console page render per request; refresh both after a change. `publicToo` also refreshes the
+ * cached event (the public event page's agenda, and the features and theme the hub reads).
+ */
+async function refresh(eventId: string, slug: string, publicToo = false) {
   revalidatePath(`/e/${slug}`, "layout");
   revalidatePath(`/admin/events/${eventId}/hub`);
+  if (publicToo) {
+    revalidatePath(`/admin/events/${eventId}`);
+    await updatePublicTags(eventTags.list, eventTags.bySlug(slug));
+  }
 }
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "");
@@ -61,6 +72,8 @@ export async function saveDayAction(eventId: string, _prev: ActionState, fd: For
     const combined = str(fd, "slotDay");
     const slot = combined ? (combined.startsWith("day:") ? "day" : combined) : str(fd, "slot");
     const day = combined.startsWith("day:") ? combined.slice(4) : str(fd, "day");
+    const picked = str(fd, "ctaTarget");
+    const ctaTarget = picked === "url" ? str(fd, "ctaUrl").trim() : picked;
     const parsed = dayInputSchema.safeParse({
       slot,
       day: slot === "day" ? day || null : null,
@@ -69,8 +82,9 @@ export async function saveDayAction(eventId: string, _prev: ActionState, fd: For
       bodyMd: str(fd, "bodyMd"),
       mood: str(fd, "mood") || undefined,
       colour: str(fd, "colour") || undefined,
-      ctaLabel: str(fd, "ctaLabel"),
-      ctaTarget: str(fd, "ctaTarget"),
+      // The button picker sends "" (no button), "task:<id>", "session:<id>" or "url" with the address in ctaUrl.
+      ctaLabel: picked === "" ? "" : str(fd, "ctaLabel"),
+      ctaTarget,
     });
     if (!parsed.success) return firstIssue(parsed.error.issues);
     await saveDay(db, user.id, eventId, parsed.data);
@@ -94,16 +108,104 @@ export async function removeDayAction(eventId: string, dayId: string): Promise<A
 
 /* Sessions */
 
-export async function updateSessionHubAction(eventId: string, sessionId: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
+/** Adds a session (sessionId null) or saves every field of an existing one. Times are typed in India time. */
+export async function saveSessionAction(eventId: string, sessionId: string | null, _prev: ActionState, fd: FormData): Promise<ActionState> {
   try {
     const { user, slug } = await requireHubStaff(eventId, "edit");
-    const parsed = sessionHubInputSchema.safeParse({ meet: str(fd, "meet"), recordingUrl: str(fd, "recordingUrl"), live: str(fd, "live") || "auto" });
+    const parsed = sessionFormSchema.safeParse({
+      title: str(fd, "title"),
+      description: str(fd, "description"),
+      startsAt: fromZonedInput(str(fd, "startsAt"), TZ) ?? undefined,
+      endsAt: fromZonedInput(str(fd, "endsAt"), TZ) ?? undefined,
+      meet: str(fd, "meet"),
+      recordingUrl: str(fd, "recordingUrl"),
+      live: str(fd, "live") || "auto",
+    });
     if (!parsed.success) return firstIssue(parsed.error.issues);
-    const { notified } = await updateSessionHub(db, user.id, eventId, sessionId, parsed.data);
-    refresh(eventId, slug);
+    if (!sessionId) {
+      await createHubSession(db, user.id, eventId, parsed.data);
+      await refresh(eventId, slug, true);
+      return { ok: true, message: "Session added. It shows in the hub and on the public event page." };
+    }
+    const { notified } = await editHubSession(db, user.id, eventId, sessionId, parsed.data);
+    await refresh(eventId, slug, true);
     return { ok: true, message: notified ? "Saved. Participants see a pinned note about the new link." : "Saved." };
   } catch (err) {
-    return actionError(err, "hub session update");
+    return actionError(err, "hub session save");
+  }
+}
+
+export async function removeSessionAction(eventId: string, sessionId: string): Promise<ActionState> {
+  try {
+    const { user, slug } = await requireHubStaff(eventId, "edit");
+    await removeHubSession(db, user.id, eventId, sessionId);
+    await refresh(eventId, slug, true);
+    return { ok: true, message: "Session removed." };
+  } catch (err) {
+    return actionError(err, "hub session remove");
+  }
+}
+
+/* Attendance */
+
+export async function markPresentAction(eventId: string, sessionId: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
+  try {
+    const { user, slug } = await requireHubStaff(eventId, "edit");
+    const parsed = markPresentSchema.safeParse({ email: str(fd, "email") });
+    if (!parsed.success) return firstIssue(parsed.error.issues);
+    const name = await markPresent(db, user.id, eventId, sessionId, parsed.data.email);
+    await refresh(eventId, slug);
+    return { ok: true, message: `${name} is marked present.` };
+  } catch (err) {
+    return actionError(err, "hub attendance mark");
+  }
+}
+
+export async function unmarkAttendanceAction(eventId: string, attendanceId: string): Promise<ActionState> {
+  try {
+    const { user, slug } = await requireHubStaff(eventId, "edit");
+    await unmarkAttendance(db, user.id, eventId, attendanceId);
+    await refresh(eventId, slug);
+    return { ok: true, message: "Mark removed." };
+  } catch (err) {
+    return actionError(err, "hub attendance unmark");
+  }
+}
+
+/* Settings */
+
+export async function saveHubPartsAction(eventId: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
+  try {
+    const { user } = await requireHubStaff(eventId, "edit");
+    const pts = str(fd, "attendancePoints").trim();
+    const parsed = hubPartsSchema.safeParse({
+      hub: on(fd, "hub"),
+      skin: str(fd, "skin"),
+      projects: on(fd, "projects"),
+      challenges: on(fd, "challenges"),
+      leaderboard: on(fd, "leaderboard"),
+      announcements: on(fd, "announcements"),
+      attendancePoints: pts === "" ? 0 : Number(pts),
+    });
+    if (!parsed.success) return firstIssue(parsed.error.issues);
+    const slug = await updateHubSettings(db, user.id, eventId, parsed.data);
+    await refresh(eventId, slug, true);
+    return { ok: true, message: parsed.data.hub ? "Saved. The hub is on for confirmed participants." : "Saved. The hub is off: only the team can open it." };
+  } catch (err) {
+    return actionError(err, "hub settings save");
+  }
+}
+
+export async function saveLeaderboardAction(eventId: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
+  try {
+    const { user } = await requireHubStaff(eventId, "edit");
+    const parsed = leaderboardSettingsSchema.safeParse({ leaderboardVisibility: str(fd, "visibility"), leaderboardFrozen: on(fd, "frozen") });
+    if (!parsed.success) return firstIssue(parsed.error.issues);
+    const slug = await updateHubSettings(db, user.id, eventId, parsed.data);
+    await refresh(eventId, slug, true);
+    return { ok: true, message: parsed.data.leaderboardFrozen ? "Saved. Participants now see the board as it is right now." : "Saved." };
+  } catch (err) {
+    return actionError(err, "hub leaderboard save");
   }
 }
 

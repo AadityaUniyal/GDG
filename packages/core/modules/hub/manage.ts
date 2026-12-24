@@ -1,12 +1,13 @@
 import "server-only";
 /**
- * Hub set-up commands: event staff, day banners, session Meet links and event announcements. Callers check
+ * Hub set-up commands: event staff, day banners, session meeting links and event announcements. Callers check
  * permission with `requireHubStaff`; every change is audited in the same transaction.
  */
 import { and, asc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
   announcements,
+  challenges,
   EVENT_COLOURS,
   eventDays,
   eventSessions,
@@ -18,7 +19,7 @@ import {
 import { audit } from "@gdg/core/lib/audit";
 import type { Db, DbOrTx } from "@gdg/core/lib/db/types";
 import { UserFacingError } from "@gdg/core/lib/errors";
-import { normaliseMeet } from "./links";
+import { MEETING_LINK_MAX, normaliseMeetingLink } from "./links";
 
 /* ───────────────────────── Staff ───────────────────────── */
 
@@ -67,7 +68,7 @@ const ctaTarget = z
   .string()
   .trim()
   .max(500)
-  .refine((v) => v === "" || /^(https:\/\/|task:|session:)/.test(v), "The button link must start with https://");
+  .refine((v) => v === "" || /^(https:\/\/\S+|task:[0-9a-f-]{36}|session:[0-9a-f-]{36})$/i.test(v), "A web link for the button must start with https://");
 
 export const dayInputSchema = z
   .object({
@@ -94,6 +95,15 @@ export async function saveDay(db: Db, actorId: string, eventId: string, input: D
   return db.transaction(async (tx) => {
     const [event] = await tx.select({ startsAt: events.startsAt, endsAt: events.endsAt }).from(events).where(eq(events.id, eventId)).limit(1);
     if (!event) throw new UserFacingError("Event not found");
+    // A button can open one of this event's tasks or join one of its sessions; check the target is really ours.
+    const [kind, targetId] = input.ctaTarget.split(":");
+    if ((kind === "task" || kind === "session") && targetId) {
+      const [found] =
+        kind === "task"
+          ? await tx.select({ id: challenges.id }).from(challenges).where(and(eq(challenges.id, targetId), eq(challenges.eventId, eventId))).limit(1)
+          : await tx.select({ id: eventSessions.id }).from(eventSessions).where(and(eq(eventSessions.id, targetId), eq(eventSessions.eventId, eventId))).limit(1);
+      if (!found) throw new UserFacingError(`That ${kind} isn't part of this event any more. Pick another for the button.`);
+    }
     const day = input.slot === "day" ? input.day : null;
     const values = {
       eventId,
@@ -130,9 +140,9 @@ export async function removeDay(db: Db, actorId: string, eventId: string, dayId:
   });
 }
 
-/* ───────────────────────── Sessions: Meet links ───────────────────────── */
+/* ───────────────────────── Sessions: meeting links ────────────────────── */
 
-/** Sessions with their own Meet link, the event's default link and what participants will actually open. */
+/** Sessions with their own meeting link, the event's default link and what participants will actually open. */
 export async function listHubSessions(db: DbOrTx, eventId: string) {
   const [[event], rows] = await Promise.all([
     db.select({ meetingUrl: events.meetingUrl }).from(events).where(eq(events.id, eventId)).limit(1),
@@ -160,11 +170,11 @@ export const sessionHubInputSchema = z.object({
   meet: z
     .string()
     .trim()
-    .max(200)
+    .max(MEETING_LINK_MAX, "That meeting link is too long")
     .transform((v, ctx) => {
       if (!v) return null;
-      const url = normaliseMeet(v);
-      if (!url) ctx.addIssue({ code: "custom", message: "Paste a Google Meet link or code, like abc-defg-hij" });
+      const url = normaliseMeetingLink(v);
+      if (!url) ctx.addIssue({ code: "custom", message: "Paste a meeting link that starts with https:// (Meet, Zoom, Teams or any other), or a Meet code" });
       return url;
     }),
   recordingUrl: z
@@ -177,7 +187,15 @@ export const sessionHubInputSchema = z.object({
 });
 
 export async function updateSessionHub(db: Db, actorId: string, eventId: string, sessionId: string, input: z.output<typeof sessionHubInputSchema>) {
-  return db.transaction(async (tx) => {
+  return db.transaction((tx) => applySessionLinks(tx, actorId, eventId, sessionId, input));
+}
+
+/**
+ * Sets a session's meeting link, recording and live switch inside the caller's transaction, and posts the pinned
+ * "new link" note when the link people join with changes close to the start.
+ */
+export async function applySessionLinks(tx: DbOrTx, actorId: string, eventId: string, sessionId: string, input: z.output<typeof sessionHubInputSchema>) {
+  {
     const liveOverride = input.live === "auto" ? null : input.live === "live";
     const [before] = await tx
       .select({ meetUrl: eventSessions.meetUrl, startsAt: eventSessions.startsAt, title: eventSessions.title, eventLink: events.meetingUrl })
@@ -205,8 +223,8 @@ export async function updateSessionHub(db: Db, actorId: string, eventId: string,
     const soon = before.startsAt.getTime() - Date.now() < 24 * 3_600_000 && before.startsAt.getTime() > Date.now() - 3_600_000;
     if (changed && soon) {
       await tx.insert(announcements).values({
-        title: `New Meet link for "${before.title}"`.slice(0, 120),
-        body: "The organisers changed the Meet link for this session. The Join button in the hub already uses the new one.",
+        title: `New meeting link for "${before.title}"`.slice(0, 120),
+        body: "The organisers changed the meeting link for this session. The Join button in the hub already uses the new one; old links in chats may not work.",
         tone: "urgent",
         eventId,
         pinned: true,
@@ -216,7 +234,7 @@ export async function updateSessionHub(db: Db, actorId: string, eventId: string,
       });
     }
     return { notified: changed && soon };
-  });
+  }
 }
 
 /* ───────────────────────── Announcements ───────────────────────── */

@@ -21,6 +21,7 @@ export async function getHomeData(
         title: challenges.title,
         points: challenges.points,
         kind: challenges.kind,
+        opensAt: challenges.opensAt,
         dueAt: challenges.dueAt,
         status: submissions.status,
       })

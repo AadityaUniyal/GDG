@@ -3,7 +3,7 @@
  * Small client pieces for the hub management screens. Server pages render the fields and pass bound server actions;
  * these only handle pending state, messages and confirmations.
  */
-import { startTransition, useActionState, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { Fragment, startTransition, useActionState, useEffect, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@gdg/ui/ui/button";
 import { cn } from "@gdg/ui/ui/cn";
@@ -11,9 +11,10 @@ import type { ActionState } from "@gdg/core/lib/action-state";
 
 /**
  * A form posting to a server action. Submits through a transition (so a failed save keeps what was typed, unlike a
- * plain form action, which React resets). After a success the form resets to its default values, which by then
- * come from the refreshed server render: a "new" form clears, an edit form shows what was stored (a Meet code
- * typed as abc-defg-hij comes back as the full link).
+ * plain form action, which React resets). After a success the fields remount with their default values, which by
+ * then come from the refreshed server render: a "new" form clears, an edit form shows what was stored (a Meet code
+ * typed as abc-defg-hij comes back as the full link). Remounting rather than form.reset(), because React ignores a
+ * changed defaultValue on a <select> after its first render, so a reset would bring back the original option.
  */
 export function ActionForm({
   action,
@@ -31,14 +32,14 @@ export function ActionForm({
   children: ReactNode;
 }) {
   const [state, formAction, pending] = useActionState(action, null);
-  const ref = useRef<HTMLFormElement>(null);
+  const [generation, setGeneration] = useState(0);
   useEffect(() => {
-    if (state?.ok) ref.current?.reset();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- remount the fields once per successful save
+    if (state?.ok) setGeneration((g) => g + 1);
   }, [state]);
   return (
     <form
       method="post"
-      ref={ref}
       className={cn("space-y-3", className)}
       onSubmit={(e) => {
         e.preventDefault();
@@ -48,7 +49,7 @@ export function ActionForm({
         });
       }}
     >
-      {children}
+      <Fragment key={generation}>{children}</Fragment>
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" variant={variant} disabled={pending}>
           {pending ? pendingLabel : submit}

@@ -136,7 +136,7 @@ export const eventSessions = pgTable(
     room: text("room"),
     startsAt: tstz("starts_at").notNull(),
     endsAt: tstz("ends_at").notNull(),
-    /** Google Meet link for online sessions (only https://meet.google.com/ links). */
+    /** This session's own meeting link (any https provider: Meet, Zoom, Teams…); null = use the event's link. */
     meetUrl: text("meet_url"),
     recordingUrl: text("recording_url"),
     /** Organiser override: true = live now, false = not live, null = go by the times. */
@@ -147,7 +147,7 @@ export const eventSessions = pgTable(
     check("event_sessions_time_order", sql`${t.endsAt} > ${t.startsAt}`),
     check(
       "event_sessions_meet_url",
-      sql`${t.meetUrl} is null or (${t.meetUrl} ~ '^https://meet[.]google[.]com/[a-z0-9-]+$' and char_length(${t.meetUrl}) <= 100)`,
+      sql`${t.meetUrl} is null or (${t.meetUrl} ~ '^https://[^[:space:]]+$' and char_length(${t.meetUrl}) <= 500)`,
     ),
     check(
       "event_sessions_recording_url",

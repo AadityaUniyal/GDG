@@ -10,17 +10,19 @@ import { UserFacingError } from "@gdg/core/lib/errors";
 export type BoardRow = { userId: string; name: string; points: number; rank: number };
 
 /**
- * Ranked totals (ties share a rank). `asOf` limits it to points given up to that moment (a frozen board).
+ * Ranked totals (ties share a rank). `asOf` limits it to points given up to that moment (a frozen board);
+ * `since` to points given from that moment on (today's or this week's board).
  * Only people with a confirmed registration are ranked, so staff test points never top the board.
  */
-export async function getLeaderboard(db: DbOrTx, eventId: string, opts: { asOf?: Date | null; limit?: number } = {}): Promise<BoardRow[]> {
+export async function getLeaderboard(db: DbOrTx, eventId: string, opts: { asOf?: Date | null; since?: Date | null; limit?: number } = {}): Promise<BoardRow[]> {
   const asOf = opts.asOf ? sql`and pl.created_at <= ${opts.asOf}` : sql``;
+  const since = opts.since ? sql`and pl.created_at >= ${opts.since}` : sql``;
   const res = await db.execute(sql`
     with totals as (
       select pl.user_id, sum(pl.delta)::int as points
       from points_ledger pl
       join registrations r on r.event_id = pl.event_id and r.user_id = pl.user_id and r.status = 'confirmed'
-      where pl.event_id = ${eventId} ${asOf}
+      where pl.event_id = ${eventId} ${asOf} ${since}
       group by pl.user_id
     )
     select t.user_id as "userId", u.name, t.points, (rank() over (order by t.points desc))::int as rank

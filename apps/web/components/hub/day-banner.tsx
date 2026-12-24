@@ -1,64 +1,92 @@
+import Link from "next/link";
 import type { EventColour, PixelMood } from "@gdg/core/db/schema";
 import type { HubDay } from "@gdg/core/modules/hub";
 import { cn } from "@gdg/ui/ui/cn";
 import { HUB_COLOUR } from "@/lib/hub";
+import { HubIcon } from "./icons";
+import { JourneyTrack } from "./journey-track";
 import { Pixel } from "./pixel";
 
 /**
- * Today's banner: stage, headline and the organiser's message, with an optional button. The open-source look adds
- * Pixel in the day's mood and a branch line; the standard look keeps to the brand's notched card.
+ * Today's banner (board sections 05 and 08): a folder-tab card named after the day and its stage, the organiser's
+ * headline and message, an optional pop button and the journey track of every event day. The open-source look adds
+ * Pixel in the day's mood.
+ *
+ * The button goes to a web page (new tab), one of the event's tasks, or a session (through the stable join link,
+ * which opens the call when it's time and the sessions page otherwise).
  */
 export function DayBanner({
   banner,
   day,
   git,
   fallback,
+  slug,
+  journey,
 }: {
+  slug: string;
   banner: HubDay | null;
   day: { day: number; of: number } | null;
   git: boolean;
   fallback: { title: string; colour: EventColour };
+  /** The event's days for the journey track under the headline. */
+  journey?: { dates: string[]; today: string; sessionDays: Set<string> };
 }) {
   const colour = (banner?.colour ?? fallback.colour) as EventColour;
   const c = HUB_COLOUR[colour];
-  const href = banner?.ctaTarget?.startsWith("https://") ? banner.ctaTarget : null;
+  const target = banner?.ctaTarget ?? "";
+  const cta = !banner?.ctaLabel
+    ? null
+    : target.startsWith("https://")
+      ? { href: target, kind: "web" as const }
+      : target.startsWith("task:")
+        ? { href: `/e/${slug}/tasks/${target.slice(5)}`, kind: "task" as const }
+        : target.startsWith("session:")
+          ? { href: `/e/${slug}/join?s=${target.slice(8)}`, kind: "session" as const }
+          : null;
+  // The board's "pop" button: yellow, presses into its ink shadow.
+  const ctaClass =
+    "inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-g-yellow px-5 font-bold shadow-[4px_4px_0_0_var(--color-ink)] transition-[translate,box-shadow] duration-150 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_var(--color-ink)] active:translate-x-1 active:translate-y-1 active:shadow-none";
+  const tab = [day ? `Day ${day.day}` : banner?.slot === "before" ? "Before" : banner?.slot === "after" ? "Wrapped" : null, banner?.stage].filter(Boolean).join(" · ") || "Today";
   return (
-    <section aria-label="Today" className={cn("relative overflow-hidden rounded-[var(--radius-card)] border-2 border-ink shadow-hard rise-in", c.pastel)}>
-      {git && (
-        // Branch lines: decoration only.
-        <svg aria-hidden className="pointer-events-none absolute inset-y-0 right-0 h-full w-1/2 opacity-30" viewBox="0 0 300 200" preserveAspectRatio="none">
-          <path d="M0 150 H120 C160 150 170 60 210 60 H300" fill="none" stroke="var(--color-ink)" strokeWidth="3" strokeDasharray="2 8" strokeLinecap="round" />
-          <path d="M0 150 H300" fill="none" stroke="var(--color-ink)" strokeWidth="3" />
-          <circle cx="120" cy="150" r="7" fill="white" stroke="var(--color-ink)" strokeWidth="3" />
-          <circle cx="210" cy="60" r="7" fill="white" stroke="var(--color-ink)" strokeWidth="3" />
-        </svg>
-      )}
-      <div className="relative grid items-center gap-4 p-6 sm:p-8 md:grid-cols-[1fr_auto]">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            {day && <span className={cn("rounded-full border-2 border-ink px-3 py-0.5 font-mono text-xs font-bold uppercase", c.fill, colour === "yellow" ? "text-ink" : "text-white")}>Day {day.day} of {day.of}</span>}
-            {banner && <span className="rounded-full border-2 border-ink bg-white px-3 py-0.5 font-mono text-xs uppercase">{banner.stage}</span>}
+    <section aria-label="Today" className="relative pt-8 rise-in">
+      <span className={cn("absolute top-0 left-5 rounded-t-xl border-2 border-b-0 border-ink px-3 pt-1 pb-2.5 font-mono text-xs font-bold tracking-wide uppercase", c.pastel)}>{tab}</span>
+      <div className="relative overflow-hidden rounded-[var(--radius-tile)] border-2 border-ink bg-white shadow-hard">
+        <div className="relative grid items-center gap-6 p-6 sm:p-8 md:grid-cols-[1fr_auto]">
+          <div className="min-w-0">
+            <h2 className="text-3xl leading-[1.05] font-bold tracking-tight text-balance sm:text-5xl">{banner?.headline ?? `Welcome to ${fallback.title}`}</h2>
+            {banner?.bodyMd ? (
+              <p className="mt-3 max-w-2xl leading-relaxed whitespace-pre-line">{banner.bodyMd}</p>
+            ) : !banner ? (
+              <p className="mt-3 max-w-2xl leading-relaxed text-ink-muted">Sessions, tasks and updates for this event all live here.</p>
+            ) : null}
+            {cta && banner?.ctaLabel && (
+              <div className="mt-5 flex flex-wrap gap-3">
+                {cta.kind === "web" ? (
+                  <a href={cta.href} target="_blank" rel="noreferrer" className={ctaClass}>
+                    {banner.ctaLabel} <HubIcon name="external" size={16} />
+                  </a>
+                ) : cta.kind === "session" ? (
+                  // A route handler that redirects to the call: a plain link, not client navigation.
+                  <a href={cta.href} className={ctaClass}>
+                    {banner.ctaLabel} <HubIcon name="arrow" size={16} />
+                  </a>
+                ) : (
+                  <Link href={cta.href} className={ctaClass}>
+                    {banner.ctaLabel} <HubIcon name="arrow" size={16} />
+                  </Link>
+                )}
+              </div>
+            )}
           </div>
-          <h2 className="mt-3 text-3xl leading-tight font-medium text-balance sm:text-4xl">{banner?.headline ?? `Welcome to ${fallback.title}`}</h2>
-          {banner?.bodyMd ? (
-            <p className="mt-3 max-w-2xl leading-relaxed whitespace-pre-line">{banner.bodyMd}</p>
-          ) : !banner ? (
-            <p className="mt-3 max-w-2xl leading-relaxed text-ink-muted">Sessions, tasks and updates for this event all live here.</p>
-          ) : null}
-          {banner?.ctaLabel && href && (
-            <a
-              href={href}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-white px-5 font-medium shadow-[4px_4px_0_0_var(--color-ink)] transition-[translate,box-shadow] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none"
-            >
-              {banner.ctaLabel} <span aria-hidden>↗</span>
-            </a>
+          {git && (
+            <div className="mx-auto md:mx-0">
+              <Pixel mood={(banner?.mood ?? "happy") as PixelMood} pose="head" size={150} title={`Pixel, feeling ${(banner?.mood ?? "happy").replace("-", " ")}`} className="hub-nap" />
+            </div>
           )}
         </div>
-        {git && (
-          <div className="mx-auto md:mx-0">
-            <Pixel mood={(banner?.mood ?? "happy") as PixelMood} size={150} title={`Pixel, feeling ${(banner?.mood ?? "happy").replace("-", " ")}`} />
+        {journey && journey.dates.length > 1 && (
+          <div className="border-t-2 border-dashed border-ink/15 px-6 pt-5 pb-6 sm:px-8">
+            <JourneyTrack dates={journey.dates} today={journey.today} sessionDays={journey.sessionDays} />
           </div>
         )}
       </div>

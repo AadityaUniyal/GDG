@@ -7,8 +7,8 @@ import { getEvent } from "@gdg/core/modules/events";
 import { featuredSession, getHubAccess, listHubSessions, sessionState } from "@gdg/core/modules/hub";
 
 /**
- * /e/<slug>/join[?s=<session id>]: a stable link that always opens the right Google Meet. Calendar entries and
- * reminders point here, so a changed Meet link never strands anyone. Only signed-in confirmed participants and the
+ * /e/<slug>/join[?s=<session id>]: a stable link that always opens the right call (Meet, Zoom, Teams or whatever the organisers pasted). Calendar entries and
+ * reminders point here, so a changed meeting link never strands anyone. Only signed-in confirmed participants and the
  * event's team are sent on; everyone else lands on the hub, which explains why.
  */
 export async function GET(req: Request, { params }: RouteContext<"/e/[slug]/join">) {
@@ -28,7 +28,7 @@ export async function GET(req: Request, { params }: RouteContext<"/e/[slug]/join
   const now = new Date();
   const wanted = url.searchParams.get("s");
   const session = (wanted && sessions.find((s) => s.id === wanted)) || featuredSession(sessions, now);
-  // Meet opens from 15 minutes before; earlier (or after the end) the sessions page explains the timing.
+  // The call opens from 15 minutes before; earlier (or after the end) the sessions page explains the timing.
   // The event's team can always go through, so a host can open the call early.
   const open = session && session.joinUrl && (access.kind === "staff" || ["joinable", "live"].includes(sessionState(session, now)));
   if (!open) return Response.redirect(new URL(`/e/${slug}/sessions`, url), 303);

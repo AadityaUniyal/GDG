@@ -15,7 +15,7 @@ import { TasksSection } from "./sections/tasks";
 export const HUB_SECTIONS = [
   { key: "setup", label: "Set-up & team", edit: true },
   { key: "days", label: "Day banners", edit: true },
-  { key: "sessions", label: "Sessions & Meet", edit: true },
+  { key: "sessions", label: "Sessions & links", edit: true },
   { key: "projects", label: "Projects", edit: true },
   { key: "tasks", label: "Tasks", edit: true },
   { key: "review", label: "Review", edit: false },
@@ -70,17 +70,24 @@ export async function HubManager({
       <div className="min-w-0">
         {!features.hub && (
           <p className="mb-5 rounded-xl border-2 border-ink bg-g-yellow-pastel p-3 text-sm">
-            <strong>The hub is switched off for this event.</strong> You can fill it in now; participants only see it once you tick
-            &quot;Give this event its own hub&quot; on the event&apos;s Details page.
+            <strong>The hub is switched off for this event.</strong> You can fill it in now; participants only see it once
+            {canEdit ? (
+              <>
+                {" "}you switch it on under{" "}
+                <Link href={`${basePath}?s=setup#hub-settings`} className="font-medium underline underline-offset-4">Set-up › Hub settings</Link>.
+              </>
+            ) : (
+              " an organiser switches it on."
+            )}
           </p>
         )}
-        {active === "setup" && <SetupSection event={event} features={features} theme={resolveTheme(event.theme)} />}
+        {active === "setup" && <SetupSection event={event} features={features} theme={resolveTheme(event.theme)} basePath={basePath} />}
         {active === "days" && <DaysSection event={event} />}
-        {active === "sessions" && <SessionsSection event={event} />}
+        {active === "sessions" && <SessionsSection event={event} canEdit={canEdit} />}
         {active === "projects" && <ProjectsSection event={event} enabled={features.projects} />}
         {active === "tasks" && <TasksSection event={event} enabled={features.challenges} />}
         {active === "review" && <ReviewSection event={event} status={status} basePath={basePath} />}
-        {active === "points" && <PointsSection event={event} features={features} />}
+        {active === "points" && <PointsSection event={event} features={features} canEdit={canEdit} />}
         {active === "news" && <NewsSection event={event} enabled={features.announcements} />}
       </div>
     </div>

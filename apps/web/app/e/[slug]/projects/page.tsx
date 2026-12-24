@@ -5,6 +5,7 @@ import { db } from "@gdg/core/lib/db";
 import { listVisibleProjects, PROJECT_STALE_MS, refreshStaleProjects, tasksPerProject } from "@gdg/core/modules/hub";
 import { cn } from "@gdg/ui/ui/cn";
 import { HealthChecks, issueCounts, Language } from "@/components/hub/project-bits";
+import { Pixel } from "@/components/hub/pixel";
 import { requireHubPart } from "@/lib/hub";
 
 export default function ProjectsPage(props: PageProps<"/e/[slug]/projects">) {
@@ -45,9 +46,9 @@ async function Projects({ params, searchParams }: Pick<PageProps<"/e/[slug]/proj
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-medium">Projects</h2>
-        <p className="mt-1 text-ink-muted">
+      <div className="rounded-[var(--radius-card)] border-2 border-ink bg-white p-5 shadow-hard md:p-6">
+        <h2 className="text-3xl font-bold tracking-tight">Projects</h2>
+        <p className="mt-1 max-w-prose text-ink-muted">
           Real open-source repositories picked by the organisers. &quot;Free&quot; issues have nobody assigned on GitHub yet: comment on one to ask for it
           before you start.
         </p>
@@ -70,7 +71,13 @@ async function Projects({ params, searchParams }: Pick<PageProps<"/e/[slug]/proj
         </nav>
       )}
       {all.length === 0 ? (
-        <p className="rounded-[var(--radius-tile)] border-2 border-dashed border-ink p-6 text-ink-muted">The organisers haven&apos;t listed projects yet. Check back soon.</p>
+        <div className="flex items-center gap-4 rounded-[var(--radius-card)] border-2 border-dashed border-ink bg-white p-6">
+          <Pixel mood="sleepy" pose="head" size={52} className="hub-nap shrink-0" />
+          <div>
+            <p className="font-semibold">No projects yet</p>
+            <p className="text-sm text-ink-muted">The organisers haven&apos;t listed projects yet. Check back soon.</p>
+          </div>
+        </div>
       ) : shown.length === 0 ? (
         <p className="rounded-[var(--radius-tile)] border-2 border-dashed border-ink p-6 text-ink-muted">
           No project matches those filters. <Link href={`/e/${slug}/projects`} className="underline underline-offset-4">Clear them</Link>.
@@ -82,10 +89,11 @@ async function Projects({ params, searchParams }: Pick<PageProps<"/e/[slug]/proj
             const counts = issueCounts(g);
             const [owner, name] = p.repo.split("/");
             return (
-              <li key={p.id}>
+              <li key={p.id} className="flex flex-col">
+                <span className="w-fit rounded-t-lg border-2 border-b-0 border-ink bg-g-green-pastel px-3 py-1 text-xs font-bold tracking-wide uppercase">Project</span>
                 <Link
                   href={`/e/${slug}/projects/${p.id}`}
-                  className="group flex h-full flex-col rounded-[var(--radius-tile)] border-2 border-ink bg-white p-5 transition-[translate,box-shadow] duration-150 hover:-translate-y-1 hover:shadow-hard"
+                  className="hub-lift group flex flex-1 flex-col rounded-tr-[var(--radius-tile)] rounded-b-[var(--radius-tile)] border-2 border-ink bg-white p-5 hover:shadow-hard"
                 >
                   <p className="font-mono text-xs text-ink-muted">{owner}/</p>
                   <p className="font-mono text-lg font-bold break-all group-hover:underline">{g?.fullName.split("/")[1] ?? name}</p>

@@ -72,10 +72,22 @@ function Head({ mood }: { mood: PixelMood }) {
 }
 
 /** "head" is the round badge; "sit" is Pixel sitting behind a sticker-covered laptop (the post pose). */
-export function Pixel({ mood = "happy", pose = "sit", size = 160, title }: { mood?: PixelMood; pose?: "head" | "sit"; size?: number; title?: string }) {
+export function Pixel({
+  mood = "happy",
+  pose = "sit",
+  size = 160,
+  title,
+  className,
+}: {
+  mood?: PixelMood;
+  pose?: "head" | "sit";
+  size?: number;
+  title?: string;
+  className?: string;
+}) {
   const viewBox = pose === "head" ? "20 20 380 310" : "0 20 420 450";
   return (
-    <svg viewBox={viewBox} width={size} height={size} role={title ? "img" : undefined} aria-hidden={title ? undefined : true} data-mood={mood}>
+    <svg viewBox={viewBox} width={size} height={size} role={title ? "img" : undefined} aria-hidden={title ? undefined : true} data-mood={mood} className={className}>
       {title ? <title>{title}</title> : null}
       {pose === "sit" ? (
         <g>

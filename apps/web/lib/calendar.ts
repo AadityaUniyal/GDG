@@ -79,7 +79,7 @@ export function icsFile(e: IcsEvent, now: Date) {
   return lines.map(fold).join("\r\n") + "\r\n";
 }
 
-/** Google Calendar link for one hub session. Its location is the hub's stable join link, which always opens the current Meet. */
+/** Google Calendar link for one hub session. Its location is the hub's stable join link, which always opens the current call. */
 export function sessionCalendarUrl(s: { title: string; eventTitle: string; slug: string; sessionId: string; startsAt: Date; endsAt: Date }) {
   const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
   const join = `${siteUrl}/e/${s.slug}/join?s=${s.sessionId}`;

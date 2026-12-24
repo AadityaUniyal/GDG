@@ -1,5 +1,5 @@
 /**
- * Pure parsing for what admins paste: GitHub repository links and Google Meet links. No database or network,
+ * Pure parsing for what admins paste: GitHub repository links and meeting links (Google Meet, Zoom, Teams or any other). No database or network,
  * so the rules are unit-tested directly.
  */
 
@@ -60,6 +60,61 @@ export function normaliseMeet(input: string): string | null {
   if (code.includes("/") || code.includes(".") || code.length < 3 || code.length > 60) return null;
   if (!MEET_CODE.test(code)) return null;
   return `https://meet.google.com/${code}`;
+}
+
+/** Where a meeting link opens, for the Join button's label. Unknown hosts still work: they get "Join the call". */
+const PROVIDERS: { name: string; host: RegExp }[] = [
+  { name: "Google Meet", host: /(^|\.)meet\.google\.com$/ },
+  { name: "Zoom", host: /(^|\.)zoom\.(us|com)$/ },
+  { name: "Microsoft Teams", host: /(^|\.)(teams\.microsoft\.com|teams\.live\.com)$/ },
+  { name: "Jitsi", host: /(^|\.)(meet\.jit\.si|8x8\.vc)$/ },
+  { name: "Webex", host: /(^|\.)webex\.com$/ },
+  { name: "Discord", host: /(^|\.)(discord\.gg|discord\.com)$/ },
+  { name: "YouTube", host: /(^|\.)(youtube\.com|youtu\.be)$/ },
+  { name: "StreamYard", host: /(^|\.)streamyard\.com$/ },
+  { name: "Whereby", host: /(^|\.)whereby\.com$/ },
+  { name: "Slack", host: /(^|\.)slack\.com$/ },
+];
+
+export function meetingProvider(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return PROVIDERS.find((p) => p.host.test(host))?.name ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** "Join on Zoom", or "Join the call" for a host we don't know. */
+export const joinLabel = (url: string | null | undefined) => {
+  const p = meetingProvider(url);
+  return p ? `Join on ${p}` : "Join the call";
+};
+
+export const MEETING_LINK_MAX = 500;
+
+/**
+ * Any meeting link an organiser pastes: a bare Meet code (abc-defg-hij) or a Meet link becomes the canonical Meet
+ * address (one person's ?authuser is dropped); any other https link (Zoom, Teams, Jitsi, a YouTube live…) is kept
+ * as pasted, query string included, because Zoom's ?pwd= is what lets people in. A link typed without https:// gets
+ * it; plain http:// is refused, since browsers warn on it and the call would carry people's names in the clear.
+ */
+export function normaliseMeetingLink(input: string): string | null {
+  const s = input.trim();
+  if (!s || s.length > MEETING_LINK_MAX || /\s/.test(s)) return null;
+  const meet = normaliseMeet(s);
+  if (meet) return meet;
+  if (/^http:\/\//i.test(s)) return null;
+  const withScheme = /^https:\/\//i.test(s) ? s : /^[a-z][a-z0-9+.-]*:/i.test(s) ? null : `https://${s}`;
+  if (!withScheme) return null;
+  try {
+    const u = new URL(withScheme);
+    if (u.protocol !== "https:" || !u.hostname.includes(".") || u.username || u.password) return null;
+    return u.toString();
+  } catch {
+    return null;
+  }
 }
 
 /** The parts of a GitHub pull-request link, or null. Used to check "link to your pull request" tasks. */

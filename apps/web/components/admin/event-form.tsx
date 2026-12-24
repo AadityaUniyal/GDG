@@ -83,7 +83,7 @@ const BANNERS: { value: EventBanner; label: string }[] = [
 const HUB_FEATURES: { name: string; key: "challenges" | "announcements" | "agenda" | "resources"; label: string; hint: string }[] = [
   { name: "featChallenges", key: "challenges", label: "Tasks and submissions", hint: "Post tasks in the hub; people submit a link or text and you review them." },
   { name: "featAnnouncements", key: "announcements", label: "Event announcements", hint: "Updates shown only inside this event's hub." },
-  { name: "featAgenda", key: "agenda", label: "Agenda", hint: "The sessions you add under Extras." },
+  { name: "featAgenda", key: "agenda", label: "Agenda", hint: "The sessions you add in the Hub tab or under Extras." },
   { name: "featResources", key: "resources", label: "Resources", hint: "Slides, repos and links you add under Extras." },
 ];
 
@@ -290,8 +290,8 @@ export function EventForm({
               </div>
               <div>
                 <label htmlFor="meetingUrl" className="font-medium">Meeting link {online ? "*" : ""}</label>
-                <input id="meetingUrl" name="meetingUrl" type="url" defaultValue={defaults.meetingUrl} placeholder="https://meet.google.com/…" className={input} {...aria("meetingUrl")} />
-                <p className={hint}>Only confirmed registrants see this.</p>
+                <input id="meetingUrl" name="meetingUrl" inputMode="url" defaultValue={defaults.meetingUrl} placeholder="https://zoom.us/j/… or a Meet code" className={input} {...aria("meetingUrl")} />
+                <p className={hint}>Any call link: Google Meet, Zoom, Teams, Jitsi… Only confirmed registrants see it.</p>
                 <Err errors={errors} name="meetingUrl" />
               </div>
             </div>

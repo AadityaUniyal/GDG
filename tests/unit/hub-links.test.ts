@@ -1,6 +1,6 @@
-/** What admins paste into the hub: GitHub repository links and Google Meet links. */
+/** What admins paste into the hub: GitHub repository links and meeting links. */
 import { describe, expect, it } from "vitest";
-import { normaliseMeet, normaliseRepo, parsePullRequestUrl, parseRepoPaste } from "@gdg/core/modules/hub/links";
+import { joinLabel, meetingProvider, normaliseMeet, normaliseMeetingLink, normaliseRepo, parsePullRequestUrl, parseRepoPaste } from "@gdg/core/modules/hub/links";
 
 describe("normaliseRepo", () => {
   it.each([
@@ -50,5 +50,33 @@ describe("parsePullRequestUrl", () => {
   it("rejects issues and other sites", () => {
     expect(parsePullRequestUrl("https://github.com/owner/repo/issues/42")).toBeNull();
     expect(parsePullRequestUrl("https://gitlab.com/owner/repo/pull/42")).toBeNull();
+  });
+});
+
+describe("normaliseMeetingLink", () => {
+  it.each([
+    ["abc-defg-hij", "https://meet.google.com/abc-defg-hij"],
+    ["https://meet.google.com/abc-defg-hij?authuser=1", "https://meet.google.com/abc-defg-hij"],
+    ["https://us02web.zoom.us/j/8123456789?pwd=AbC123", "https://us02web.zoom.us/j/8123456789?pwd=AbC123"],
+    ["zoom.us/j/8123456789", "https://zoom.us/j/8123456789"],
+    ["https://teams.microsoft.com/l/meetup-join/19%3ameeting_x%40thread.v2/0", "https://teams.microsoft.com/l/meetup-join/19%3ameeting_x%40thread.v2/0"],
+    ["https://meet.jit.si/Zero2PR-Day3", "https://meet.jit.si/Zero2PR-Day3"],
+  ])("reads %s", (input, out) => expect(normaliseMeetingLink(input)).toBe(out));
+
+  it.each(["", "http://zoom.us/j/1", "javascript:alert(1)", "ftp://x.y/z", "https://user:pw@zoom.us/j/1", "https://localhost/x", "two words.com", `https://x.com/${"a".repeat(600)}`])(
+    "rejects %s",
+    (input) => expect(normaliseMeetingLink(input)).toBeNull(),
+  );
+});
+
+describe("meetingProvider", () => {
+  it("names the common providers and labels the rest plainly", () => {
+    expect(meetingProvider("https://meet.google.com/abc-defg-hij")).toBe("Google Meet");
+    expect(meetingProvider("https://us02web.zoom.us/j/1")).toBe("Zoom");
+    expect(meetingProvider("https://teams.microsoft.com/l/x")).toBe("Microsoft Teams");
+    expect(meetingProvider("https://notzoom.us.example.com/j/1")).toBeNull();
+    expect(joinLabel("https://us02web.zoom.us/j/1")).toBe("Join on Zoom");
+    expect(joinLabel("https://calls.example.org/room")).toBe("Join the call");
+    expect(joinLabel(null)).toBe("Join the call");
   });
 });

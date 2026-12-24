@@ -1,0 +1,2 @@
+ALTER TABLE "event_sessions" DROP CONSTRAINT "event_sessions_meet_url";--> statement-breakpoint
+ALTER TABLE "event_sessions" ADD CONSTRAINT "event_sessions_meet_url" CHECK ("event_sessions"."meet_url" is null or ("event_sessions"."meet_url" ~ '^https://[^[:space:]]+$' and char_length("event_sessions"."meet_url") <= 500));

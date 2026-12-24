@@ -24,7 +24,7 @@ async function Task({ params }: Pick<PageProps<"/e/[slug]/tasks/[id]">, "params"
   if (!t) notFound();
   const b = taskBucket(t, now);
   const s = t.submission;
-  const canSubmit = access.kind !== "none" && access.registrationId !== null && (b === "todo" || b === "changes" || b === "review");
+  const canSubmit = access.kind !== "none" && access.registrationId !== null && (b === "todo" || b === "changes" || b === "rejected" || b === "review");
   const attemptsLeft = t.maxAttempts - (s?.attempts ?? 0);
 
   return (

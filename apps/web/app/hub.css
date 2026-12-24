@@ -1,0 +1,208 @@
+/* Event hub motion and worlds, from the FigJam board "ZERO2PR · Hub elements" (sections 04, 05, 06, 07, 09, 16).
+ * Rules from the board: motion explains (arrival, state change, feedback); loops are slow, faint and never sit behind
+ * text; every effect has a reduced-motion version (the global block in brand.css plus the stills at the end here). */
+
+/* --- Worlds (09 · Living backgrounds). One slow layer, behind the header only. --- */
+@keyframes commit-drift {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.hub-drift {
+  animation: commit-drift 40s linear infinite;
+}
+
+/* --- Tabs are a branch (04). The HEAD node slides along the rail. --- */
+.hub-head {
+  transition: translate 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* --- Live and today (05). Ring pulse every 1.6 s; today's journey node breathes. --- */
+@keyframes ring-pulse {
+  0% {
+    scale: 1;
+    opacity: 0.6;
+  }
+  100% {
+    scale: 2.2;
+    opacity: 0;
+  }
+}
+.hub-ring {
+  animation: ring-pulse 1.6s ease-out infinite;
+}
+@keyframes breathe {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.12;
+  }
+}
+.hub-breathe {
+  animation: breathe 3.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Journey track draws on first view (600 ms). */
+@keyframes draw-line {
+  from {
+    stroke-dashoffset: var(--len, 1000);
+  }
+}
+.hub-draw {
+  stroke-dasharray: var(--len, 1000);
+  animation: draw-line 600ms cubic-bezier(0.65, 0, 0.25, 1) both;
+}
+
+/* "I'm here" stamp: lands at -4° with a thud (04). */
+@keyframes stamp {
+  0% {
+    opacity: 0;
+    scale: 1.4;
+    rotate: -10deg;
+  }
+  60% {
+    opacity: 1;
+    scale: 0.96;
+    rotate: -4deg;
+  }
+  100% {
+    scale: 1;
+    rotate: -4deg;
+  }
+}
+.hub-stamp {
+  animation: stamp 360ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  rotate: -4deg;
+}
+
+/* Countdown tiles flip each second (15 · 06). */
+@keyframes flap {
+  0% {
+    transform: rotateX(70deg);
+    opacity: 0.4;
+  }
+  100% {
+    transform: rotateX(0);
+    opacity: 1;
+  }
+}
+.hub-flap {
+  animation: flap 300ms ease-out both;
+  transform-origin: 50% 0;
+}
+
+/* Podium blocks grow from the floor, the crown drops on #1 (06). */
+@keyframes podium-grow {
+  from {
+    scale: 1 0;
+  }
+}
+.hub-podium {
+  transform-origin: bottom;
+  animation: podium-grow 650ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes crown-drop {
+  0% {
+    opacity: 0;
+    translate: 0 -18px;
+    rotate: -12deg;
+  }
+  70% {
+    opacity: 1;
+    translate: 0 2px;
+  }
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+}
+.hub-crown {
+  animation: crown-drop 600ms 500ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+
+/* Bars fill on entry (task time used, leaderboard points). */
+@keyframes bar-fill {
+  from {
+    scale: 0 1;
+  }
+}
+.hub-bar {
+  transform-origin: left;
+  animation: bar-fill 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+
+/* Deadline under 3 h: a slow stripe drifts (16 · 17). Late work stays calm and grey. */
+@keyframes stripe {
+  to {
+    background-position: 32px 0;
+  }
+}
+.hub-stripe {
+  background-image: repeating-linear-gradient(-45deg, transparent 0 8px, rgb(255 255 255 / 0.45) 8px 16px);
+  background-size: 32px 100%;
+  animation: stripe 4s linear infinite;
+}
+
+/* Loading = commit pulse (16 · 13): a mint dot travels along the rail. */
+@keyframes commit-travel {
+  from {
+    left: 0%;
+  }
+  to {
+    left: calc(100% - 0.75rem);
+  }
+}
+.hub-commit-dot {
+  animation: commit-travel 1.2s ease-in-out infinite alternate;
+}
+
+/* Empty states (16 · 14): one slow loop, at most three cycles, then still. */
+@keyframes nap {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -4px;
+  }
+}
+.hub-nap {
+  animation: nap 1.3s ease-in-out 3;
+}
+
+/* Card hover: lift 2 px, shadow 4 → 6 (05). */
+.hub-lift {
+  transition:
+    translate 150ms ease-out,
+    box-shadow 150ms ease-out;
+}
+.hub-lift:hover {
+  translate: 0 -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hub-drift,
+  .hub-ring,
+  .hub-breathe,
+  .hub-stripe,
+  .hub-commit-dot,
+  .hub-nap {
+    animation: none !important;
+  }
+  .hub-ring {
+    opacity: 0;
+  }
+  .hub-head,
+  .hub-lift {
+    transition: none;
+  }
+  .hub-lift:hover {
+    translate: none;
+  }
+}

@@ -4,12 +4,14 @@
  */
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { challenges, DEFAULT_EVENT_FEATURES, eventDays, eventProjects, eventSessions, eventStaff, events, pointsLedger, registrations, sessionAttendance } from "@gdg/core/db/schema";
+import { challenges, DEFAULT_EVENT_FEATURES, resolveFeatures, resolveTheme, users, eventDays, eventProjects, eventSessions, eventStaff, events, pointsLedger, registrations, sessionAttendance } from "@gdg/core/db/schema";
 import { AttendanceError, markAttendance } from "@gdg/core/modules/hub/attendance";
 import { getHubAccess } from "@gdg/core/modules/hub/access";
 import { reviewSubmission, submitTask } from "@gdg/core/modules/hub/tasks";
 import { getLeaderboard, giveManualPoints } from "@gdg/core/modules/hub/points";
-import { updateSessionHub } from "@gdg/core/modules/hub/manage";
+import { dayInputSchema, saveDay, updateSessionHub } from "@gdg/core/modules/hub/manage";
+import { createHubSession, editHubSession, listAttendance, markPresent, removeHubSession, sessionFormSchema, unmarkAttendance } from "@gdg/core/modules/hub/sessions";
+import { updateHubSettings } from "@gdg/core/modules/hub/settings";
 import { UserFacingError } from "@gdg/core/lib/errors";
 import { createEvent, createTestDb, createUsers, type TestDb } from "../helpers/test-db";
 
@@ -75,11 +77,13 @@ describe("hub data rules", () => {
     await expect(t.db.insert(eventProjects).values({ eventId: event.id, repo: "https://github.com/a/b" })).rejects.toThrow();
   });
 
-  it("accepts only Google Meet links for sessions", async () => {
+  it("accepts any https meeting link for sessions, and nothing else", async () => {
     const event = await createEvent(t.db);
     const base = { eventId: event.id, title: "S", startsAt: new Date(), endsAt: new Date(Date.now() + 3_600_000) };
     await t.db.insert(eventSessions).values({ ...base, meetUrl: "https://meet.google.com/abc-defg-hij" });
-    await expect(t.db.insert(eventSessions).values({ ...base, meetUrl: "https://example.com/meet" })).rejects.toThrow();
+    await t.db.insert(eventSessions).values({ ...base, meetUrl: "https://us02web.zoom.us/j/8123456789?pwd=AbC123" });
+    await expect(t.db.insert(eventSessions).values({ ...base, meetUrl: "http://example.com/meet" })).rejects.toThrow();
+    await expect(t.db.insert(eventSessions).values({ ...base, meetUrl: "javascript:alert(1)" })).rejects.toThrow();
   });
 });
 
@@ -256,5 +260,134 @@ describe("session Meet links", () => {
       .returning();
     const res = await updateSessionHub(t.db, staff, event.id, s.id, { meet: "https://meet.google.com/new-link-ccc", recordingUrl: null, live: "auto" });
     expect(res.notified).toBe(false);
+  });
+
+  it("alerts when a session moves from Meet to Zoom", async () => {
+    const event = await createEvent(t.db);
+    const [staff] = await createUsers(t.db, 1);
+    const start = new Date(Date.now() + 2 * 3_600_000);
+    const [s] = await t.db
+      .insert(eventSessions)
+      .values({ eventId: event.id, title: "Tonight", startsAt: start, endsAt: new Date(start.getTime() + 3_600_000), meetUrl: "https://meet.google.com/old-link-aaa" })
+      .returning();
+    const res = await updateSessionHub(t.db, staff, event.id, s.id, { meet: "https://zoom.us/j/8123456789", recordingUrl: null, live: "auto" });
+    expect(res.notified).toBe(true);
+    const [row] = await t.db.select().from(eventSessions).where(eq(eventSessions.id, s.id));
+    expect(row.meetUrl).toBe("https://zoom.us/j/8123456789");
+  });
+});
+
+describe("sessions run from the hub", () => {
+  const form = (startsAt: Date, endsAt: Date, extra: Record<string, unknown> = {}) =>
+    sessionFormSchema.parse({ title: "Kick-off", description: "", startsAt, endsAt, meet: "abc-defg-hij", recordingUrl: "", live: "auto", ...extra });
+
+  it("adds and edits sessions only inside the event's own times", async () => {
+    const event = await createEvent(t.db);
+    const [staff] = await createUsers(t.db, 1);
+    const inside = form(new Date(event.startsAt.getTime() + 30 * 60_000), new Date(event.startsAt.getTime() + 90 * 60_000));
+    const id = await createHubSession(t.db, staff, event.id, inside);
+    const [row] = await t.db.select().from(eventSessions).where(eq(eventSessions.id, id));
+    expect(row).toMatchObject({ title: "Kick-off", meetUrl: "https://meet.google.com/abc-defg-hij" });
+
+    const tooEarly = form(new Date(event.startsAt.getTime() - 60_000), new Date(event.startsAt.getTime() + 60 * 60_000));
+    await expect(createHubSession(t.db, staff, event.id, tooEarly)).rejects.toThrow(UserFacingError);
+    await expect(editHubSession(t.db, staff, event.id, id, form(event.startsAt, new Date(event.endsAt.getTime() + 60_000)))).rejects.toThrow(UserFacingError);
+
+    await editHubSession(t.db, staff, event.id, id, form(event.startsAt, event.endsAt, { title: "Renamed", meet: "" }));
+    const [after] = await t.db.select().from(eventSessions).where(eq(eventSessions.id, id));
+    expect(after).toMatchObject({ title: "Renamed", meetUrl: null });
+  });
+
+  it("refuses a session that ends before it starts", () => {
+    const at = new Date();
+    expect(sessionFormSchema.safeParse({ title: "x y", startsAt: at, endsAt: at, live: "auto" }).success).toBe(false);
+  });
+
+  it("lets the team mark and unmark attendance, with the points following", async () => {
+    const event = await createEvent(t.db, { features: { ...DEFAULT_EVENT_FEATURES, hub: true, attendancePoints: 10 } });
+    const [staff, me, notConfirmed] = await createUsers(t.db, 3);
+    await register(event.id, me, "confirmed");
+    await register(event.id, notConfirmed, "waitlisted");
+    const id = await createHubSession(t.db, staff, event.id, form(event.startsAt, event.endsAt));
+    const email = async (u: string) => (await t.db.select({ email: users.email }).from(users).where(eq(users.id, u)))[0].email;
+
+    expect(await markPresent(t.db, staff, event.id, id, await email(me))).toMatch(/Test User/);
+    await expect(markPresent(t.db, staff, event.id, id, await email(me))).rejects.toThrow(/already marked present/);
+    await expect(markPresent(t.db, staff, event.id, id, await email(notConfirmed))).rejects.toThrow(/confirmed place/);
+
+    const { bySession, confirmed } = await listAttendance(t.db, event.id);
+    expect(confirmed).toBe(1);
+    const marks = bySession.get(id) ?? [];
+    expect(marks).toHaveLength(1);
+    expect(marks[0].by).toBe("organiser");
+    expect((await t.db.select().from(pointsLedger).where(eq(pointsLedger.eventId, event.id)))[0]).toMatchObject({ delta: 10, source: "attendance" });
+
+    await unmarkAttendance(t.db, staff, event.id, marks[0].id);
+    expect(await t.db.select().from(sessionAttendance).where(eq(sessionAttendance.sessionId, id))).toHaveLength(0);
+    expect(await t.db.select().from(pointsLedger).where(eq(pointsLedger.eventId, event.id))).toHaveLength(0);
+  });
+
+  it("removes a session with its attendance and the points it gave", async () => {
+    const event = await createEvent(t.db, { features: { ...DEFAULT_EVENT_FEATURES, hub: true, attendancePoints: 5 } });
+    const [staff, me] = await createUsers(t.db, 2);
+    await register(event.id, me, "confirmed");
+    const keep = await createHubSession(t.db, staff, event.id, form(event.startsAt, event.endsAt, { title: "Keep" }));
+    const drop = await createHubSession(t.db, staff, event.id, form(event.startsAt, event.endsAt, { title: "Drop" }));
+    const [{ email }] = await t.db.select({ email: users.email }).from(users).where(eq(users.id, me));
+    await markPresent(t.db, staff, event.id, keep, email);
+    await markPresent(t.db, staff, event.id, drop, email);
+
+    await removeHubSession(t.db, staff, event.id, drop);
+    expect(await t.db.select().from(eventSessions).where(eq(eventSessions.eventId, event.id))).toHaveLength(1);
+    const ledger = await t.db.select().from(pointsLedger).where(eq(pointsLedger.eventId, event.id));
+    expect(ledger).toHaveLength(1);
+    await expect(removeHubSession(t.db, staff, event.id, drop)).rejects.toThrow(UserFacingError);
+  });
+});
+
+describe("hub settings", () => {
+  it("stamps the freeze time once, keeps it while frozen, and clears it on unfreeze", async () => {
+    const event = await createEvent(t.db, { features: { ...DEFAULT_EVENT_FEATURES, hub: true, leaderboard: true } });
+    const [staff] = await createUsers(t.db, 1);
+    const read = async () => (await t.db.select({ f: events.features, th: events.theme }).from(events).where(eq(events.id, event.id)))[0];
+
+    await updateHubSettings(t.db, staff, event.id, { leaderboardVisibility: "anonymous", leaderboardFrozen: true });
+    const first = resolveFeatures((await read()).f);
+    expect(first.leaderboardFrozen).toBe(true);
+    expect(first.leaderboardVisibility).toBe("anonymous");
+    expect(first.leaderboardFrozenAt).toBeTruthy();
+
+    await new Promise((r) => setTimeout(r, 5));
+    await updateHubSettings(t.db, staff, event.id, { leaderboardVisibility: "public", leaderboardFrozen: true });
+    expect(resolveFeatures((await read()).f).leaderboardFrozenAt).toBe(first.leaderboardFrozenAt);
+
+    await updateHubSettings(t.db, staff, event.id, { leaderboardVisibility: "public", leaderboardFrozen: false });
+    expect(resolveFeatures((await read()).f).leaderboardFrozenAt).toBeNull();
+  });
+
+  it("switches hub parts and the look without touching other settings", async () => {
+    const event = await createEvent(t.db, { features: { ...DEFAULT_EVENT_FEATURES, hub: false, resources: true } });
+    const [staff] = await createUsers(t.db, 1);
+    await updateHubSettings(t.db, staff, event.id, { hub: true, skin: "git", projects: false, challenges: true, leaderboard: true, announcements: false, attendancePoints: 15 });
+    const [row] = await t.db.select({ f: events.features, th: events.theme }).from(events).where(eq(events.id, event.id));
+    const f = resolveFeatures(row.f);
+    expect(f).toMatchObject({ hub: true, projects: false, challenges: true, leaderboard: true, announcements: false, attendancePoints: 15, resources: true });
+    expect(resolveTheme(row.th).skin).toBe("git");
+  });
+});
+
+describe("banner buttons", () => {
+  it("only point at this event's own tasks and sessions", async () => {
+    const [event, other] = [await createEvent(t.db), await createEvent(t.db)];
+    const [staff] = await createUsers(t.db, 1);
+    const [theirs] = await t.db.insert(eventSessions).values({ eventId: other.id, title: "Elsewhere", startsAt: other.startsAt, endsAt: other.endsAt }).returning();
+    const [ours] = await t.db.insert(eventSessions).values({ eventId: event.id, title: "Here", startsAt: event.startsAt, endsAt: event.endsAt }).returning();
+    const day = (ctaTarget: string) => dayInputSchema.parse({ slot: "before", day: null, stage: "Soon", headline: "Soon", bodyMd: "", ctaLabel: "Go", ctaTarget });
+
+    await expect(saveDay(t.db, staff, event.id, day(`session:${theirs.id}`))).rejects.toThrow(/isn't part of this event/);
+    await saveDay(t.db, staff, event.id, day(`session:${ours.id}`));
+    const [row] = await t.db.select().from(eventDays).where(eq(eventDays.eventId, event.id));
+    expect(row.ctaTarget).toBe(`session:${ours.id}`);
+    expect(dayInputSchema.safeParse({ slot: "before", stage: "a", headline: "b", ctaLabel: "Go", ctaTarget: "http://insecure.example" }).success).toBe(false);
   });
 });

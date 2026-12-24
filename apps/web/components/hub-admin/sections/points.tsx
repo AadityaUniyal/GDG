@@ -1,16 +1,19 @@
 import type { EventFeatures } from "@gdg/core/db/schema";
 import { db } from "@gdg/core/lib/db";
-import { getLeaderboard, giveManualPointsAction, listManualPoints, removeManualPointsAction } from "@gdg/core/modules/hub";
+import { getLeaderboard, giveManualPointsAction, listManualPoints, removeManualPointsAction, saveLeaderboardAction } from "@gdg/core/modules/hub";
 import { shortWhen } from "@/lib/hub-format";
 import { ActionButton, ActionForm } from "../kit";
-import { field, hint, label, panel } from "../styles";
+import { field, hint, label, panel, toggle } from "../styles";
 import type { HubEvent } from "../manager";
 
-/** The live board as staff see it (never frozen or anonymised), plus hand-given points. */
-export async function PointsSection({ event, features }: { event: HubEvent; features: EventFeatures }) {
+/**
+ * The live board as staff see it (never frozen or anonymised), plus hand-given points. Organisers also choose what
+ * participants see and can freeze the board (say, before the final reveal); mentors only read.
+ */
+export async function PointsSection({ event, features, canEdit }: { event: HubEvent; features: EventFeatures; canEdit: boolean }) {
   const [board, manual] = await Promise.all([getLeaderboard(db, event.id, { limit: 50 }), listManualPoints(db, event.id)]);
   const note = !features.leaderboard
-    ? "The leaderboard is off: participants don't see it (Details page)."
+    ? `The leaderboard is off: participants don't see it.${canEdit ? " Switch it on under Set-up › Hub settings." : ""}`
     : features.leaderboardFrozen
       ? `Frozen${features.leaderboardFrozenAt ? ` since ${shortWhen(new Date(features.leaderboardFrozenAt), event.timezone)}` : ""}: participants see the scores from then. This list is live.`
       : features.leaderboardVisibility === "hidden"
@@ -43,6 +46,26 @@ export async function PointsSection({ event, features }: { event: HubEvent; feat
           )}
         </div>
         <div className="space-y-4">
+          {canEdit && features.leaderboard && (
+            <ActionForm action={saveLeaderboardAction.bind(null, event.id)} submit="Save board settings" variant="secondary" className={panel}>
+              <h3 className="font-medium">What participants see</h3>
+              <div>
+                <label htmlFor="lb-vis" className={label}>Who sees the board</label>
+                <select id="lb-vis" name="visibility" defaultValue={features.leaderboardVisibility} className={field}>
+                  <option value="public">Everyone, with names</option>
+                  <option value="anonymous">Everyone, without other people&apos;s names</option>
+                  <option value="hidden">Only the team</option>
+                </select>
+              </div>
+              <label className={toggle}>
+                <input type="checkbox" name="frozen" defaultChecked={features.leaderboardFrozen} className="mt-0.5 size-5 shrink-0 accent-ink" />
+                <span>
+                  Freeze the board
+                  <span className={`${hint} block font-normal`}>Participants keep seeing the scores from the moment you freeze it. Points still count here.</span>
+                </span>
+              </label>
+            </ActionForm>
+          )}
           <ActionForm action={giveManualPointsAction.bind(null, event.id)} submit="Give points" className={panel}>
             <h3 className="font-medium">Give or take points</h3>
             <div>
