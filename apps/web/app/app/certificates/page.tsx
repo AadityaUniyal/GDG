@@ -58,7 +58,7 @@ async function Certificates() {
             style={{ animationDelay: `${i * 60}ms` }}
           >
             <div className="flex items-start justify-between gap-3">
-              <span className={cn("rounded-full border-2 border-ink px-3 py-0.5 text-sm font-medium capitalize", KIND_TONE[c.kind])}>{c.kind}</span>
+              <span className={cn("rounded-full px-3 py-0.5 text-sm font-medium capitalize ring-1 ring-ink/15", KIND_TONE[c.kind])}>{c.kind}</span>
               {revoked && <span className="rounded-full bg-g-red-text px-3 py-0.5 text-sm font-medium text-white">Revoked</span>}
             </div>
             <h2 className="mt-3 text-xl leading-snug font-medium">{c.event.title}</h2>

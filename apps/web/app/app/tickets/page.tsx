@@ -68,7 +68,7 @@ async function Tickets() {
                     <div className="min-w-0 flex-1 p-5">
                       <div className="flex flex-wrap items-center gap-2">
                         <KindChip kind={r.event.kind} />
-                        <span className={cn("rounded-full border-2 border-ink px-2.5 py-0.5 text-xs font-medium", confirmed ? "bg-g-green-pastel" : "bg-g-yellow-pastel")}>
+                        <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-ink/15", confirmed ? "bg-g-green-pastel" : "bg-g-yellow-pastel")}>
                           {confirmed ? "Confirmed" : "Waitlisted"}
                         </span>
                       </div>
@@ -119,14 +119,14 @@ async function Tickets() {
                   <p className="font-mono text-xs text-ink-muted">{formatEventDate(r.event.startsAt, r.event.endsAt, r.event.timezone)}</p>
                 </div>
                 {r.checkedInAt ? (
-                  <span className="inline-flex items-center gap-1 rounded-full border-2 border-ink bg-g-green-pastel px-3 py-0.5 text-sm font-medium">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-g-green-pastel px-3 py-0.5 text-sm font-medium ring-1 ring-ink/15">
                     <Icon name="check" size={14} /> Attended · +50 XP
                   </span>
                 ) : r.status === "waitlisted" ? (
                   // Never got off the waitlist: they couldn't have attended, so this isn't a no-show.
-                  <span className="rounded-full border-2 border-ink/30 px-3 py-0.5 text-sm text-ink-muted">Didn&apos;t get a seat</span>
+                  <span className="rounded-full px-3 py-0.5 text-sm text-ink-muted ring-1 ring-ink/15">Didn&apos;t get a seat</span>
                 ) : (
-                  <span className="rounded-full border-2 border-ink/30 px-3 py-0.5 text-sm text-ink-muted">Missed</span>
+                  <span className="rounded-full px-3 py-0.5 text-sm text-ink-muted ring-1 ring-ink/15">Missed</span>
                 )}
               </li>
             ))}

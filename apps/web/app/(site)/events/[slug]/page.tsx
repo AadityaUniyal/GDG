@@ -9,8 +9,8 @@ import { notFound } from "next/navigation";
 import { Suspense, ViewTransition } from "react";
 import { eventVt } from "@/components/event-card";
 import { formatEventDate } from "@gdg/core/lib/format";
-import { KindChip, kindTone } from "@gdg/ui/ui/kind-chip";
-import { ToneArt, toneIn } from "@gdg/ui/ui/tone-art";
+import { EventCover, lookTone, toLook } from "@gdg/ui/events/event-cover";
+import { KindChip } from "@gdg/ui/ui/kind-chip";
 import { cn } from "@gdg/ui/ui/cn";
 import { MonoLabel } from "@gdg/ui/ui/mono-label";
 import { getEvent, prepItems } from "@gdg/core/modules/events";
@@ -52,6 +52,7 @@ async function EventDetails({ params }: Pick<PageProps<"/events/[slug]">, "param
   const { slug } = await params;
   const event = await getEvent(slug);
   if (!event) notFound();
+  const look = toLook(event.theme);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -72,27 +73,27 @@ async function EventDetails({ params }: Pick<PageProps<"/events/[slug]">, "param
   };
 
   return (
-    // The page takes the event kind's colour (workshop blue, hackathon red, ...): the hero card, the
-    // registration panel, the agenda and the buttons all share it.
-    <article className={cn("mt-6 grid gap-10 lg:grid-cols-[1fr_22rem]", kindTone(event.kind))}>
+    // The page wears the organiser's colour family (the Console's "Look" step): the cover, the registration panel,
+    // the agenda and the buttons all share it.
+    <article className={cn("mt-6 grid gap-10 lg:grid-cols-[1fr_22rem]", lookTone(look))}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <div>
-        <div className="relative overflow-hidden rounded-[var(--radius-card)] border-2 border-ink bg-(--tone-pastel) p-6 shadow-tone-lg sm:p-8">
-          <div aria-hidden="true" className="absolute inset-0 bg-dots" />
-          <ToneArt tone={toneIn(kindTone(event.kind)) ?? "blue"} className="absolute top-5 right-6 hidden sm:flex" />
-          <div className="relative flex flex-wrap items-center gap-3">
+        <div className="overflow-hidden rounded-[var(--radius-card)] border-2 border-ink bg-white shadow-tone-lg">
+          <EventCover look={look} label={event.title} className="h-44 border-b-2 border-ink sm:h-56">
             <ViewTransition name={eventVt.kind(event.slug)} share="morph" default="none">
-              <KindChip kind={event.kind} />
+              <KindChip kind={event.kind} onCover />
             </ViewTransition>
             {event.status !== "cancelled" && <Countdown startsAt={event.startsAt.toISOString()} endsAt={event.endsAt.toISOString()} />}
+          </EventCover>
+          <div className="p-6 sm:p-8">
+            <ViewTransition name={eventVt.title(event.slug)} share="morph" default="none">
+              <h1 className="text-4xl font-medium tracking-tight sm:text-5xl">{event.title}</h1>
+            </ViewTransition>
+            <MonoLabel className="mt-4 inline-block rounded-2xl border-2 border-ink bg-(--tone-pastel) px-3 py-1 text-ink">
+              {formatEventDate(event.startsAt, event.endsAt, event.timezone)} · {event.isOnline ? "Online" : (event.venue ?? "Venue TBA")}
+            </MonoLabel>
+            <p className="mt-5 max-w-2xl text-lg">{event.summary}</p>
           </div>
-          <ViewTransition name={eventVt.title(event.slug)} share="morph" default="none">
-            <h1 className="relative mt-4 text-4xl font-medium tracking-tight sm:text-5xl">{event.title}</h1>
-          </ViewTransition>
-          <MonoLabel className="relative mt-4 inline-block rounded-2xl border-2 border-ink bg-white px-3 py-1 text-ink">
-            {formatEventDate(event.startsAt, event.endsAt, event.timezone)} · {event.isOnline ? "Online" : (event.venue ?? "Venue TBA")}
-          </MonoLabel>
-          <p className="relative mt-5 max-w-2xl text-lg">{event.summary}</p>
         </div>
         {/* Phase 1: render body_md through a sanitising Markdown renderer (DESIGN.md §12.2). */}
         {event.bodyMd && <div className="mt-6 whitespace-pre-line text-ink-muted">{event.bodyMd}</div>}
@@ -100,10 +101,10 @@ async function EventDetails({ params }: Pick<PageProps<"/events/[slug]">, "param
         {(event.level || event.topics.length > 0) && (
           <ul aria-label="Level and topics" className="mt-6 flex flex-wrap gap-2">
             {event.level && (
-              <li className="rounded-full border-2 border-ink bg-g-green-pastel px-3 py-1 text-sm font-medium capitalize">{event.level}</li>
+              <li className="rounded-full bg-g-green-pastel px-3 py-1 text-sm font-medium capitalize ring-1 ring-ink/15">{event.level}</li>
             )}
             {event.topics.map((t) => (
-              <li key={t} className="rounded-full border-2 border-ink bg-white px-3 py-1 text-sm">
+              <li key={t} className="rounded-full bg-white px-3 py-1 text-sm ring-1 ring-ink/15">
                 {t}
               </li>
             ))}
@@ -214,7 +215,7 @@ async function Resources({ eventId, slug }: { eventId: string; slug: string }) {
               rel="noopener noreferrer"
               className="group flex items-center gap-3 rounded-[var(--radius-tile)] border-2 border-ink bg-white p-4 transition-[translate,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-tone"
             >
-              <span className="rounded-full border-2 border-ink bg-(--tone-pastel) px-2 py-0.5 font-mono text-xs uppercase">{RESOURCE_LABEL[r.kind] ?? r.kind}</span>
+              <span className="rounded-full bg-(--tone-pastel) px-2 py-0.5 font-mono text-xs uppercase ring-1 ring-ink/15">{RESOURCE_LABEL[r.kind] ?? r.kind}</span>
               <span className="min-w-0 flex-1 truncate font-medium">{r.title}</span>
               <LineIcon name="arrow" size={18} className="shrink-0 transition-transform group-hover:translate-x-0.5" />
               <span className="sr-only">(opens in a new tab)</span>

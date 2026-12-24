@@ -12,10 +12,20 @@ const KIND: Record<EventKind, { label: string; bg: string; tone: string; icon: s
   devfest: { label: "DevFest", bg: "bg-g-green-pastel", tone: "tone-green", icon: "M12 3l2.5 6H21l-5.2 3.8 2 6.2L12 15.2 6.2 19l2-6.2L3 9h6.5z" },
 };
 
-export function KindChip({ kind, className }: { kind: EventKind; className?: string }) {
+/**
+ * A label, not a sticker: a filled pill with a hairline, so the card and its buttons keep the heavy ink outline.
+ * `onCover` gives a white pill with an ink outline for sitting on top of cover art.
+ */
+export function KindChip({ kind, className, onCover = false }: { kind: EventKind; className?: string; onCover?: boolean }) {
   const k = KIND[kind];
   return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full border-2 border-ink px-3 py-1 text-sm font-medium", k.bg, className)}>
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium",
+        onCover ? "border-2 border-ink bg-white" : cn("ring-1 ring-ink/15", k.bg),
+        className,
+      )}
+    >
       <svg aria-hidden="true" viewBox="0 0 24 24" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
         <path d={k.icon} />
       </svg>

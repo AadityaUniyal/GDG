@@ -164,7 +164,7 @@ async function Home() {
                 <li key={a.id} className={cn("rounded-2xl border-2 border-ink p-4", TONE[a.tone] ?? TONE.info)}>
                   <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase">
                     {a.pinned && <span className="rounded-full bg-ink px-2 py-0.5 text-white">Pinned</span>}
-                    {a.audience === "staff" && <span className="rounded-full border-2 border-ink px-2">Staff</span>}
+                    {a.audience === "staff" && <span className="rounded-full px-2 ring-1 ring-ink/15">Staff</span>}
                     {a.publishedAt && <span>{SHORT.format(a.publishedAt)}</span>}
                   </div>
                   <h3 className="mt-1 font-medium">{a.title}</h3>

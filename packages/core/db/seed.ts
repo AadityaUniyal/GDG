@@ -10,6 +10,7 @@ import { Client } from "pg";
 import * as schema from "./schema";
 import { academicTerm } from "../modules/members/terms";
 import { newTicketCode } from "../lib/codes";
+import type { EventBanner, EventColour, EventTheme } from "./schema/event-settings";
 
 const url = process.env.DATABASE_URL ?? "";
 const host = (() => {
@@ -31,6 +32,9 @@ const at = (days: number, hourIst: number) => {
   d.setUTCHours(hourIst, 0, 0, 0);
   return new Date(d.getTime() - 330 * 60_000);
 };
+
+/** A cover theme for a sample event, so the event cards show their art. */
+const look = (colour: EventColour, banner: EventBanner, emoji: string): EventTheme => ({ colour, banner, emoji, bannerImageUrl: null });
 
 async function main() {
   const client = new Client({ connectionString: url });
@@ -87,27 +91,32 @@ async function main() {
         summary: "Build your first cross-platform app in an afternoon. Bring a laptop with Flutter installed.",
         bodyMd: "We'll go from `flutter create` to a working app with navigation and state.\nNo prior mobile experience needed.",
         startsAt: at(9, 10), endsAt: at(9, 13), venue: "CSIT Block, Lab 3", capacity: 12, registrationForm: form,
+        theme: look("blue", "upcoming", "🚀"),
       },
       {
         slug: "devfest-geu-2027", title: "DevFest GEU 2027", kind: "devfest", status: "published",
         summary: "Our flagship community conference: talks, workshops and a build challenge.",
         startsAt: at(40, 9), endsAt: at(40, 18), venue: "Main Auditorium", capacity: 600,
         registrationOpensAt: at(10, 18), registrationForm: form,
+        theme: look("green", "celebrate", "🎉"),
       },
       {
         slug: "gen-ai-study-jam", title: "Gen AI Study Jam", kind: "study_jam", status: "registration_open",
         summary: "A four-week online cohort working through a generative AI learning path together.",
         startsAt: at(14, 18), endsAt: at(14, 20), isOnline: true, capacity: null, registrationForm: form,
+        theme: look("yellow", "agenda", "✨"),
       },
       {
         slug: "web-dev-bootcamp", title: "Web Dev Bootcamp", kind: "workshop", status: "completed",
         summary: "HTML, CSS and JavaScript fundamentals over two evenings.",
         startsAt: at(-30, 17), endsAt: at(-30, 20), venue: "CSIT Block, Lab 1", capacity: 80,
+        theme: look("blue", "join", ""),
       },
       {
         slug: "hack-the-hills", title: "Hack the Hills", kind: "hackathon", status: "completed",
         summary: "A 24-hour hackathon on problems from Uttarakhand.",
         startsAt: at(-60, 10), endsAt: at(-59, 10), venue: "Innovation Hub", capacity: 200, teamMin: 2, teamMax: 4,
+        theme: look("red", "community", "🏔️"),
       },
     ])
     .returning({ id: schema.events.id });

@@ -16,6 +16,8 @@ const publicEventColumns = {
   venue: events.venue,
   isOnline: events.isOnline,
   coverImageKey: events.coverImageKey,
+  /** Card colour, banner template, emoji and optional banner photo link (the Console's "Look" step). */
+  theme: events.theme,
   capacity: events.capacity,
   confirmedCount: events.confirmedCount,
   waitlistEnabled: events.waitlistEnabled,

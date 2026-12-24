@@ -5,10 +5,12 @@ import type { EventKind } from "@gdg/core/db/schema";
 import {
   DEFAULT_EVENT_FEATURES,
   DEFAULT_EVENT_THEME,
+  type EventBanner,
   type EventColour,
   type EventFeatures,
   type EventTheme,
 } from "@gdg/core/db/schema/event-settings";
+import { EventCover, lookTone } from "@gdg/ui/events/event-cover";
 import { Button } from "@gdg/ui/ui/button";
 import { KindChip } from "@gdg/ui/ui/kind-chip";
 import { TabCard } from "@gdg/ui/ui/tab-card";
@@ -66,6 +68,16 @@ const COLOURS: { value: EventColour; label: string; role: string; swatch: string
   { value: "green", label: "Green", role: "Build", swatch: "bg-g-green", card: "bg-g-green-pastel" },
   { value: "yellow", label: "Yellow", role: "Celebrate", swatch: "bg-g-yellow", card: "bg-g-yellow-pastel" },
   { value: "red", label: "Red", role: "Live", swatch: "bg-g-red", card: "bg-g-red-pastel" },
+];
+
+/** The brand guide's banner templates (EventCover draws them). */
+const BANNERS: { value: EventBanner; label: string }[] = [
+  { value: "upcoming", label: "Coming up" },
+  { value: "join", label: "Join us" },
+  { value: "agenda", label: "Agenda" },
+  { value: "community", label: "Community" },
+  { value: "celebrate", label: "Celebrate" },
+  { value: "photo", label: "Your photo" },
 ];
 
 const HUB_FEATURES: { name: string; key: "challenges" | "announcements" | "agenda" | "resources"; label: string; hint: string }[] = [
@@ -152,12 +164,16 @@ export function EventForm({
   const [capacity, setCapacity] = useState(defaults.capacity);
   const [colour, setColour] = useState<EventColour>(defaults.theme.colour);
   const [emoji, setEmoji] = useState(defaults.theme.emoji);
+  const [banner, setBanner] = useState<EventBanner>(defaults.theme.banner);
+  const [imageUrl, setImageUrl] = useState(defaults.theme.bannerImageUrl ?? "");
   const [leaderboard, setLeaderboard] = useState(defaults.features.leaderboard);
   const errors = state && !state.ok ? (state.fieldErrors ?? {}) : {};
 
   const aria = (name: string) => (errors[name] ? { "aria-invalid": true, "aria-describedby": `${name}-error` } : {});
   const when = previewWhen(startsAt);
-  const cardTone = COLOURS.find((c) => c.value === colour)?.card ?? "bg-white";
+  // Only a full https link is drawn, so a half-typed address never shows as a broken image in the preview.
+  const look = { colour, banner, emoji, imageUrl: /^https:\/\/\S+$/.test(imageUrl) ? imageUrl : null };
+  const colourCard = COLOURS.find((c) => c.value === colour)?.card ?? "";
 
   return (
     <form
@@ -199,7 +215,7 @@ export function EventForm({
                     <input type="radio" name="kind" value={v} checked={kind === v} onChange={() => setKind(v)} className="peer sr-only" />
                     <KindChip
                       kind={v as EventKind}
-                      className="transition-[translate,box-shadow,background-color] duration-150 peer-checked:-translate-y-0.5 peer-checked:shadow-[3px_3px_0_0_var(--color-ink)] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-g-blue peer-[:not(:checked)]:bg-white hover:-translate-y-0.5"
+                      className="transition-[translate,box-shadow,background-color] duration-150 peer-checked:-translate-y-0.5 peer-checked:shadow-[3px_3px_0_0_var(--color-ink)] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-g-blue peer-checked:ring-2 peer-checked:ring-ink peer-[:not(:checked)]:bg-white hover:-translate-y-0.5"
                     />
                   </label>
                 ))}
@@ -379,9 +395,52 @@ export function EventForm({
               <input id="themeEmoji" name="themeEmoji" value={emoji} onChange={(e) => setEmoji(e.target.value)} placeholder="e.g. 🚀" maxLength={16} className={`${input} text-lg`} />
               <p className={hint}>One emoji for the card and hub header.</p>
             </div>
-            {/* Banner templates get their own picker in a later step; keep whatever is saved. */}
-            <input type="hidden" name="themeBanner" value={defaults.theme.banner} />
-            <input type="hidden" name="themeBannerImageUrl" value={defaults.theme.bannerImageUrl ?? ""} />
+            <fieldset>
+              <legend className="font-medium">Banner</legend>
+              <p className={hint}>The art at the top of the event card and page, drawn in the card colour.</p>
+              <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {BANNERS.map((b) => (
+                  <label key={b.value} className="cursor-pointer">
+                    <input type="radio" name="themeBanner" value={b.value} checked={banner === b.value} onChange={() => setBanner(b.value)} className="peer sr-only" />
+                    <span className="block overflow-hidden rounded-xl border-2 border-ink bg-white transition-[translate,box-shadow] duration-150 peer-checked:-translate-y-0.5 peer-checked:shadow-[3px_3px_0_0_var(--color-ink)] peer-checked:[&>span:last-child]:bg-ink peer-checked:[&>span:last-child]:text-white peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-g-blue hover:-translate-y-0.5">
+                      {b.value === "photo" && !look.imageUrl ? (
+                        <span aria-hidden="true" className={`grid h-20 place-items-center border-b-2 border-ink ${colourCard}`}>
+                          <svg viewBox="0 0 24 24" width={28} height={28} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                            <rect x="3" y="5" width="18" height="14" rx="3" />
+                            <circle cx="9" cy="10" r="2" />
+                            <path d="M21 16l-5-5-8 8" />
+                          </svg>
+                        </span>
+                      ) : (
+                        <span aria-hidden="true" className="block">
+                          <EventCover look={{ ...look, banner: b.value, emoji: "" }} className="h-20 border-b-2 border-ink" />
+                        </span>
+                      )}
+                      <span className="block px-3 py-2 text-sm font-medium">{b.label}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            {banner === "photo" ? (
+              <div>
+                <label htmlFor="themeBannerImageUrl" className="font-medium">Photo link *</label>
+                <input
+                  id="themeBannerImageUrl"
+                  name="themeBannerImageUrl"
+                  type="url"
+                  inputMode="url"
+                  value={imageUrl}
+                  onChange={(e) => setImageUrl(e.target.value)}
+                  placeholder="https://…"
+                  className={input}
+                />
+                <p className={hint}>An https link to a wide image (about 3:1). It is cropped to fit, so keep faces near the middle.</p>
+              </div>
+            ) : (
+              // Keep a saved photo link when another template is picked, so switching back does not lose it.
+              <input type="hidden" name="themeBannerImageUrl" value={imageUrl} />
+            )}
             <Err errors={errors} name="theme" />
 
             <fieldset className="space-y-3">
@@ -450,18 +509,19 @@ export function EventForm({
 
       <aside aria-label="Live preview" className="xl:sticky xl:top-6">
         <TabCard tab="Live preview" role="learn" bodyClassName="bg-g-blue-pastel/40">
-          <div className={`rounded-[var(--radius-tile)] border-2 border-ink p-4 transition-colors ${cardTone}`}>
-            <div className="flex items-center justify-between gap-2">
-              <KindChip kind={kind as EventKind} />
-              {emoji && <span aria-hidden="true" className="text-2xl leading-none">{emoji}</span>}
+          <div className={`overflow-hidden rounded-[var(--radius-tile)] border-2 border-ink bg-white shadow-tone ${lookTone(look)}`}>
+            <EventCover look={look} label={title} className="h-28 border-b-2 border-ink">
+              <KindChip kind={kind as EventKind} onCover />
+            </EventCover>
+            <div className="p-4">
+              <p className={`text-xl leading-tight font-medium break-words ${title ? "" : "text-ink-muted"}`}>{title || "Your event title"}</p>
+              <p className={`mt-2 text-sm break-words ${summary ? "" : "text-ink-muted"}`}>{summary || "The one-line summary shows here."}</p>
+              <dl className="mt-4 space-y-1 border-t-2 border-dashed border-ink/20 pt-3 font-mono text-xs">
+                <div className="flex gap-2"><dt className="text-ink-muted">When</dt><dd suppressHydrationWarning>{when ?? "Pick a start time"}</dd></div>
+                <div className="flex gap-2"><dt className="text-ink-muted">Where</dt><dd className="break-words">{online ? "Online" : venue || "Add a venue"}</dd></div>
+                <div className="flex gap-2"><dt className="text-ink-muted">Seats</dt><dd>{capacity ? capacity : "Unlimited"}</dd></div>
+              </dl>
             </div>
-            <p className={`mt-3 text-xl leading-tight font-medium break-words ${title ? "" : "text-ink-muted"}`}>{title || "Your event title"}</p>
-            <p className={`mt-2 text-sm break-words ${summary ? "" : "text-ink-muted"}`}>{summary || "The one-line summary shows here."}</p>
-            <dl className="mt-4 space-y-1 border-t-2 border-dashed border-ink/20 pt-3 font-mono text-xs">
-              <div className="flex gap-2"><dt className="text-ink-muted">When</dt><dd suppressHydrationWarning>{when ?? "Pick a start time"}</dd></div>
-              <div className="flex gap-2"><dt className="text-ink-muted">Where</dt><dd className="break-words">{online ? "Online" : venue || "Add a venue"}</dd></div>
-              <div className="flex gap-2"><dt className="text-ink-muted">Seats</dt><dd>{capacity ? capacity : "Unlimited"}</dd></div>
-            </dl>
           </div>
           <p className="mt-3 font-mono text-xs break-all text-ink-muted">/events/{slug || "…"}</p>
           <p className="mt-2 text-sm text-ink-muted">Roughly how it appears in the events list and on its own page once you publish.</p>

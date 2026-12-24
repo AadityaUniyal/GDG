@@ -4,9 +4,10 @@ import { useEffect, useRef } from "react";
 import { BuddyAvatar } from "../buddy/buddy-avatar";
 import { cn } from "../ui/cn";
 
-const SEEN_PREFIX = "gdg-launch-seen:"; // one flag per app, so the Console still launches after GDG Pass
-const RUN_MS = 2100; // blocks land → pad opens → Byte rises → bar fills
-const EXIT_MS = 560; // the screen closes in on Byte, uncovering the app
+// One flag for the whole portal: Pass and Console are one app now, so moving between them should not replay it.
+const SEEN_KEY = "gdg-launch-seen";
+const RUN_MS = 1400; // blocks land → pad opens → Byte rises → bar fills
+const EXIT_MS = 420; // the screen closes in on Byte, uncovering the app
 
 const BLOCKS = ["var(--color-g-blue)", "var(--color-g-red)", "var(--color-g-green)", "var(--color-g-yellow)"];
 
@@ -15,7 +16,7 @@ const BLOCKS = ["var(--color-g-blue)", "var(--color-g-red)", "var(--color-g-gree
  * out of it and waves, a code line types `gdg.launch("…")` while a four-colour bar fills, then the screen
  * shrinks into Byte and uncovers the app.
  *
- * Shown once per browser session for each app (label). It is rendered on the server so there is no flash of the app first; a
+ * Shown once per browser session for the whole portal. It is rendered on the server so there is no flash of the app first; a
  * tiny inline script hides it before first paint when it was already seen this session or the visitor
  * prefers reduced motion. A click or Escape skips it. It never blocks content for screen readers.
  *
@@ -23,7 +24,7 @@ const BLOCKS = ["var(--color-g-blue)", "var(--color-g-red)", "var(--color-g-gree
  */
 export function LaunchScreen({ label = "GDG", once = true, contained = false }: { label?: string; once?: boolean; contained?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
-  const seenKey = SEEN_PREFIX + label;
+  const seenKey = SEEN_KEY;
 
   useEffect(() => {
     const el = ref.current;
@@ -49,7 +50,7 @@ export function LaunchScreen({ label = "GDG", once = true, contained = false }: 
     // So leave when the colour bar has actually finished filling (plus a short hold), not RUN_MS after hydration.
     // The timer is a fallback for browsers without the Web Animations API.
     const lastSegment = el.querySelector(".launch-bar i:last-child")?.getAnimations?.()[0];
-    lastSegment?.finished.then(() => (holdTimer = window.setTimeout(exit, 250)), () => {});
+    lastSegment?.finished.then(() => (holdTimer = window.setTimeout(exit, 150)), () => {});
     const fallbackTimer = window.setTimeout(exit, RUN_MS + 600);
     el.addEventListener("click", exit);
     window.addEventListener("keydown", onKey);

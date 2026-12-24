@@ -14,7 +14,7 @@ const styles: Record<EventStatus, { label: string; className: string }> = {
 export function EventStatusBadge({ status, className }: { status: EventStatus; className?: string }) {
   const s = styles[status];
   return (
-    <span className={cn("inline-block rounded-full border-2 border-ink px-3 py-0.5 text-sm font-medium whitespace-nowrap", s.className, className)}>
+    <span className={cn("inline-block rounded-full px-3 py-0.5 text-sm font-medium whitespace-nowrap ring-1 ring-ink/15", s.className, className)}>
       {s.label}
     </span>
   );

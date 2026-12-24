@@ -95,27 +95,27 @@ export default function HomePage() {
             <NotchCard notchWidth={140} notchHeight={76} className="pop-in drop-shadow-[8px_8px_0_var(--color-ink)]">
               <NextEventPill />
               <h1 className="mt-5 text-[2.75rem] leading-[1.05] font-medium tracking-tight text-balance sm:text-6xl lg:text-7xl">
-                <Word d={150}>
+                <Word d={60}>
                   Build<span className="text-g-blue">.</span>
                 </Word>{" "}
-                <Word d={300}>
+                <Word d={120}>
                   Learn<span className="text-g-red">.</span>
                 </Word>{" "}
                 <span className="font-bold">
-                  <Word d={450}>Ship</Word>{" "}
-                  <Word d={600}>
-                    <span className="marker marker-draw" style={{ "--d": "1000ms" } as CSSProperties}>
+                  <Word d={180}>Ship</Word>{" "}
+                  <Word d={240}>
+                    <span className="marker marker-draw" style={{ "--d": "500ms" } as CSSProperties}>
                       together
                     </span>
                     <span className="text-g-green">.</span>
                   </Word>
                 </span>
               </h1>
-              <p className="rise-in mt-6 max-w-xl text-lg text-ink-muted" style={{ "--d": "750ms" } as CSSProperties}>
+              <p className="rise-in mt-6 max-w-xl text-lg text-ink-muted" style={{ "--d": "300ms" } as CSSProperties}>
                 The student developer community at Graphic Era University, Dehradun. Workshops, study jams and hackathons,
                 open to every student who wants to build.
               </p>
-              <div className="rise-in mt-8 flex flex-wrap gap-3" style={{ "--d": "900ms" } as CSSProperties}>
+              <div className="rise-in mt-8 flex flex-wrap gap-3" style={{ "--d": "380ms" } as CSSProperties}>
                 <Magnetic>
                   <ButtonLink href="/events" size="lg" variant="pop" className="group/cta">
                     See upcoming events

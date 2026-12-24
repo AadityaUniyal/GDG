@@ -65,7 +65,7 @@ export default function ConsoleLayout({ children }: LayoutProps<"/admin">) {
       </aside>
 
       <div className="min-w-0 flex-1 p-2 lg:py-3 lg:pr-3 lg:pl-0">
-        <main id="main" className="console-surface min-h-[calc(100dvh-1.5rem)] rounded-[1.5rem] bg-[#fafaf8] px-4 py-6 sm:px-8 sm:py-8" style={{ viewTransitionName: "console-frame" }}>
+        <main id="main" className="console-surface min-h-[calc(100dvh-1.5rem)] rounded-[1.5rem] bg-[#fafaf8] px-4 pt-6 pb-24 sm:px-8 sm:pt-8" style={{ viewTransitionName: "console-frame" }}>
           {children}
         </main>
       </div>

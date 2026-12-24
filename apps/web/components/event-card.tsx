@@ -3,7 +3,8 @@ import { ViewTransition } from "react";
 import type { EventKind } from "@gdg/core/db/schema";
 import { Tilt } from "@gdg/ui/motion/tilt";
 import { formatEventDate } from "@gdg/core/lib/format";
-import { KindChip, kindTone } from "@gdg/ui/ui/kind-chip";
+import { EventCover, lookTone, toLook } from "@gdg/ui/events/event-cover";
+import { KindChip } from "@gdg/ui/ui/kind-chip";
 import { cn } from "@gdg/ui/ui/cn";
 import { MonoLabel } from "@gdg/ui/ui/mono-label";
 
@@ -19,6 +20,8 @@ export type EventCardData = {
   isOnline: boolean;
   capacity: number | null;
   status?: string;
+  /** events.theme: colour family, banner template, emoji (the Console's "Look" step). */
+  theme?: unknown;
 };
 
 /** View-transition names shared by the card and the event page, so title and chip morph between them. */
@@ -29,20 +32,19 @@ export const eventVt = {
 
 export function EventCard({ event, headingLevel = "h3" }: { event: EventCardData; headingLevel?: "h2" | "h3" }) {
   const Heading = headingLevel;
+  const look = toLook(event.theme);
   return (
     <Tilt className="h-full rounded-[var(--radius-card)]">
-      {/* Coloured by the event's kind: a pastel title strip and a hard shadow in the same colour. */}
-      <article className={cn("group relative flex h-full flex-col gap-3 rounded-[var(--radius-card)] border-2 border-ink bg-white p-6 shadow-tone transition-shadow duration-200 hover:shadow-tone-lg", kindTone(event.kind))}>
-        <div className="-mx-6 -mt-6 mb-1 flex flex-wrap items-center gap-2 rounded-t-[calc(var(--radius-card)-2px)] border-b-2 border-ink bg-(--tone-pastel) bg-dots px-6 py-4">
+      {/* Wears the organiser's colour family: the cover art, and a hard shadow in the same colour. */}
+      <article className={cn("group relative flex h-full flex-col gap-3 overflow-hidden rounded-[var(--radius-card)] border-2 border-ink bg-white p-6 pt-0 shadow-tone transition-shadow duration-200 hover:shadow-tone-lg", lookTone(look))}>
+        <EventCover look={look} label={event.title} className="-mx-6 mb-2 h-36 border-b-2 border-ink">
           <ViewTransition name={eventVt.kind(event.slug)} share="morph" default="none">
-            <KindChip kind={event.kind} />
+            <KindChip kind={event.kind} onCover />
           </ViewTransition>
           {event.status === "cancelled" && (
-            <span className="rounded-full border-2 border-ink bg-g-red-text px-2.5 py-0.5 font-mono text-xs font-medium tracking-wide text-white uppercase">
-              Cancelled
-            </span>
+            <span className="rounded-full bg-g-red-text px-2.5 py-0.5 font-mono text-xs font-medium tracking-wide text-white uppercase">Cancelled</span>
           )}
-        </div>
+        </EventCover>
         <MonoLabel>{formatEventDate(event.startsAt, event.endsAt, event.timezone)}</MonoLabel>
         <ViewTransition name={eventVt.title(event.slug)} share="morph" default="none">
           <Heading className="text-xl font-medium">

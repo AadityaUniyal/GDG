@@ -47,10 +47,11 @@ export function RailNavList({ pathname }: { pathname: string }) {
             className={cn(
               "group flex min-h-11 items-center gap-3 rounded-2xl border-2 px-2 py-1 font-medium transition-colors",
               // The current page is a sticker in its own colour (the same as its header banner), not a black pill.
-              active ? cn("border-ink shadow-[3px_3px_0_var(--color-ink)]", item.tone === "bg-white" ? "bg-off-white" : item.tone) : "border-transparent hover:bg-off-white",
+              active ? cn("border-ink shadow-[2px_2px_0_var(--color-ink)]", item.tone === "bg-white" ? "bg-off-white" : item.tone) : "border-transparent hover:bg-off-white",
             )}
           >
-            <span className={cn("grid size-9 place-items-center rounded-xl border-2 border-ink text-ink transition-transform group-hover:-rotate-6", active ? "bg-white" : item.tone)}>
+            {/* Icon tiles are filled, not outlined: only the current page carries the ink outline, so it stands out. */}
+            <span className={cn("grid size-9 place-items-center rounded-xl text-ink ring-1 ring-ink/15 transition-transform group-hover:-rotate-6", active ? "bg-white" : item.tone)}>
               <Icon name={item.icon} size={18} />
             </span>
             {item.label}
@@ -127,7 +128,7 @@ function MoreMenu({ items, pathname }: { items: Item[]; pathname: string }) {
                   aria-current={active ? "page" : undefined}
                   className={cn("flex min-h-11 items-center gap-3 rounded-2xl px-2 py-1.5 font-medium", active ? "bg-ink text-white" : "hover:bg-off-white")}
                 >
-                  <span className={cn("grid size-8 place-items-center rounded-xl border-2 border-ink text-ink", item.tone)}>
+                  <span className={cn("grid size-8 place-items-center rounded-xl text-ink ring-1 ring-ink/15", item.tone)}>
                     <Icon name={item.icon} size={16} />
                   </span>
                   {item.label}

@@ -161,23 +161,23 @@ export default function AboutPage() {
           <div>
             <MonoLabel className="rise-in">{"// about us"}</MonoLabel>
             <h1 id="about" className="mt-3 text-5xl leading-[1.05] font-medium tracking-tight text-balance sm:text-6xl">
-              <span className="rise-in" style={{ "--d": "100ms" } as CSSProperties}>
+              <span className="rise-in" style={{ "--d": "60ms" } as CSSProperties}>
                 A campus community
               </span>{" "}
-              <span className="rise-in" style={{ "--d": "250ms" } as CSSProperties}>
+              <span className="rise-in" style={{ "--d": "120ms" } as CSSProperties}>
                 for people who{" "}
-                <span className="marker marker-draw font-bold [--mark:var(--color-g-yellow-ht)]" style={{ "--d": "800ms" } as CSSProperties}>
+                <span className="marker marker-draw font-bold [--mark:var(--color-g-yellow-ht)]" style={{ "--d": "400ms" } as CSSProperties}>
                   build
                 </span>
                 .
               </span>
             </h1>
-            <p className="rise-in mt-6 max-w-xl text-lg" style={{ "--d": "450ms" } as CSSProperties}>
+            <p className="rise-in mt-6 max-w-xl text-lg" style={{ "--d": "200ms" } as CSSProperties}>
               GDG on Campus Graphic Era University is the student chapter of Google Developer Groups at Graphic Era University,
               Dehradun. Google describes the programme as a way for students to gain hands-on experience, build skills and lay a
               foundation for a tech career. We take that literally: we learn by building, and we do it together.
             </p>
-            <p className="rise-in mt-6 flex max-w-xl gap-3 rounded-[var(--radius-tile)] border-2 border-ink bg-white p-4 text-sm shadow-hard" style={{ "--d": "600ms" } as CSSProperties}>
+            <p className="rise-in mt-6 flex max-w-xl gap-3 rounded-[var(--radius-tile)] border-2 border-ink bg-white p-4 text-sm shadow-hard" style={{ "--d": "280ms" } as CSSProperties}>
               <LineIcon name="google" size={22} className="mt-0.5 shrink-0 text-g-blue" />
               <span>
                 <strong className="font-medium">Run by students, supported by Google.</strong> The chapter is organised by student
@@ -189,7 +189,7 @@ export default function AboutPage() {
           <div aria-hidden="true" className="relative hidden lg:block">
             <StarMotif size={56} className="absolute -top-8 right-6 animate-float" />
             <HalfDiscMotif size={84} color="#4285f4" className="absolute -bottom-6 -left-4 animate-float [animation-delay:-2s]" />
-            <div className="pop-in" style={{ "--d": "300ms" } as CSSProperties}>
+            <div className="pop-in" style={{ "--d": "150ms" } as CSSProperties}>
               <CodeWindow className="rotate-2" />
             </div>
           </div>

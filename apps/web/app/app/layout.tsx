@@ -23,7 +23,7 @@ export const metadata: Metadata = {
  */
 export default function MemberLayout({ children }: LayoutProps<"/app">) {
   return (
-    <div className="min-h-dvh bg-off-white bg-dots lg:flex">
+    <div className="pass-shell min-h-dvh bg-off-white bg-dots lg:flex">
       {/* Launchpad intro: once per session, skipped for reduced motion (see launch-screen.tsx). */}
       <LaunchScreen label="GDG Pass" />
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-white">
@@ -34,12 +34,10 @@ export default function MemberLayout({ children }: LayoutProps<"/app">) {
           {/* min-h-0 + overflow: on short laptop screens (e.g. 1366×768) the nav would push the user row and sign-out below the fold. */}
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto rounded-[var(--radius-card)] border-2 border-ink bg-white p-4 shadow-hard">
             {/* Plain <a>: the site is another app, so this is a full navigation (and a view transition). */}
-            <a href="/" className="flex items-center gap-2 rounded-xl p-1" aria-label="Back to the GDG GEU site">
-              <GdgLogo className="h-6 w-auto" />
-              <span className="leading-tight">
-                <span className="block text-lg font-medium">GDG Pass</span>
-                <span className="block font-mono text-[11px] text-ink-muted uppercase">Graphic Era University</span>
-              </span>
+            {/* The logo lockup already names the university, so the app name sits under it on its own. */}
+            <a href="/" className="block rounded-xl p-1" aria-label="Back to the GDG GEU site">
+              <GdgLogo className="h-9 w-auto max-w-full" />
+              <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-ink px-3 py-0.5 font-mono text-xs tracking-wide text-white uppercase">GDG Pass</span>
             </a>
             {/* usePathname needs a Suspense boundary on dynamic routes; the fallback is the same nav without a highlight. */}
             <Suspense fallback={<RailNavList pathname="" />}>
@@ -64,7 +62,7 @@ export default function MemberLayout({ children }: LayoutProps<"/app">) {
             <MobileUser />
           </Suspense>
         </header>
-        <main id="main" className="mx-auto w-full max-w-6xl px-4 pt-6 pb-28 sm:px-6 lg:px-8 lg:pt-8 lg:pb-12">
+        <main id="main" className="mx-auto w-full max-w-6xl px-4 pt-6 pb-28 sm:px-6 lg:px-8 lg:pt-8 lg:pb-28">
           {children}
         </main>
       </div>
