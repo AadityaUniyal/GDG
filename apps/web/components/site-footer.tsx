@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { mainNav, footerNav, socialLinks } from "./nav";
+import { communityLink, mainNav, footerNav, socialLinks } from "./nav";
 import { BrandBar } from "@gdg/ui/brand/brand-bar";
 import { GdgLogo } from "@gdg/ui/brand/brand-lockup";
 
@@ -16,7 +16,7 @@ export function SiteFooter() {
             </p>
           </div>
           <FooterList title="Explore" items={mainNav.map((i) => ({ ...i, external: false }))} />
-          <FooterList title="Community" items={footerNav.map((i) => ({ ...i, external: false }))} />
+          <FooterList title="Community" items={[{ ...communityLink, external: true }, ...footerNav.map((i) => ({ ...i, external: false }))]} />
           <FooterList title="Follow" items={socialLinks.map((s) => ({ ...s, external: true }))} />
         </div>
         <Slogan />

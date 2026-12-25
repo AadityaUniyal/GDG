@@ -9,17 +9,18 @@ import { getCurrentUser } from "@gdg/core/lib/auth/session";
 import { db } from "@gdg/core/lib/db";
 import { getEvent } from "@gdg/core/modules/events";
 import { canEditHub, getHubAccess, type HubAccess } from "@gdg/core/modules/hub";
+import { hubTeamHref } from "@/lib/event-href";
 
 /** What the hub knows about a visitor: the event access, or "signed_out" for someone not signed in. */
 export type HubVisitorAccess = HubAccess | { kind: "none"; reason: "signed_out" };
 
 /**
- * The team's "view as" preview: a cookie scoped to one hub's path, so it never leaks into other events. Only honoured
- * for real team members, and it only ever narrows what they see (participant: their own registration; visitor: the
- * lobby). Actions keep checking the real access on the server.
+ * The hub always opens the way participants see it, for everyone: a team member who registered sees their own
+ * participant hub, one who didn't sees the lobby. The team view (organiser tools, review queues, the Organise tab) is
+ * opt-in: a cookie scoped to one hub's path, set from the Console ("Open as team") or the hub's own "Team view"
+ * button, and only honoured for the event's real team. Actions keep checking the real access on the server.
  */
-export const HUB_PREVIEW_COOKIE = "hub-preview";
-export type HubPreview = "participant" | "visitor";
+export const HUB_VIEW_COOKIE = "hub-view";
 
 /**
  * Everything an event hub page needs about the event and the visitor, once per request (the layout and the page
@@ -27,7 +28,8 @@ export type HubPreview = "participant" | "visitor";
  * Events without one keep using their public page. Reads cookies: call inside <Suspense>.
  *
  * The hub is the event's front door: anyone may open /e/slug. Visitors who can't be inside yet (signed out, not
- * registered, waitlisted) see the lobby, which tells them about the event and takes registrations.
+ * registered, waitlisted) see the lobby, which tells them about the event and takes registrations. The team sees the
+ * participant side too unless they switched to the team view (HUB_VIEW_COOKIE).
  */
 export const getHub = cache(async (slug: string) => {
   // Per-visitor and time-dependent (sessions, today's banner): always rendered at request time.
@@ -42,15 +44,13 @@ export const getHub = cache(async (slug: string) => {
     ? await getHubAccess(db, event.id, user.id, await getUserRoles(user.id))
     : { kind: "none", reason: "signed_out" };
   let access: HubVisitorAccess = realAccess;
-  let preview: HubPreview | null = null;
+  let teamView = false;
   if (realAccess.kind === "staff") {
-    const wanted = (await cookies()).get(HUB_PREVIEW_COOKIE)?.value;
-    if (wanted === "visitor") {
-      preview = "visitor";
-      access = { kind: "none", reason: "not_registered" };
-    } else if (wanted === "participant" && realAccess.registrationId) {
-      preview = "participant";
-      access = { kind: "participant", registrationId: realAccess.registrationId };
+    teamView = (await cookies()).get(HUB_VIEW_COOKIE)?.value === "team";
+    if (!teamView) {
+      access = realAccess.registrationId
+        ? { kind: "participant", registrationId: realAccess.registrationId }
+        : { kind: "none", reason: "not_registered" };
     }
   }
   return {
@@ -63,10 +63,10 @@ export const getHub = cache(async (slug: string) => {
     isStaff: access.kind === "staff",
     /** Staff and participants: anyone who may see the inside of the hub. */
     inside: access.kind !== "none",
-    /** The team member's own access, whatever they are previewing. */
+    /** The visitor's own access, whichever view they are in. */
     realAccess,
-    /** Set while a team member views the hub as a participant or a visitor. */
-    preview,
+    /** A team member who switched to the team view. */
+    teamView,
   };
 });
 export type Hub = Awaited<ReturnType<typeof getHub>>;
@@ -77,6 +77,8 @@ export type Hub = Awaited<ReturnType<typeof getHub>>;
  */
 export async function requireHubPart(slug: string, part: "sessions" | "projects" | "tasks" | "leaderboard" | "organise") {
   const found = await getHub(slug);
+  // The team's tools open the team view on the way in, so a bookmarked Organise link still works.
+  if (part === "organise" && found.realAccess.kind === "staff" && !found.teamView) redirect(hubTeamHref(slug, `/e/${slug}/organise`));
   if (!found.inside || !found.user) redirect(`/e/${slug}`);
   const hub = { ...found, user: found.user };
   const f = hub.features;

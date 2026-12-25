@@ -6,7 +6,7 @@ import { eventDayNumber, featuredSession, listHubSessions, listTasksForParticipa
 import { cn } from "@gdg/ui/ui/cn";
 import { HubBottomBar, HubTabs, type HubTab } from "@/components/hub/hub-tabs";
 import { HubLobby } from "@/components/hub/lobby";
-import { setHubPreviewAction } from "./preview-actions";
+import { setHubTeamViewAction } from "./view-actions";
 import { CommitDrift, HubWordmark } from "@/components/hub/world";
 import { Pixel } from "@/components/hub/pixel";
 import { getHub, HUB_COLOUR, type Hub } from "@/lib/hub";
@@ -18,8 +18,10 @@ export async function generateMetadata({ params }: LayoutProps<"/e/[slug]">): Pr
 }
 
 /**
- * Event hub (/e/[slug]): one event's own space. Inside: confirmed participants and the event's team. Everyone else
- * (signed out, not registered, waitlisted) gets the lobby, which shows the event in its own look and takes registrations.
+ * Event hub (/e/[slug]): one event's own space, always opened the way participants see it. Inside: confirmed
+ * participants (the team too, through their own registration). Everyone else (signed out, not registered, waitlisted)
+ * gets the lobby, which shows the event in its own look and takes registrations. The team's tools are behind the
+ * opt-in team view.
  */
 export default function HubLayout({ children, params }: LayoutProps<"/e/[slug]">) {
   return (
@@ -80,19 +82,15 @@ async function HubFrame({ params, children }: { params: LayoutProps<"/e/[slug]">
   const real = hub.realAccess;
   return (
     <>
-      {hub.preview && (
-        // The team's "view as" preview: always visible, always one click from the team view.
+      {hub.teamView && (
+        // The team view is opt-in and always one click from what participants see.
         <div role="status" className="border-b-2 border-ink bg-g-yellow px-4 py-2">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 text-sm">
-            <span className="rounded-full border-2 border-ink bg-white px-2.5 py-0.5 font-mono text-xs font-bold uppercase">Preview</span>
-            <span className="min-w-0 flex-1">
-              {hub.preview === "participant"
-                ? "You're seeing the hub as a participant, through your own registration. What you do here is real: attendance, tasks and points count."
-                : "You're seeing what a visitor who hasn't registered sees. The register box shows your own registration."}
-            </span>
-            <form action={setHubPreviewAction.bind(null, slug, null)}>
+            <span className="rounded-full border-2 border-ink bg-white px-2.5 py-0.5 font-mono text-xs font-bold uppercase">Team view</span>
+            <span className="min-w-0 flex-1">You&apos;re seeing the organiser tools. Participants never see this strip, the Organise tab or the review queues.</span>
+            <form action={setHubTeamViewAction.bind(null, slug, false)}>
               <button type="submit" className="inline-flex min-h-9 items-center rounded-full border-2 border-ink bg-ink px-4 font-medium text-white hover:bg-black">
-                Back to team view
+                See it as participants do
               </button>
             </form>
           </div>
@@ -112,33 +110,17 @@ async function HubFrame({ params, children }: { params: LayoutProps<"/e/[slug]">
               {access.kind === "staff" && (
                 <span className="rounded-full border-2 border-ink bg-g-yellow px-3 py-1 font-mono text-xs font-bold uppercase">{STAFF_LABEL[access.role]}</span>
               )}
-              {real.kind === "staff" && !hub.preview && (
-                // "View as": check what participants and visitors see without a second account.
-                <details className="group relative">
-                  <summary className="inline-flex min-h-9 cursor-pointer list-none items-center gap-1 rounded-full border-2 border-ink bg-white px-3 text-sm font-medium hover:bg-off-white [&::-webkit-details-marker]:hidden">
-                    View as <span aria-hidden className="transition-transform group-open:rotate-180">▾</span>
-                  </summary>
-                  <div className="absolute right-0 z-30 mt-2 w-64 rounded-xl border-2 border-ink bg-white p-2 shadow-hard">
-                    <form action={setHubPreviewAction.bind(null, slug, "participant")}>
-                      <button
-                        type="submit"
-                        disabled={!real.registrationId}
-                        className="w-full rounded-lg px-3 py-2 text-left hover:bg-off-white disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-transparent"
-                      >
-                        <span className="block font-medium">A participant</span>
-                        <span className="block text-xs text-ink-muted">
-                          {real.registrationId ? "The hub through your own registration." : "Register for the event first: the preview uses your own registration."}
-                        </span>
-                      </button>
-                    </form>
-                    <form action={setHubPreviewAction.bind(null, slug, "visitor")}>
-                      <button type="submit" className="w-full rounded-lg px-3 py-2 text-left hover:bg-off-white">
-                        <span className="block font-medium">A visitor</span>
-                        <span className="block text-xs text-ink-muted">The lobby people see before they register.</span>
-                      </button>
-                    </form>
-                  </div>
-                </details>
+              {real.kind === "staff" && !hub.teamView && (
+                // Only the event's team sees this: everyone, the team included, opens the hub as participants see it.
+                <form action={setHubTeamViewAction.bind(null, slug, true)}>
+                  <button
+                    type="submit"
+                    title="Open the organiser tools for this event"
+                    className="inline-flex min-h-9 items-center gap-1 rounded-full border-2 border-dashed border-ink/60 bg-white/70 px-3 text-sm font-medium text-ink-muted hover:border-solid hover:border-ink hover:bg-white hover:text-ink"
+                  >
+                    Team view
+                  </button>
+                </form>
               )}
               {/* Plain link: GDG Pass is another app on the same domain (full page load). */}
               <a href="/app/events" className="inline-flex min-h-9 items-center gap-1 rounded-full border-2 border-transparent px-3 text-sm font-medium hover:border-ink hover:bg-white">

@@ -23,7 +23,7 @@ import {
 } from "@gdg/ui/ui/illustrations";
 import { MonoLabel } from "@gdg/ui/ui/mono-label";
 import { NotchCard } from "@gdg/ui/ui/notch-card";
-import { socialLinks } from "@/components/nav";
+import { communityLink, socialLinks } from "@/components/nav";
 import { getLiveEvent, getNextStartingEvent, getStats, getUpcomingEvents } from "@gdg/core/modules/events";
 import { getShowcase } from "@gdg/core/modules/projects";
 import { ProjectCard } from "@/components/project-card";
@@ -78,6 +78,7 @@ const steps = [
 ] as const;
 
 const instagram = socialLinks.find((s) => s.label === "Instagram");
+const linkedin = socialLinks.find((s) => s.label === "LinkedIn");
 
 export default function HomePage() {
   return (
@@ -124,8 +125,9 @@ export default function HomePage() {
                   </ButtonLink>
                 </Magnetic>
                 <Magnetic>
-                  <ButtonLink href="/login" size="lg" variant="secondary">
+                  <ButtonLink href={communityLink.href} size="lg" variant="secondary" target="_blank" rel="noopener noreferrer">
                     Join the community
+                    <span className="sr-only">on WhatsApp (opens in a new tab)</span>
                   </ButtonLink>
                 </Magnetic>
               </div>
@@ -254,8 +256,9 @@ export default function HomePage() {
               </p>
               <div className="mt-8 flex flex-wrap justify-center gap-3">
                 <Magnetic>
-                  <ButtonLink href="/login" size="lg" variant="pop">
+                  <ButtonLink href={communityLink.href} size="lg" variant="pop" target="_blank" rel="noopener noreferrer">
                     Join the community
+                    <span className="sr-only">on WhatsApp (opens in a new tab)</span>
                   </ButtonLink>
                 </Magnetic>
                 {instagram ? (
@@ -268,6 +271,19 @@ export default function HomePage() {
                     >
                       Follow @gdg.geu
                       <span className="sr-only">on Instagram (opens in a new tab)</span>
+                    </a>
+                  </Magnetic>
+                ) : null}
+                {linkedin ? (
+                  <Magnetic>
+                    <a
+                      href={linkedin.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="press inline-flex min-h-11 items-center justify-center gap-2 rounded-full border-2 border-ink bg-g-blue-pastel px-7 py-3 text-lg font-medium transition-[transform,background-color] hover:bg-white [--press:var(--color-ink)]"
+                    >
+                      Follow on LinkedIn
+                      <span className="sr-only">(opens in a new tab)</span>
                     </a>
                   </Magnetic>
                 ) : null}

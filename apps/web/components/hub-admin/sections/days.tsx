@@ -1,6 +1,7 @@
 import { EVENT_COLOURS, PIXEL_MOODS, resolveTheme } from "@gdg/core/db/schema";
 import { db } from "@gdg/core/lib/db";
 import { listEventDays, listHubSessions, listTasksForStaff, removeDayAction, saveDayAction, type HubDay } from "@gdg/core/modules/hub";
+import { hubTeamHref } from "@/lib/event-href";
 import { dayLabel, eventDates } from "@/lib/hub-format";
 import { ActionButton, ActionForm } from "../kit";
 import { field, hint, label, panel } from "../styles";
@@ -143,7 +144,8 @@ function DayFields({
 export async function DaysSection({ event }: { event: HubEvent }) {
   const [days, tasks, sessions] = await Promise.all([listEventDays(db, event.id), listTasksForStaff(db, event.id), listHubSessions(db, event.id)]);
   const targets: Targets = { tasks: tasks.map((t) => ({ id: t.id, title: t.title })), sessions: sessions.map((x) => ({ id: x.id, title: `${sessionDay.format(x.startsAt)} · ${x.title}` })) };
-  const previewHref = (d: Pick<HubDay, "slot" | "day">) => `/e/${event.slug}?day=${d.slot === "day" ? d.day : d.slot}`;
+  // Banner previews are a team tool, so they open the hub in the team view.
+  const previewHref = (d: Pick<HubDay, "slot" | "day">) => hubTeamHref(event.slug, `/e/${event.slug}?day=${d.slot === "day" ? d.day : d.slot}`);
   const dates = eventDates(event.startsAt, event.endsAt);
   const git = resolveTheme(event.theme).skin === "git";
   const used = new Set(days.map((d) => (d.slot === "day" ? `day:${d.day}` : d.slot)));
