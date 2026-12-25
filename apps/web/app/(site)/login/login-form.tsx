@@ -10,18 +10,22 @@ type Props = { google: boolean; devLogin: boolean };
 
 /** Reads where to go after sign-in from ?next=. Needs a Suspense boundary (it reads the URL). */
 export function LoginFormFromUrl(props: Props) {
-  return <LoginForm {...props} next={safeNext(useSearchParams().get("next"))} />;
+  const params = useSearchParams();
+  return <LoginForm {...props} next={safeNext(params.get("next"))} signedOut={params.get("signedout") === "1"} />;
 }
+
+/** The plain dashboard destination gets ?from=signin, so staff are asked "Console or GDG Pass?" (see /dashboard). */
+const afterSignIn = (next: string) => (next === "/dashboard" ? "/dashboard?from=signin" : next);
 
 /** The form itself. Rendered with the default destination as the Suspense fallback, so the sign-in
  * button is in the first HTML instead of appearing only once JavaScript has loaded. */
-export function LoginForm({ google, devLogin, next = safeNext(null) }: Props & { next?: string }) {
+export function LoginForm({ google, devLogin, next = safeNext(null), signedOut = false }: Props & { next?: string; signedOut?: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   async function signInWithGoogle() {
     setPending(true);
-    const { error } = await authClient.signIn.social({ provider: "google", callbackURL: next });
+    const { error } = await authClient.signIn.social({ provider: "google", callbackURL: afterSignIn(next) });
     if (error) {
       setError(error.message ?? "Google sign-in failed");
       setPending(false);
@@ -42,11 +46,16 @@ export function LoginForm({ google, devLogin, next = safeNext(null) }: Props & {
       return;
     }
     // Full navigation: `next` is often /app or /admin, which are separate apps the client router can't reach.
-    window.location.assign(next);
+    window.location.assign(afterSignIn(next));
   }
 
   return (
     <div className="mt-8 space-y-8">
+      {signedOut && (
+        <p role="status" className="rounded-xl border-2 border-ink bg-g-green-pastel px-4 py-3 font-medium">
+          You&apos;re signed out. Sign in again whenever you like.
+        </p>
+      )}
       {google ? (
         <Button onClick={signInWithGoogle} disabled={pending} size="lg" className="w-full">
           Continue with Google

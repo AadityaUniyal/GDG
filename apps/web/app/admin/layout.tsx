@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { permissionsFor } from "@gdg/core/lib/auth/permissions";
+import { roleLabel } from "@gdg/core/lib/auth/role-info";
 import { getViewer } from "@gdg/core/lib/auth/rbac";
 import { LaunchScreen } from "@gdg/ui/motion/launch-screen";
 import { cn } from "@gdg/ui/ui/cn";
 import { CIcon } from "@/components/console/icons";
 import { MobileMenu } from "@/components/console/mobile-menu";
 import { ConsoleNav, ConsoleNavList } from "@/components/console/nav";
+import { SignOutButton } from "@/components/sign-out-button";
 // Console-only styles. Imported here (not in the root globals) so they load only on these pages, as before the merge.
 import "./console.css";
 
@@ -105,9 +107,13 @@ async function RailUser() {
   if (!viewer) return null;
   const staffRoles = viewer.roles.filter((r) => r !== "member");
   return (
-    <div className="mt-2 rounded-xl bg-white/5 px-3 py-2.5">
-      <p className="truncate text-sm font-medium">{viewer.user.name}</p>
-      <p className="font-mono text-[10px] tracking-widest text-g-yellow-ht uppercase">{staffRoles.join(" · ") || "member"}</p>
+    <div className="mt-2 rounded-xl bg-white/5 p-1.5">
+      <div className="px-1.5 pt-1 pb-2">
+        <p className="truncate text-sm font-medium">{viewer.user.name}</p>
+        <p className="truncate text-xs text-white/55">{viewer.user.email}</p>
+        <p className="mt-1 font-mono text-[10px] tracking-widest text-g-yellow-ht uppercase">{staffRoles.map(roleLabel).join(" · ") || "Member"}</p>
+      </div>
+      <SignOutButton variant="rail" />
     </div>
   );
 }

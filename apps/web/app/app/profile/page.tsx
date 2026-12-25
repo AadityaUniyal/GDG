@@ -5,7 +5,7 @@ import { computeBadges } from "@gdg/core/modules/progress";
 import { PageHeader, Skeleton } from "@/components/pass/page-header";
 import { getMember, getProgress } from "@/lib/member";
 import { ProfileForm } from "./profile-form";
-import { SignOutButton } from "../sign-out-button";
+import { SignOutButton } from "@/components/sign-out-button";
 
 export const metadata: Metadata = { title: "Profile & portfolio" };
 

@@ -3,7 +3,7 @@ import { siteUrl } from "@gdg/core/lib/site";
 
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: [{ userAgent: "*", allow: "/", disallow: ["/admin", "/app", "/dashboard", "/api/", "/login", "/design"] }],
+    rules: [{ userAgent: "*", allow: "/", disallow: ["/admin", "/app", "/dashboard", "/continue", "/api/", "/login", "/design"] }],
     sitemap: `${siteUrl}/sitemap.xml`,
   };
 }

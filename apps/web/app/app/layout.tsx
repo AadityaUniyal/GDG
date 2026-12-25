@@ -6,7 +6,7 @@ import { LaunchScreen } from "@gdg/ui/motion/launch-screen";
 import { Icon } from "@/components/icons";
 import { RailNav, RailNavList, TabBar, TabBarList } from "@/components/shell/nav";
 import { LevelRing } from "@/components/pass/level-ring";
-import { SignOutButton } from "./sign-out-button";
+import { SignOutButton } from "@/components/sign-out-button";
 import { getMember, getProgress } from "@/lib/member";
 // GDG Pass-only styles. Imported here (not in the root globals) so they load only on these pages, as before the merge.
 import "./pass.css";
@@ -96,7 +96,7 @@ async function RailUser() {
             Lv {level.level} · {level.name}
           </p>
         </div>
-        <SignOutButton compact />
+        <SignOutButton variant="compact" />
       </div>
     </div>
   );
