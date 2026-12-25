@@ -29,10 +29,14 @@ export type Squad = {
 
 export const TEAM_TERM = "2026–27";
 
-/** Three organizer frames, kept empty until the organizers are announced. */
-export const ORGANIZER_SLOTS = 3;
-
 const p = (slug: string) => `/team/${slug}.webp`;
+
+/** Student organizers, in the order they hang on the rail. Photos sent by the chapter lead, Dec 2026. */
+export const ORGANIZERS: Member[] = [
+  { name: "Aaditya Uniyal", role: "Organizer", photo: p("aaditya-uniyal"), campus: "GEU Dehradun" },
+  { name: "Rachna Bhandari", role: "Organizer", photo: p("rachna-bhandari"), campus: "GEHU Haldwani" },
+  { name: "Riya Bisht", role: "Organizer", photo: p("riya-bisht"), campus: "GEHU Dehradun" },
+];
 
 /** Order on the page. Tones alternate so neighbouring sections never share a colour. */
 export const SQUADS: Squad[] = [

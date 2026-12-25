@@ -45,6 +45,7 @@ function plaqueFor(person?: Member) {
   if (!person) return { label: "Organizer", lead: false };
   if (/\blead$/i.test(person.role)) return { label: "★ Team lead", lead: true };
   if (/^mentor$/i.test(person.role)) return { label: "★ Mentor", lead: true };
+  if (/^organizer$/i.test(person.role)) return { label: "★ Organizer", lead: true };
   return { label: "Core team", lead: false };
 }
 

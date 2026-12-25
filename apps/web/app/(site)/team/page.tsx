@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import { socialLinks } from "@/components/nav";
 import { LanyardBadge, TONE } from "@/components/team/lanyard-badge";
-import { MENTORS, ORGANIZER_SLOTS, SQUADS, TEAM_TERM, type Squad } from "@/lib/team-roster";
+import { MENTORS, ORGANIZERS, SQUADS, TEAM_TERM, type Squad } from "@/lib/team-roster";
 import { Magnetic } from "@gdg/ui/motion/magnetic";
 import { PointerSection } from "@gdg/ui/motion/pointer-section";
 import { ButtonLink } from "@gdg/ui/ui/button";
@@ -190,13 +190,21 @@ export default async function TeamPage() {
           </h2>
           <div aria-hidden="true" className="badge-rail mx-auto mt-4 h-4 max-w-4xl rounded-md border-2 border-ink" />
           <ul className="mt-1 flex flex-wrap justify-center gap-x-12 gap-y-8">
-            {Array.from({ length: ORGANIZER_SLOTS }, (_, i) => (
-              <li key={i}>
-                <LanyardBadge tone={(["blue", "red", "green"] as const)[i % 3]} index={i} strap={40 + (i === 1 ? 34 : 0)} entrance="load" beam={false} />
+            {ORGANIZERS.map((m, i) => (
+              <li key={m.name}>
+                <LanyardBadge
+                  person={m}
+                  tone={(["blue", "red", "green"] as const)[i % 3]}
+                  index={i}
+                  strap={40 + (i === 1 ? 34 : 0)}
+                  entrance="load"
+                  beam={false}
+                  priority
+                />
               </li>
             ))}
           </ul>
-          <p className="mt-8 text-center text-ink-muted">The {TEAM_TERM} organizers will be announced soon.</p>
+          <p className="mt-8 text-center text-ink-muted">The student organizers leading GDG on Campus GEU in {TEAM_TERM}.</p>
         </section>
       </PointerSection>
 
