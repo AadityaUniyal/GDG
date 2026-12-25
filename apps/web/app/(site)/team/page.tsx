@@ -70,15 +70,15 @@ function SquadSection({ squad, n }: { squad: Squad; n: number }) {
           </div>
 
           {/* Leads first and larger; core members follow at a smaller size, so the order reads lead → member. */}
-          <ul className="mt-4 flex flex-wrap items-start justify-center gap-x-6 gap-y-6 sm:justify-start">
+          <ul className="mt-4 flex flex-wrap items-start justify-center gap-x-9 gap-y-8 sm:justify-start">
             {squad.leads.map((m, i) => (
               <li key={m.name}>
-                <LanyardBadge person={m} tone={squad.tone} index={i} strap={strapFor(i)} />
+                <LanyardBadge person={m} team={squad.word ?? squad.name} tone={squad.tone} index={i} strap={strapFor(i)} />
               </li>
             ))}
             {squad.members.map((m, i) => (
               <li key={m.name}>
-                <LanyardBadge person={m} tone={squad.tone} size="md" index={squad.leads.length + i} strap={strapFor(squad.leads.length + i) + 30} />
+                <LanyardBadge person={m} team={squad.word ?? squad.name} tone={squad.tone} size="md" index={squad.leads.length + i} strap={strapFor(squad.leads.length + i) + 30} />
               </li>
             ))}
           </ul>
