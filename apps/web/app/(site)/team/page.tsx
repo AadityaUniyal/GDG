@@ -1,67 +1,90 @@
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import { socialLinks } from "@/components/nav";
+import { BadgeDefs, LanyardBadge, TONE } from "@/components/team/lanyard-badge";
+import { MENTORS, ORGANIZER_SLOTS, SQUADS, TEAM_TERM, type Squad } from "@/lib/team-roster";
 import { Magnetic } from "@gdg/ui/motion/magnetic";
 import { PointerSection } from "@gdg/ui/motion/pointer-section";
-import { Tilt } from "@gdg/ui/motion/tilt";
 import { ButtonLink } from "@gdg/ui/ui/button";
 import { DotsMotif, HalfDiscMotif, SlashesMotif, SparkleMotif, StarMotif } from "@gdg/ui/ui/illustrations";
 import { MonoLabel } from "@gdg/ui/ui/mono-label";
-import { PersonAvatar as Avatar, TONES, type Person } from "@gdg/ui/team/person-avatar";
-import { getAlumni, getCurrentTeam, getOpenOpenings } from "@gdg/core/modules/members";
+import { getAlumni, getOpenOpenings } from "@gdg/core/modules/members";
 import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Team",
-  description: "Meet the organizers and core team of GDG on Campus Graphic Era University.",
+  description: "Meet the organizers, core team and mentor of GDG on Campus Graphic Era University.",
 };
 
-const domainOrder = ["leadership", "faculty", "tech", "events", "design", "content", "pr", "ops"];
 const domainLabel: Record<string, string> = {
   leadership: "Organizers", faculty: "Faculty advisor", tech: "Tech", events: "Events",
   design: "Design", content: "Content", pr: "Outreach & PR", ops: "Operations",
 };
 
-function OrganizerCard({ person, i }: { person: Person; i: number }) {
-  const tone = TONES[i % TONES.length];
+const strapFor = (i: number) => 52 + ((i * 37) % 3) * 14;
+
+/**
+ * Cards flow and grow to fill each row, sized by headcount: one person ~20rem, two ~34rem, three or more full
+ * width. Rows pack themselves (three singles side by side, a single beside a pair) with no empty cells.
+ */
+const headcount = (s: Squad) => s.leads.length + s.members.length;
+const isWide = (s: Squad) => headcount(s) > 2;
+const basis = (s: Squad) => (isWide(s) ? "basis-full" : headcount(s) === 2 ? "basis-full lg:basis-[34rem]" : "basis-full sm:basis-[20rem]");
+
+function SquadSection({ squad, n }: { squad: Squad; n: number }) {
+  const t = TONE[squad.tone];
+  const wide = isWide(squad);
+  // The vertical word needs a column; skip it where three large lead badges already fill the row.
+  const word = wide && squad.leads.length < 3;
+  const count = [
+    `${squad.leads.length} ${squad.leads.length === 1 ? "lead" : "leads"}`,
+    squad.members.length > 0 && `${squad.members.length} core ${squad.members.length === 1 ? "member" : "members"}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
-    <div className={`pop-in ${tone.tilt} transition-transform duration-300 hover:rotate-0`} style={{ "--d": `${150 + i * 120}ms` } as CSSProperties}>
-      <Tilt className="rounded-[2rem]">
-        <article
-          className={`relative overflow-hidden rounded-[2rem] border-2 border-ink ${tone.pastel} p-6 shadow-hard transition-shadow hover:shadow-hard-lg`}
-        >
-          <div aria-hidden="true" className="absolute inset-0 bg-dots opacity-60" />
-          <div className="relative flex flex-col items-center text-center">
-            <div className="relative">
-              <Avatar person={person} tone={tone} size={132} />
-              <StarMotif size={34} color={tone.ht} className="absolute -top-2 -left-3 animate-spin-slow" />
-            </div>
-            <h3 className="mt-5 text-2xl font-medium">{person.name}</h3>
-            <p
-              className="mt-2 rounded-full border-2 border-ink bg-white px-3 py-0.5 font-mono text-xs tracking-wide uppercase"
-              style={{ color: "#1e1e1e" }}
-            >
-              {person.title}
-            </p>
-            <p className="mt-3 text-sm text-ink-muted">GDG on Campus · Graphic Era University</p>
-            {(person.githubUrl || person.linkedinUrl) && (
-              <p className="mt-3 flex gap-4 text-sm font-medium">
-                {person.githubUrl && (
-                  <a className="underline underline-offset-4" href={person.githubUrl} rel="noopener noreferrer">
-                    GitHub
-                  </a>
-                )}
-                {person.linkedinUrl && (
-                  <a className="underline underline-offset-4" href={person.linkedinUrl} rel="noopener noreferrer">
-                    LinkedIn
-                  </a>
-                )}
+    <section
+      id={squad.id}
+      aria-labelledby={`${squad.id}-h`}
+      className={`relative grow scroll-mt-24 overflow-hidden rounded-[2rem] border-2 border-ink ${t.pastel} p-5 sm:p-7 ${basis(squad)}`}
+    >
+      <div aria-hidden="true" className="absolute inset-0 bg-dots opacity-40" />
+      <div className={`relative grid gap-6 ${word ? "md:grid-cols-[4.5rem_1fr]" : ""}`}>
+        {word && (
+          <p aria-hidden="true" className="squad-word hidden self-start text-7xl font-bold uppercase md:block" style={{ "--word": t.hex } as CSSProperties}>
+            {squad.word ?? squad.name}
+          </p>
+        )}
+        <div>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="font-mono text-sm tracking-wide text-ink-muted uppercase">
+                {String(n).padStart(2, "0")} / {String(SQUADS.length).padStart(2, "0")}
               </p>
-            )}
+              <h3 id={`${squad.id}-h`} className="mt-1 flex items-center gap-3 text-3xl font-medium">
+                <span aria-hidden="true" className={`size-4 shrink-0 rounded-full border-2 border-ink ${t.card}`} />
+                {squad.name}
+              </h3>
+            </div>
+            <p className="rounded-full border-2 border-ink bg-white px-3 py-1 text-sm font-medium">{count}</p>
           </div>
-        </article>
-      </Tilt>
-    </div>
+
+          {/* Leads first and larger; core members follow at a smaller size, so the order reads lead → member. */}
+          <ul className="mt-4 flex flex-wrap items-start justify-center gap-x-6 gap-y-6 sm:justify-start">
+            {squad.leads.map((m, i) => (
+              <li key={m.name}>
+                <LanyardBadge person={m} tone={squad.tone} index={i} strap={strapFor(i)} />
+              </li>
+            ))}
+            {squad.members.map((m, i) => (
+              <li key={m.name}>
+                <LanyardBadge person={m} tone={squad.tone} size="md" index={squad.leads.length + i} strap={strapFor(squad.leads.length + i) + 30} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -70,15 +93,12 @@ const CLOSES = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short"
 const instagram = socialLinks.find((s) => s.label === "Instagram");
 
 export default async function TeamPage() {
-  const [{ term, members }, openings, alumni] = await Promise.all([getCurrentTeam(), getOpenOpenings(), getAlumni()]);
-  const organizers = members.filter((m) => m.domain === "leadership");
-  const groups = domainOrder
-    .filter((d) => d !== "leadership")
-    .map((d) => ({ domain: d, people: members.filter((m) => m.domain === d) }))
-    .filter((g) => g.people.length > 0);
+  const [openings, alumni] = await Promise.all([getOpenOpenings(), getAlumni()]);
+  const people = SQUADS.reduce((n, s) => n + s.leads.length + s.members.length, 0);
 
   return (
     <>
+      <BadgeDefs />
       <PointerSection aria-labelledby="team-title" className="relative overflow-hidden border-b-2 border-ink bg-g-yellow-pastel">
         <div aria-hidden="true" className="absolute inset-0 bg-dots" />
         <div aria-hidden="true" className="absolute inset-0 bg-dots-spot" />
@@ -92,55 +112,99 @@ export default async function TeamPage() {
           <SparkleMotif size={40} />
         </div>
 
-        <div className="relative mx-auto max-w-6xl px-4 pt-14 pb-10 text-center sm:px-6">
-          <MonoLabel className="rise-in">Core team · {term}</MonoLabel>
+        <div className="relative mx-auto max-w-6xl px-4 pt-14 pb-8 text-center sm:px-6">
+          <MonoLabel className="rise-in">Meet the team · {TEAM_TERM}</MonoLabel>
           <h1 id="team-title" className="rise-in mt-3 text-5xl font-medium tracking-tight sm:text-6xl" style={{ "--d": "80ms" } as CSSProperties}>
             The humans behind <span className="marker marker-draw">the chapter</span>
           </h1>
           <p className="rise-in mx-auto mt-5 max-w-xl text-lg text-ink-muted" style={{ "--d": "160ms" } as CSSProperties}>
-            Students who plan the workshops, book the labs, chase the speakers and stay back to pack up the chairs.
+            Students who plan the workshops, chase the speakers, design the posters and keep every session running.
           </p>
+          <nav aria-label="On this page" className="rise-in mt-7 flex flex-wrap justify-center gap-2" style={{ "--d": "240ms" } as CSSProperties}>
+            {[
+              ["#organizers", "Organizers"],
+              ["#team", `Team · ${people}`],
+              ["#mentor", "Mentor"],
+            ].map(([href, label]) => (
+              <a key={href} href={href} className="inline-flex min-h-10 items-center rounded-full border-2 border-ink bg-white px-4 font-medium transition-[translate,box-shadow] hover:-translate-y-0.5 hover:shadow-hard">
+                {label}
+              </a>
+            ))}
+          </nav>
         </div>
 
-        <div className="relative mx-auto max-w-6xl px-4 pb-16 sm:px-6">
-          {/* Keeps the outline h1 → h2 → h3 for screen readers; the cards make the heading obvious visually. */}
-          <h2 className="sr-only">{domainLabel.leadership}</h2>
-          {organizers.length === 0 ? (
-            <p className="text-center text-ink-muted">The {term} organizers will be announced soon.</p>
-          ) : (
-            <ul className="stagger mx-auto grid max-w-5xl gap-8 sm:grid-cols-2 lg:grid-cols-3">
-              {organizers.map((p, i) => (
-                <li key={p.id}>
-                  <OrganizerCard person={p} i={i} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+        {/* ---------- Organizers: frames hang from a rail until they're announced ---------- */}
+        <section id="organizers" aria-labelledby="organizers-h" className="relative mx-auto max-w-6xl scroll-mt-24 px-4 pb-16 sm:px-6">
+          <h2 id="organizers-h" className="text-center font-mono text-sm tracking-wide uppercase">
+            Organizers
+          </h2>
+          <div aria-hidden="true" className="badge-rail mx-auto mt-4 h-2.5 max-w-4xl rounded-full border-2 border-ink" />
+          <ul className="-mt-1 flex flex-wrap justify-center gap-x-10 gap-y-8">
+            {Array.from({ length: ORGANIZER_SLOTS }, (_, i) => (
+              <li key={i}>
+                <LanyardBadge tone={(["blue", "red", "green"] as const)[i % 3]} index={i} strap={44 + (i === 1 ? 26 : 0)} entrance="load" />
+              </li>
+            ))}
+          </ul>
+          <p className="mt-8 text-center text-ink-muted">The {TEAM_TERM} organizers will be announced soon.</p>
+        </section>
       </PointerSection>
 
-      {groups.length > 0 && (
-        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-          {groups.map((g) => (
-            <section key={g.domain} aria-labelledby={`d-${g.domain}`} className="mt-10 first:mt-0">
-              <h2 id={`d-${g.domain}`} className="reveal-clip text-2xl font-medium">
-                {domainLabel[g.domain] ?? g.domain}
-              </h2>
-              <ul className="stagger mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {g.people.map((p, i) => (
-                  <li key={p.id} className="flex items-center gap-4 rounded-[var(--radius-tile)] border-2 border-ink bg-white p-4 transition-[translate,box-shadow] duration-200 hover:-translate-y-1 hover:shadow-hard">
-                    <Avatar person={p} tone={TONES[(i + 1) % TONES.length]} size={56} />
-                    <div>
-                      <p className="font-medium">{p.name}</p>
-                      <p className="text-sm text-ink-muted">{p.title}</p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
+      {/* ---------- Team, squad by squad ---------- */}
+      <section id="team" aria-labelledby="team-h" className="relative scroll-mt-20 overflow-x-clip">
+        <div className="border-b-2 border-ink bg-off-white">
+          <nav aria-label="Teams" className="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 py-3 [scrollbar-width:none] sm:px-6 md:flex-wrap md:justify-center md:overflow-visible">
+            {SQUADS.map((s) => (
+              <a
+                key={s.id}
+                href={`#${s.id}`}
+                className="inline-flex min-h-9 shrink-0 items-center gap-2 rounded-full border-2 border-ink bg-white px-3 text-sm font-medium transition-[translate,box-shadow] hover:-translate-y-0.5 hover:shadow-hard"
+              >
+                <span aria-hidden="true" className={`size-2.5 rounded-full ${TONE[s.tone].card}`} />
+                {s.name}
+              </a>
+            ))}
+          </nav>
         </div>
-      )}
+        <div className="mx-auto max-w-6xl px-4 pt-14 sm:px-6">
+          <MonoLabel className="reveal">Core team · {TEAM_TERM}</MonoLabel>
+          <h2 id="team-h" className="reveal-clip mt-2 text-4xl font-medium sm:text-5xl">
+            The team
+          </h2>
+          <p className="reveal mt-3 max-w-2xl text-lg text-ink-muted">
+            {SQUADS.length} teams, each run by its leads with core members alongside.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-6 pb-16">
+            {SQUADS.map((s, i) => (
+              <SquadSection key={s.id} squad={s} n={i + 1} />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ---------- Mentor ---------- */}
+      <section id="mentor" aria-labelledby="mentor-h" className="relative scroll-mt-20 overflow-hidden border-y-2 border-ink bg-ink text-white">
+        <div aria-hidden="true" className="absolute inset-0 bg-dots opacity-20" />
+        <StarMotif size={44} color="#ffd427" className="absolute top-10 right-[10%] hidden animate-spin-slow md:block" />
+        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 sm:px-6 md:grid-cols-[1fr_auto]">
+          <div className="reveal">
+            <MonoLabel className="text-white/70">Mentor</MonoLabel>
+            <h2 id="mentor-h" className="mt-2 text-4xl font-medium sm:text-5xl">
+              In our corner
+            </h2>
+            <p className="mt-4 max-w-md text-lg text-white/80">
+              {MENTORS.map((m) => m.name).join(" and ")} {MENTORS.length === 1 ? "mentors" : "mentor"} the {TEAM_TERM} core team.
+            </p>
+          </div>
+          <ul className="on-dark flex flex-wrap justify-center gap-8">
+            {MENTORS.map((m, i) => (
+              <li key={m.name}>
+                <LanyardBadge person={m} tone="yellow" index={i} strap={70} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
 
       {alumni.length > 0 && (
         <section aria-labelledby="alumni-title" className="border-y-2 border-ink bg-off-white">

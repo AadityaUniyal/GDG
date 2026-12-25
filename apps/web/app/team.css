@@ -1,0 +1,125 @@
+/* /team: lanyard badges. They drop in and settle as they scroll into view, then sway a little, like a
+ * badge hanging from a strap. Everything here is decorative motion and stops under prefers-reduced-motion. */
+
+.badge,
+.badge-swing {
+  transform-origin: 50% 0;
+}
+
+/* Arrival: falls from the rail, overshoots, settles. Scroll-linked where supported; otherwise shown as is. */
+@keyframes badge-drop {
+  0% {
+    opacity: 0;
+    translate: 0 -56px;
+    rotate: -7deg;
+  }
+  55% {
+    opacity: 1;
+    translate: 0 0;
+    rotate: 4deg;
+  }
+  78% {
+    rotate: -1.5deg;
+  }
+  100% {
+    rotate: 0deg;
+  }
+}
+@supports (animation-timeline: view()) {
+  .badge-scroll {
+    animation: badge-drop linear both;
+    animation-timeline: view();
+    animation-range: entry var(--stagger, 0%) entry calc(var(--stagger, 0%) + 60%);
+  }
+}
+/* Above the fold (the organizer rail): plays once on load instead, staggered with --d. */
+.badge-load {
+  animation: badge-drop 900ms cubic-bezier(0.25, 0.9, 0.3, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+.badge-load.badge-scroll {
+  animation-timeline: auto;
+}
+
+/* Idle: a slow pendulum. --sway and --sway-d are set per badge so a row never moves in step. */
+@keyframes badge-sway {
+  0%,
+  100% {
+    rotate: -1.4deg;
+  }
+  50% {
+    rotate: 1.4deg;
+  }
+}
+.badge-swing {
+  animation: badge-sway var(--sway, 5.5s) ease-in-out infinite;
+  animation-delay: var(--sway-d, 0s);
+}
+
+.badge-card {
+  transition:
+    translate 260ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .badge:hover .badge-swing {
+    animation-play-state: paused;
+  }
+  .badge:hover .badge-card {
+    translate: 0 -6px;
+    box-shadow: 8px 8px 0 0 var(--color-ink);
+  }
+  .badge:hover .badge-photo img {
+    scale: 1.06;
+  }
+}
+
+/* On the dark mentor band an ink shadow vanishes; use white so the badge still lifts off the page. */
+.on-dark .badge-card {
+  box-shadow: 4px 4px 0 0 #fff;
+}
+@media (hover: hover) and (pointer: fine) {
+  .on-dark .badge:hover .badge-card {
+    box-shadow: 8px 8px 0 0 #fff;
+  }
+}
+
+/* "GDG GEU" printed across the card, like the pattern on a lanyard badge. */
+.badge-watermark {
+  position: absolute;
+  inset: -40%;
+  rotate: -14deg;
+  pointer-events: none;
+  opacity: 0.16;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='54'%3E%3Ctext x='4' y='36' font-family='Arial,sans-serif' font-size='26' font-weight='700' fill='none' stroke='white' stroke-width='1.4'%3EGDG GEU%3C/text%3E%3C/svg%3E");
+  background-size: 150px 54px;
+}
+.badge-empty {
+  background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.18) 0 10px, transparent 10px 20px);
+  outline: 2px dashed rgb(255 255 255 / 0.9);
+  outline-offset: -10px;
+  border-radius: 0.8rem;
+}
+
+/* Outlined vertical section name beside each squad (decorative; the real heading is an h3). */
+.squad-word {
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--word, var(--color-ink));
+  line-height: 0.9;
+  letter-spacing: 0.04em;
+}
+
+/* The rail the organizer badges hang from. */
+.badge-rail {
+  background-image: linear-gradient(90deg, #4285f4 0 25%, #ea4335 25% 50%, #f9ab00 50% 75%, #34a853 75%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .badge-scroll,
+  .badge-load,
+  .badge-swing {
+    animation: none !important;
+  }
+}
