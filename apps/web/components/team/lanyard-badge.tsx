@@ -2,65 +2,26 @@ import Image from "next/image";
 import type { CSSProperties } from "react";
 import type { Member, Tone } from "@/lib/team-roster";
 
-export const TONE: Record<Tone, { card: string; strap: string; ht: string; pastel: string; text: string; hex: string }> = {
-  blue: { card: "bg-g-blue", strap: "#4285f4", ht: "#57caff", pastel: "bg-g-blue-pastel", text: "text-g-blue-text", hex: "#4285f4" },
-  red: { card: "bg-g-red", strap: "#ea4335", ht: "#ff7daf", pastel: "bg-g-red-pastel", text: "text-g-red-text", hex: "#ea4335" },
-  yellow: { card: "bg-g-yellow", strap: "#f9ab00", ht: "#ffd427", pastel: "bg-g-yellow-pastel", text: "text-g-yellow-text", hex: "#f9ab00" },
-  green: { card: "bg-g-green", strap: "#34a853", ht: "#5cdb6d", pastel: "bg-g-green-pastel", text: "text-g-green-text", hex: "#34a853" },
+/** Per-tone classes and colours. `deep` is the shade used for the solid 3D depth of cards in that tone. */
+export const TONE: Record<Tone, { card: string; strap: string; ht: string; pastel: string; text: string; hex: string; deep: string }> = {
+  blue: { card: "bg-g-blue", strap: "#4285f4", ht: "#57caff", pastel: "bg-g-blue-pastel", text: "text-g-blue-text", hex: "#4285f4", deep: "#1a5bc4" },
+  red: { card: "bg-g-red", strap: "#ea4335", ht: "#ff7daf", pastel: "bg-g-red-pastel", text: "text-g-red-text", hex: "#ea4335", deep: "#b3261e" },
+  yellow: { card: "bg-g-yellow", strap: "#f9ab00", ht: "#ffd427", pastel: "bg-g-yellow-pastel", text: "text-g-yellow-text", hex: "#f9ab00", deep: "#c27f00" },
+  green: { card: "bg-g-green", strap: "#34a853", ht: "#5cdb6d", pastel: "bg-g-green-pastel", text: "text-g-green-text", hex: "#34a853", deep: "#1e7e3a" },
 };
 
-/** Shared gradients for every clip on the page. Render once, before the badges, so ids stay unique. */
-export function BadgeDefs() {
-  return (
-    <svg aria-hidden="true" width="0" height="0" className="absolute">
-      <defs>
-        {/* Polished chrome: bright, dark, bright again, like a curved metal surface catching the light. */}
-        <linearGradient id="badge-chrome" x1="0" x2="1" y1="0" y2="0.25">
-          <stop offset="0" stopColor="#fbfcfd" />
-          <stop offset="0.22" stopColor="#c9ced5" />
-          <stop offset="0.42" stopColor="#7f8792" />
-          <stop offset="0.55" stopColor="#f1f3f6" />
-          <stop offset="0.78" stopColor="#a7aeb8" />
-          <stop offset="1" stopColor="#68707b" />
-        </linearGradient>
-        <linearGradient id="badge-chrome-v" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#f6f7f9" />
-          <stop offset="0.5" stopColor="#9aa2ad" />
-          <stop offset="1" stopColor="#e4e7eb" />
-        </linearGradient>
-      </defs>
-    </svg>
-  );
-}
-
-const EDGE = "#4a515b";
-
-/** The chrome lobster clasp: crimp end on the strap, swivel, claw, and a ring that threads through the card's slot. */
+/** Flat vector lobster clasp: ink outline, three flat greys for the shading, no gradients. */
 function Clip({ lg }: { lg: boolean }) {
-  const ring = "M24 70c-6.5 0-10 4.6-10 10.5S17.5 92 24 92s10-5 10-11.5S30.5 70 24 70Z";
-  const claw = "M30.5 31.5C28.6 30 26.4 29.4 24 29.4c-8.4 0-13.4 8.6-13.4 20.4 0 11.2 5.6 19.6 13.4 19.6s13.4-8.4 13.4-19.6c0-6.2-1.3-11-3.6-14.6";
+  const claw = "M26 20c-2-2-4-3-6-3-7 0-10 7-10 15s4 15 10 15 10-6 10-15c0-4-1-8-3-11";
   return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 48 96"
-      className={`badge-clip relative z-20 ${lg ? "-mb-[1.8rem] h-[7.5rem] w-[3.75rem]" : "-mb-[1.5rem] h-24 w-12"}`}
-    >
-      {/* Ring through the slot: drawn first so the claw sits on top of it. */}
-      <path d={ring} fill="none" stroke={EDGE} strokeWidth="5.5" />
-      <path d={ring} fill="none" stroke="url(#badge-chrome)" strokeWidth="3.4" />
-      {/* Crimp end the strap is folded into. */}
-      <rect x="11" y="1" width="26" height="14" rx="3.5" fill="url(#badge-chrome-v)" stroke={EDGE} strokeWidth="1.5" />
-      <path d="M15 5.5h18M15 10.5h18" stroke="#ffffff" strokeOpacity="0.7" strokeWidth="1" />
-      {/* Neck and swivel. */}
-      <rect x="20.5" y="14" width="7" height="6" rx="1.5" fill="url(#badge-chrome)" stroke={EDGE} strokeWidth="1.3" />
-      <ellipse cx="24" cy="23.5" rx="6.5" ry="4.2" fill="url(#badge-chrome)" stroke={EDGE} strokeWidth="1.4" />
-      {/* Claw, with its spring gate and thumb trigger. */}
-      <path d={claw} fill="none" stroke={EDGE} strokeWidth="8.2" strokeLinecap="round" />
-      <path d={claw} fill="none" stroke="url(#badge-chrome)" strokeWidth="5.6" strokeLinecap="round" />
-      <path d="M13.6 44c.6-6 3.4-10.4 7.4-11.8" fill="none" stroke="#ffffff" strokeOpacity="0.85" strokeWidth="1.4" strokeLinecap="round" />
-      <path d="M31 33.5l3.2 9.2" stroke={EDGE} strokeWidth="3.4" strokeLinecap="round" />
-      <path d="M31 33.5l3.2 9.2" stroke="url(#badge-chrome-v)" strokeWidth="1.6" strokeLinecap="round" />
-      <rect x="36.2" y="38" width="5.2" height="7.5" rx="1.6" fill="url(#badge-chrome-v)" stroke={EDGE} strokeWidth="1.3" />
+    <svg aria-hidden="true" viewBox="0 0 40 58" className={`relative z-20 ${lg ? "-mb-4 h-[3.9rem] w-[2.7rem]" : "-mb-3.5 h-14 w-10"}`}>
+      <rect x="9" y="1" width="22" height="11" rx="3" fill="#dadce0" stroke="#1e1e1e" strokeWidth="2.5" />
+      <rect x="11" y="3" width="6" height="7" rx="1.5" fill="#fff" />
+      <rect x="17" y="11" width="6" height="7" fill="#9aa0a6" stroke="#1e1e1e" strokeWidth="2" />
+      <path d={claw} fill="none" stroke="#1e1e1e" strokeWidth="7" strokeLinecap="round" />
+      <path d={claw} fill="none" stroke="#bdc1c6" strokeWidth="3.5" strokeLinecap="round" />
+      <path d="M13 30c1-5 3-8 6-9" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
+      <path d="M26 20l3 8" stroke="#1e1e1e" strokeWidth="2.5" strokeLinecap="round" />
     </svg>
   );
 }
@@ -69,9 +30,9 @@ function Clip({ lg }: { lg: boolean }) {
 function EmptyFrame() {
   return (
     <div className="badge-empty absolute inset-0 grid place-items-center">
-      <svg aria-hidden="true" viewBox="0 0 120 140" className="w-2/3 opacity-90">
-        <circle cx="60" cy="46" r="26" fill="white" fillOpacity="0.85" />
-        <path d="M14 138a46 46 0 0 1 92 0Z" fill="white" fillOpacity="0.85" />
+      <svg aria-hidden="true" viewBox="0 0 120 140" className="w-2/3">
+        <circle cx="60" cy="46" r="26" fill="#e8eaed" stroke="#1e1e1e" strokeWidth="2.5" />
+        <path d="M14 138a46 46 0 0 1 92 0Z" fill="#e8eaed" stroke="#1e1e1e" strokeWidth="2.5" />
         <text x="60" y="57" textAnchor="middle" fontSize="30" fontWeight="700" fill="#1e1e1e" fontFamily="inherit">
           ?
         </text>
@@ -80,118 +41,107 @@ function EmptyFrame() {
   );
 }
 
-/** "Design lead" → "Lead"; anything else on the core team reads "Core team". */
-function titleFor(person?: Member) {
-  if (!person) return "Organizer";
-  if (/\blead$/i.test(person.role)) return "Lead";
-  if (/^mentor$/i.test(person.role)) return "Mentor";
-  return "Core team";
+function plaqueFor(person?: Member) {
+  if (!person) return { label: "Organizer", lead: false };
+  if (/\blead$/i.test(person.role)) return { label: "★ Team lead", lead: true };
+  if (/^mentor$/i.test(person.role)) return { label: "★ Mentor", lead: true };
+  return { label: "Core team", lead: false };
 }
 
 export function LanyardBadge({
   person,
-  team = "GDG GEU",
+  team = "GDG on Campus GEU",
   tone,
   size = "lg",
   strap = 64,
   index = 0,
   priority = false,
   entrance = "scroll",
+  beam = true,
 }: {
   /** Leave out for an empty organizer frame. */
   person?: Member;
-  /** First line printed on the card, and the outlined word down its left edge. */
+  /** Small line above the name. */
   team?: string;
   tone: Tone;
   size?: "lg" | "md";
-  /** Lanyard length in px, so badges in a row hang at slightly different heights. */
+  /** Cord length in px, so badges hang at different heights along the beam. */
   strap?: number;
-  /** Position in its row: staggers the drop, alternates the tilt and desynchronises the sway. */
+  /** Position in its row: staggers the drop and desynchronises the sway. */
   index?: number;
   priority?: boolean;
   /** "load" for badges above the fold, which should arrive on page load rather than on scroll. */
   entrance?: "scroll" | "load";
+  /** Draw this badge's piece of the beam it hangs from. Off where the page draws its own rail. */
+  beam?: boolean;
 }) {
   const t = TONE[tone];
   const lg = size === "lg";
-  // White print passes contrast on blue, red and green only at large bold sizes (all print below is ≥ 19px bold);
-  // yellow is too light for white, so it gets ink.
-  const ink = tone === "yellow";
-  const even = index % 2 === 0;
+  const plaque = plaqueFor(person);
   const style = {
     "--stagger": `${Math.min(index, 6) * 7}%`,
     "--sway-d": `${-(index * 1.7) % 6}s`,
     "--sway": `${5.2 + (index % 3) * 0.6}s`,
     "--d": `${250 + index * 160}ms`,
-    "--tone": t.hex,
-    // Alternate the lean so a row of badges looks hung by hand, not stamped.
-    "--rz": even ? "-3.5deg" : "3deg",
-    "--ry": even ? "8deg" : "-8deg",
+    "--deep": t.deep,
   } as CSSProperties;
 
   return (
-    <figure className={`badge ${entrance === "load" ? "badge-load" : "badge-scroll"} mx-auto flex flex-col items-center ${lg ? "w-[15.5rem]" : "w-[12.5rem]"}`} style={style}>
-      <div className="badge-swing flex w-full flex-col items-center">
-        {/* Lanyard: two woven straps meeting at the clasp. */}
-        <div aria-hidden="true" className="relative flex w-16 justify-center" style={{ height: strap }}>
-          <span className="badge-strap absolute top-0 left-1.5 h-full w-3.5 origin-top -rotate-[13deg]" />
-          <span className="badge-strap absolute top-0 right-1.5 h-full w-3.5 origin-top rotate-[13deg]" />
-        </div>
+    <div className="relative">
+      {/* One riveted section of the squad's beam; neighbouring badges' sections join into a continuous rail. */}
+      {beam && <span aria-hidden="true" className="badge-beam absolute inset-x-[-1.2rem] top-0 h-5" />}
+      <figure
+        className={`badge ${entrance === "load" ? "badge-load" : "badge-scroll"} mx-auto flex flex-col items-center ${lg ? "w-[13rem]" : "w-[11rem]"} ${beam ? "pt-5" : ""}`}
+        style={style}
+      >
+        <div className="badge-swing flex w-full flex-col items-center">
+          <span aria-hidden="true" className="w-1 rounded-full bg-ink" style={{ height: strap }} />
+          <Clip lg={lg} />
 
-        <div className="badge-stage w-full">
-          <div className="badge-3d flex w-full flex-col items-center">
-            <Clip lg={lg} />
+          <div className={`badge-card relative w-full rounded-[1.35rem] border-2 border-ink ${t.card} ${lg ? "px-3.5 pt-7 pb-6" : "px-3 pt-6 pb-5"}`}>
+            {/* Slot the clasp goes through. */}
+            <span aria-hidden="true" className={`badge-slot absolute left-1/2 -translate-x-1/2 rounded-full bg-ink ${lg ? "top-2.5 h-2.5 w-12" : "top-2 h-2 w-10"}`} />
+            <div aria-hidden="true" className="badge-gloss" />
 
-            <div className={`badge-card relative w-full overflow-hidden rounded-[1.5rem] ${t.card} ${ink ? "text-ink" : "text-white"} ${lg ? "pt-11 pb-5" : "pt-9 pb-4"}`}>
-              <div aria-hidden="true" className={`badge-watermark ${ink ? "badge-watermark-ink" : ""}`} />
-              {/* Slot the clasp's ring goes through. */}
-              <span aria-hidden="true" className={`badge-slot absolute left-1/2 -translate-x-1/2 rounded-full ${lg ? "top-[0.85rem] h-3 w-14" : "top-[0.7rem] h-2.5 w-11"}`} />
-
-              {/* Outlined words down both edges, as printed on the card stock. */}
-              <span aria-hidden="true" className={`badge-edge-word badge-edge-left ${ink ? "badge-edge-ink" : ""} ${lg ? "text-[1.35rem]" : "text-[1.1rem]"}`}>
-                {team}
-              </span>
-              <span aria-hidden="true" className={`badge-edge-word badge-edge-right ${ink ? "badge-edge-ink" : ""} ${lg ? "text-[1.35rem]" : "text-[1.1rem]"}`}>
-                GDG GEU
-              </span>
-
-              <div className={`relative ${lg ? "px-8" : "px-6"}`}>
-                <p className="text-center leading-none font-bold uppercase">
-                  <span className="block text-[1.2rem] tracking-wide text-balance">{team}</span>
-                  <span className={`mt-1 block tracking-tight ${lg ? "text-[1.7rem]" : "text-[1.35rem]"}`}>{titleFor(person)}</span>
-                </p>
-
-                <div className={`badge-photo relative aspect-[3/4] overflow-hidden rounded-[0.9rem] border-[3px] border-white bg-white/25 ${lg ? "mt-3.5" : "mt-3"}`}>
-                  {person?.photo ? (
-                    <Image
-                      src={person.photo}
-                      alt=""
-                      fill
-                      priority={priority}
-                      sizes={lg ? "192px" : "156px"}
-                      className="object-cover transition-transform duration-500 ease-out"
-                    />
-                  ) : (
-                    <EmptyFrame />
-                  )}
-                </div>
-
-                <figcaption className="mt-3 text-center">
-                  <span className="block text-[1.25rem] leading-[1.05] font-bold tracking-wide text-balance uppercase">
-                    {person ? person.name : "To be announced"}
-                  </span>
-                  {person?.campus && (
-                    <span className="mt-2 inline-block rounded-full bg-ink px-2.5 py-0.5 font-mono text-[11px] tracking-wide text-white uppercase">
-                      {person.campus}
-                    </span>
-                  )}
-                </figcaption>
+            <div className="relative rounded-[0.9rem] border-2 border-ink bg-white p-2.5 text-ink">
+              <div className="badge-photo relative aspect-[4/5] overflow-hidden rounded-[0.6rem] border-2 border-ink bg-off-white">
+                {person?.photo ? (
+                  <Image
+                    src={person.photo}
+                    alt=""
+                    fill
+                    priority={priority}
+                    sizes={lg ? "176px" : "148px"}
+                    className="object-cover transition-transform duration-500 ease-out"
+                  />
+                ) : (
+                  <EmptyFrame />
+                )}
               </div>
-              <div aria-hidden="true" className="badge-sheen" />
+              <figcaption className="mt-2.5 pb-1 text-center">
+                <span className="block font-mono text-[11px] font-semibold tracking-[0.12em] text-ink-muted uppercase">{team}</span>
+                <span className={`mt-0.5 block leading-[1.05] font-bold text-balance ${lg ? "text-[1.3rem]" : "text-lg"}`}>
+                  {person ? person.name : "To be announced"}
+                </span>
+                {person?.campus && (
+                  <span className="mt-1.5 inline-block rounded-full border-2 border-ink px-2 font-mono text-[11px] tracking-wide uppercase">
+                    {person.campus}
+                  </span>
+                )}
+              </figcaption>
             </div>
+
+            {/* Role plaque, sticking out of the bottom edge. Yellow (celebrate) marks a lead. */}
+            <span
+              className={`badge-plaque absolute -bottom-4 left-1/2 -translate-x-1/2 rounded-[0.6rem] border-2 border-ink px-3.5 py-1 text-[13px] font-bold tracking-[0.08em] whitespace-nowrap uppercase ${plaque.lead ? "badge-plaque-lead bg-g-yellow text-ink" : "bg-ink text-white"}`}
+            >
+              {plaque.label}
+            </span>
           </div>
+          {/* Cast shadow on the floor. */}
+          <span aria-hidden="true" className="badge-cast mt-9 h-4 w-4/5 rounded-full" />
         </div>
-      </div>
-    </figure>
+      </figure>
+    </div>
   );
 }

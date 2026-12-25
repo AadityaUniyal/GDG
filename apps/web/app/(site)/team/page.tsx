@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import { socialLinks } from "@/components/nav";
-import { BadgeDefs, LanyardBadge, TONE } from "@/components/team/lanyard-badge";
+import { LanyardBadge, TONE } from "@/components/team/lanyard-badge";
 import { MENTORS, ORGANIZER_SLOTS, SQUADS, TEAM_TERM, type Squad } from "@/lib/team-roster";
 import { Magnetic } from "@gdg/ui/motion/magnetic";
 import { PointerSection } from "@gdg/ui/motion/pointer-section";
@@ -21,7 +21,9 @@ const domainLabel: Record<string, string> = {
   design: "Design", content: "Content", pr: "Outreach & PR", ops: "Operations",
 };
 
-const strapFor = (i: number) => 52 + ((i * 37) % 3) * 14;
+/** Leads hang high on short cords; core members hang lower, at staggered heights, so each beam reads as a skyline. */
+const leadCord = (i: number) => 26 + (i % 2) * 18;
+const memberCord = (i: number) => [86, 124, 62][i % 3];
 
 /**
  * Cards flow and grow to fill each row, sized by headcount: one person ~20rem, two ~34rem, three or more full
@@ -31,11 +33,61 @@ const headcount = (s: Squad) => s.leads.length + s.members.length;
 const isWide = (s: Squad) => headcount(s) > 2;
 const basis = (s: Squad) => (isWide(s) ? "basis-full" : headcount(s) === 2 ? "basis-full lg:basis-[34rem]" : "basis-full sm:basis-[20rem]");
 
+/** Flat vector 3D primitives that bob behind a squad's badges. Decorative. */
+const SHAPES = [
+  // cube
+  <svg key="cube" viewBox="0 0 100 100" className="size-full">
+    <path d="M50 8 90 30 50 52 10 30Z" fill="#8ab4f8" stroke="#1e1e1e" strokeWidth="3" strokeLinejoin="round" />
+    <path d="M10 30v40l40 22V52Z" fill="#4285f4" stroke="#1e1e1e" strokeWidth="3" strokeLinejoin="round" />
+    <path d="M90 30v40L50 92V52Z" fill="#1a5bc4" stroke="#1e1e1e" strokeWidth="3" strokeLinejoin="round" />
+  </svg>,
+  // sphere
+  <svg key="sphere" viewBox="0 0 100 100" className="size-full">
+    <circle cx="50" cy="50" r="40" fill="#34a853" />
+    <path d="M50 10a40 40 0 0 1 0 80 26 40 0 0 0 0-80Z" fill="#1e7e3a" />
+    <ellipse cx="36" cy="34" rx="9" ry="6" fill="#fff" opacity=".55" />
+    <circle cx="50" cy="50" r="40" fill="none" stroke="#1e1e1e" strokeWidth="3" />
+  </svg>,
+  // half disc on a plinth
+  <svg key="disc" viewBox="0 0 120 80" className="size-full">
+    <path d="M10 60a50 50 0 0 1 100 0Z" fill="#ea4335" stroke="#1e1e1e" strokeWidth="3" />
+    <path d="M10 60h100v12H10Z" fill="#b3261e" stroke="#1e1e1e" strokeWidth="3" />
+  </svg>,
+  // sparkle
+  <svg key="spark" viewBox="0 0 40 40" className="size-full">
+    <path d="M20 2l5 13 13 5-13 5-5 13-5-13-13-5 13-5Z" fill="#f9ab00" stroke="#1e1e1e" strokeWidth="2.5" strokeLinejoin="round" />
+  </svg>,
+];
+// Below the beam and clear of the header, along the squad card's side edges.
+const SHAPE_SPOTS = ["bottom-28 left-4 size-16", "top-[46%] right-4 size-12", "bottom-32 right-5 size-20", "top-[54%] left-4 size-10"];
+
+function FloatShapes({ n }: { n: number }) {
+  return (
+    <>
+      {[0, 1].map((k) => (
+        <span
+          key={k}
+          aria-hidden="true"
+          className={`float-shape absolute z-0 hidden lg:block ${SHAPE_SPOTS[(n + k * 2) % SHAPE_SPOTS.length]}`}
+          style={{ "--bob": `${6 + k * 1.5}s`, "--bob-d": `${-n * 0.9}s` } as CSSProperties}
+        >
+          {SHAPES[(n + k) % SHAPES.length]}
+        </span>
+      ))}
+    </>
+  );
+}
+
 function SquadSection({ squad, n }: { squad: Squad; n: number }) {
   const t = TONE[squad.tone];
-  const wide = isWide(squad);
-  // The vertical word needs a column; skip it where three large lead badges already fill the row.
-  const word = wide && squad.leads.length < 3;
+  const team = squad.word ?? squad.name;
+  // Leads hang in the middle of the beam, core members either side of them.
+  const half = Math.ceil(squad.members.length / 2);
+  const row = [
+    ...squad.members.slice(0, half).map((m, i) => ({ m, lead: false, i })),
+    ...squad.leads.map((m, i) => ({ m, lead: true, i })),
+    ...squad.members.slice(half).map((m, i) => ({ m, lead: false, i: half + i })),
+  ];
   const count = [
     `${squad.leads.length} ${squad.leads.length === 1 ? "lead" : "leads"}`,
     squad.members.length > 0 && `${squad.members.length} core ${squad.members.length === 1 ? "member" : "members"}`,
@@ -46,43 +98,42 @@ function SquadSection({ squad, n }: { squad: Squad; n: number }) {
     <section
       id={squad.id}
       aria-labelledby={`${squad.id}-h`}
-      className={`relative grow scroll-mt-24 overflow-hidden rounded-[2rem] border-2 border-ink ${t.pastel} p-5 sm:p-7 ${basis(squad)}`}
+      className={`relative grow scroll-mt-24 overflow-hidden rounded-[2rem] border-2 border-ink ${t.pastel} px-5 pt-5 pb-8 sm:px-7 sm:pt-7 ${basis(squad)}`}
     >
       <div aria-hidden="true" className="absolute inset-0 bg-dots opacity-40" />
-      <div className={`relative grid gap-6 ${word ? "md:grid-cols-[4.5rem_1fr]" : ""}`}>
-        {word && (
-          <p aria-hidden="true" className="squad-word hidden self-start text-7xl font-bold uppercase md:block" style={{ "--word": t.hex } as CSSProperties}>
-            {squad.word ?? squad.name}
-          </p>
-        )}
-        <div>
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <p className="font-mono text-sm tracking-wide text-ink-muted uppercase">
-                {String(n).padStart(2, "0")} / {String(SQUADS.length).padStart(2, "0")}
-              </p>
-              <h3 id={`${squad.id}-h`} className="mt-1 flex items-center gap-3 text-3xl font-medium">
-                <span aria-hidden="true" className={`size-4 shrink-0 rounded-full border-2 border-ink ${t.card}`} />
-                {squad.name}
-              </h3>
-            </div>
-            <p className="rounded-full border-2 border-ink bg-white px-3 py-1 text-sm font-medium">{count}</p>
-          </div>
+      {/* Floor the badges cast their shadows on. */}
+      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-24 border-t-2 border-dashed border-ink/15 bg-ink/[0.045]" />
+      {headcount(squad) > 1 && <FloatShapes n={n} />}
 
-          {/* Leads first and larger; core members follow at a smaller size, so the order reads lead → member. */}
-          <ul className="mt-4 flex flex-wrap items-start justify-center gap-x-9 gap-y-8 sm:justify-start">
-            {squad.leads.map((m, i) => (
-              <li key={m.name}>
-                <LanyardBadge person={m} team={squad.word ?? squad.name} tone={squad.tone} index={i} strap={strapFor(i)} />
-              </li>
-            ))}
-            {squad.members.map((m, i) => (
-              <li key={m.name}>
-                <LanyardBadge person={m} team={squad.word ?? squad.name} tone={squad.tone} size="md" index={squad.leads.length + i} strap={strapFor(squad.leads.length + i) + 30} />
-              </li>
-            ))}
-          </ul>
+      <div className="relative">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="font-mono text-sm tracking-wide text-ink-muted uppercase">
+              {String(n).padStart(2, "0")} / {String(SQUADS.length).padStart(2, "0")}
+            </p>
+            <h3 id={`${squad.id}-h`} className="mt-1 flex items-center gap-3 text-3xl font-medium">
+              <span aria-hidden="true" className={`size-4 shrink-0 rounded-full border-2 border-ink ${t.card}`} />
+              {squad.name}
+            </h3>
+          </div>
+          <p className="rounded-full border-2 border-ink bg-white px-3 py-1 text-sm font-medium">{count}</p>
         </div>
+
+        <ul className="mt-7 flex flex-wrap items-start justify-center gap-x-[2.4rem] gap-y-6">
+          {row.map(({ m, lead, i }, k) => (
+            // On a phone the row becomes a column: leads go first there.
+            <li key={m.name} className={lead ? "max-sm:order-first" : undefined}>
+              <LanyardBadge
+                person={m}
+                team={team}
+                tone={squad.tone}
+                size={lead ? "lg" : "md"}
+                index={k}
+                strap={lead ? leadCord(i) : memberCord(i)}
+              />
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );
@@ -98,7 +149,6 @@ export default async function TeamPage() {
 
   return (
     <>
-      <BadgeDefs />
       <PointerSection aria-labelledby="team-title" className="relative overflow-hidden border-b-2 border-ink bg-g-yellow-pastel">
         <div aria-hidden="true" className="absolute inset-0 bg-dots" />
         <div aria-hidden="true" className="absolute inset-0 bg-dots-spot" />
@@ -138,11 +188,11 @@ export default async function TeamPage() {
           <h2 id="organizers-h" className="text-center font-mono text-sm tracking-wide uppercase">
             Organizers
           </h2>
-          <div aria-hidden="true" className="badge-rail mx-auto mt-4 h-2.5 max-w-4xl rounded-full border-2 border-ink" />
-          <ul className="-mt-1 flex flex-wrap justify-center gap-x-10 gap-y-8">
+          <div aria-hidden="true" className="badge-rail mx-auto mt-4 h-4 max-w-4xl rounded-md border-2 border-ink" />
+          <ul className="mt-1 flex flex-wrap justify-center gap-x-12 gap-y-8">
             {Array.from({ length: ORGANIZER_SLOTS }, (_, i) => (
               <li key={i}>
-                <LanyardBadge tone={(["blue", "red", "green"] as const)[i % 3]} index={i} strap={44 + (i === 1 ? 26 : 0)} entrance="load" />
+                <LanyardBadge tone={(["blue", "red", "green"] as const)[i % 3]} index={i} strap={40 + (i === 1 ? 34 : 0)} entrance="load" beam={false} />
               </li>
             ))}
           </ul>
@@ -199,7 +249,7 @@ export default async function TeamPage() {
           <ul className="on-dark flex flex-wrap justify-center gap-8">
             {MENTORS.map((m, i) => (
               <li key={m.name}>
-                <LanyardBadge person={m} tone="yellow" index={i} strap={70} />
+                <LanyardBadge person={m} tone="yellow" index={i} strap={40} />
               </li>
             ))}
           </ul>

@@ -1,27 +1,31 @@
-/* /team: lanyard badges. They drop in and settle as they scroll into view, then sway a little, like a
- * badge hanging from a strap. Everything here is decorative motion and stops under prefers-reduced-motion. */
+/* /team: extruded 3D vector badges. Flat colours with solid depth (no gradients, no blur), hanging on cords from
+ * riveted beams. They drop in and bounce as they scroll into view, then sway; floating shapes bob behind them.
+ * Everything here is decorative motion and stops under prefers-reduced-motion. --deep (the tone's depth shade)
+ * is set per badge in lanyard-badge.tsx. */
 
 .badge,
 .badge-swing {
   transform-origin: 50% 0;
 }
 
-/* Arrival: falls from the rail, overshoots, settles. Scroll-linked where supported; otherwise shown as is. */
+/* Arrival: drops on its cord, overshoots, settles. Scroll-linked where supported; otherwise shown as is. */
 @keyframes badge-drop {
   0% {
     opacity: 0;
-    translate: 0 -56px;
-    rotate: -7deg;
+    translate: 0 -64px;
+    rotate: -6deg;
   }
   55% {
     opacity: 1;
-    translate: 0 0;
-    rotate: 4deg;
+    translate: 0 8px;
+    rotate: 3deg;
   }
-  78% {
-    rotate: -1.5deg;
+  75% {
+    translate: 0 -3px;
+    rotate: -1.2deg;
   }
   100% {
+    translate: 0 0;
     rotate: 0deg;
   }
 }
@@ -34,7 +38,7 @@
 }
 /* Above the fold (the organizer rail): plays once on load instead, staggered with --d. */
 .badge-load {
-  animation: badge-drop 900ms cubic-bezier(0.25, 0.9, 0.3, 1) both;
+  animation: badge-drop 950ms cubic-bezier(0.25, 0.9, 0.3, 1) both;
   animation-delay: var(--d, 0ms);
 }
 .badge-load.badge-scroll {
@@ -45,10 +49,10 @@
 @keyframes badge-sway {
   0%,
   100% {
-    rotate: -1.4deg;
+    rotate: -1.6deg;
   }
   50% {
-    rotate: 1.4deg;
+    rotate: 1.6deg;
   }
 }
 .badge-swing {
@@ -56,160 +60,144 @@
   animation-delay: var(--sway-d, 0s);
 }
 
-/* 3D: the card and its clasp lean in space (alternating per badge via --rz/--ry), lit from the top left, and
- * straighten up to face you on hover. */
-.badge-stage {
-  perspective: 900px;
-}
-.badge-3d {
-  transform-origin: 50% 0;
-  transform-style: preserve-3d;
-  transform: rotateX(5deg) rotateY(var(--ry, 10deg)) rotate(var(--rz, -3.5deg));
-  transition: transform 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
+/* The card's solid depth: twelve 1px steps of the tone's deep shade, closed by an ink edge. */
 .badge-card {
-  /* A darker lip on the bottom-right reads as the card's thickness; the stacked soft shadows ground it. */
   box-shadow:
-    2px 3px 0 0 color-mix(in srgb, var(--tone, #4285f4) 68%, #000),
-    0 2px 3px rgb(0 0 0 / 0.16),
-    0 14px 22px -8px rgb(0 0 0 / 0.3),
-    0 34px 46px -20px rgb(0 0 0 / 0.38);
-  transition: box-shadow 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.badge-clip {
-  filter: drop-shadow(1px 3px 2px rgb(0 0 0 / 0.35));
-}
-/* Gloss over the card stock: a highlight from the top left fading to a slight shade at the bottom right. */
-.badge-sheen {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  border-radius: inherit;
-  background:
-    linear-gradient(125deg, rgb(255 255 255 / 0.3) 0%, rgb(255 255 255 / 0.06) 32%, transparent 52%, rgb(0 0 0 / 0.12) 100%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.45),
-    inset 0 -1px 0 rgb(0 0 0 / 0.15);
-}
-.badge-slot {
-  background: linear-gradient(#2a2d33, #4b5058);
-  box-shadow:
-    inset 0 2px 2px rgb(0 0 0 / 0.55),
-    0 1px 0 rgb(255 255 255 / 0.4);
-}
-.badge-photo {
-  box-shadow: 0 8px 16px -8px rgb(0 0 0 / 0.45);
-}
-/* Woven strap: tone colour with darker hems and a fine weave. */
-.badge-strap {
-  border-radius: 2px;
-  background:
-    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.1) 0 1px, transparent 1px 3px),
-    var(--tone, #4285f4);
-  box-shadow:
-    inset 2px 0 0 rgb(0 0 0 / 0.22),
-    inset -2px 0 0 rgb(0 0 0 / 0.22);
+    1px 1px 0 var(--deep), 2px 2px 0 var(--deep), 3px 3px 0 var(--deep), 4px 4px 0 var(--deep),
+    5px 5px 0 var(--deep), 6px 6px 0 var(--deep), 7px 7px 0 var(--deep), 8px 8px 0 var(--deep),
+    9px 9px 0 var(--deep), 10px 10px 0 var(--deep), 11px 11px 0 var(--deep), 12px 12px 0 var(--deep),
+    13px 13px 0 1px var(--color-ink);
+  transition:
+    translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+/* Flat vector gloss: two hard-edged light stripes across the card. */
+.badge-gloss {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 0 12%,
+    rgb(255 255 255 / 0.24) 12% 22%,
+    transparent 22% 28%,
+    rgb(255 255 255 / 0.16) 28% 32%,
+    transparent 32%
+  );
+}
+.badge-slot {
+  box-shadow: inset 0 3px 0 rgb(0 0 0 / 0.45);
+}
+.badge-plaque {
+  z-index: 2;
+  box-shadow: 0 4px 0 #000;
+}
+.badge-plaque-lead {
+  box-shadow: 0 4px 0 #b06000;
+}
+.badge-cast {
+  background: rgb(30 30 30 / 0.13);
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* A section of beam: light grey rail with a 6px step of depth and an ink edge. Neighbouring sections overlap,
+ * so the bolts at their ends read as rivets on one long rail. */
+.badge-beam {
+  border: 2px solid var(--color-ink);
+  border-radius: 7px;
+  background:
+    radial-gradient(circle at 12px 50%, var(--color-ink) 0 2.5px, transparent 3px),
+    radial-gradient(circle at calc(100% - 12px) 50%, var(--color-ink) 0 2.5px, transparent 3px),
+    linear-gradient(#ffffff 0 38%, #e8eaed 38%);
+  box-shadow:
+    0 3px 0 #bdc1c6,
+    0 6px 0 #bdc1c6,
+    0 7px 0 1px var(--color-ink);
+}
+
+/* Hover: the card is pressed into its depth, as if pushed back against the wall. */
 @media (hover: hover) and (pointer: fine) {
   .badge:hover .badge-swing {
     animation-play-state: paused;
   }
-  .badge:hover .badge-3d {
-    transform: rotateX(0deg) rotateY(0deg) rotate(0deg) translateY(-6px);
-  }
   .badge:hover .badge-card {
+    translate: 7px 7px;
     box-shadow:
-      2px 3px 0 0 color-mix(in srgb, var(--tone, #4285f4) 68%, #000),
-      0 4px 6px rgb(0 0 0 / 0.16),
-      0 24px 32px -10px rgb(0 0 0 / 0.32),
-      0 48px 60px -24px rgb(0 0 0 / 0.4);
+      1px 1px 0 var(--deep), 2px 2px 0 var(--deep), 3px 3px 0 var(--deep), 4px 4px 0 var(--deep),
+      5px 5px 0 var(--deep), 6px 6px 0 1px var(--color-ink);
+  }
+  .badge:hover .badge-cast {
+    scale: 0.86;
   }
   .badge:hover .badge-photo img {
     scale: 1.06;
   }
 }
 
-/* On the dark mentor band soft black shadows vanish; add a faint light rim so the card still lifts off. */
+/* On the dark mentor band ink edges disappear: trace the card, plaque and cord in white instead. */
 .on-dark .badge-card {
   box-shadow:
-    2px 3px 0 0 color-mix(in srgb, var(--tone, #4285f4) 68%, #000),
-    0 0 0 1px rgb(255 255 255 / 0.18),
-    0 18px 40px -10px rgb(0 0 0 / 0.7);
+    1px 1px 0 var(--deep), 2px 2px 0 var(--deep), 3px 3px 0 var(--deep), 4px 4px 0 var(--deep),
+    5px 5px 0 var(--deep), 6px 6px 0 var(--deep), 7px 7px 0 var(--deep), 8px 8px 0 var(--deep),
+    9px 9px 0 var(--deep), 10px 10px 0 var(--deep), 11px 11px 0 var(--deep), 12px 12px 0 var(--deep),
+    13px 13px 0 1px #fff;
+  outline: 2px solid #fff;
+}
+.on-dark .badge-swing > span:first-child {
+  background: #fff;
+}
+.on-dark .badge-cast {
+  background: rgb(255 255 255 / 0.14);
 }
 
-/* Big outlined words running down both edges of the card. Decorative: the real text is printed elsewhere. */
-.badge-edge-word {
-  position: absolute;
-  top: 50%;
-  white-space: nowrap;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  line-height: 1;
-  color: transparent;
-  -webkit-text-stroke: 1px rgb(255 255 255 / 0.6);
-  pointer-events: none;
-}
-.badge-edge-left {
-  left: 0.35rem;
-  writing-mode: vertical-rl;
-  rotate: 180deg;
-  translate: 0 -50%;
-}
-.badge-edge-right {
-  right: 0.35rem;
-  writing-mode: vertical-rl;
-  translate: 0 -50%;
-}
-.badge-edge-ink {
-  -webkit-text-stroke-color: rgb(30 30 30 / 0.45);
-}
-
-/* "GDG GEU" printed across the card, like the pattern on a lanyard badge. */
-.badge-watermark {
-  position: absolute;
-  inset: -40%;
-  rotate: -14deg;
-  pointer-events: none;
-  opacity: 0.14;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='54'%3E%3Ctext x='4' y='36' font-family='Arial,sans-serif' font-size='26' font-weight='700' fill='none' stroke='white' stroke-width='1.4'%3EGDG GEU%3C/text%3E%3C/svg%3E");
-  background-size: 150px 54px;
-}
-.badge-watermark-ink {
-  filter: invert(1);
-  opacity: 0.1;
-}
 .badge-empty {
-  background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.18) 0 10px, transparent 10px 20px);
-  outline: 2px dashed rgb(255 255 255 / 0.9);
-  outline-offset: -10px;
-  border-radius: 0.8rem;
+  background-image: repeating-linear-gradient(135deg, #f1f3f4 0 10px, #ffffff 10px 20px);
 }
 
-/* Outlined vertical section name beside each squad (decorative; the real heading is an h3). */
-.squad-word {
-  writing-mode: vertical-rl;
-  rotate: 180deg;
-  color: transparent;
-  -webkit-text-stroke: 1.5px var(--word, var(--color-ink));
-  line-height: 0.9;
-  letter-spacing: 0.04em;
+/* Floating vector primitives behind the badges. */
+@keyframes shape-bob {
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  50% {
+    translate: 0 -12px;
+    rotate: 6deg;
+  }
+}
+.float-shape {
+  animation: shape-bob var(--bob, 7s) ease-in-out infinite;
+  animation-delay: var(--bob-d, 0s);
 }
 
-/* The rail the organizer badges hang from. */
+/* The rail the organizer badges hang from: the four colours, with the same solid depth as the beams. */
 .badge-rail {
   background-image: linear-gradient(90deg, #4285f4 0 25%, #ea4335 25% 50%, #f9ab00 50% 75%, #34a853 75%);
+  box-shadow:
+    0 3px 0 rgb(0 0 0 / 0.3),
+    0 6px 0 rgb(0 0 0 / 0.3),
+    0 7px 0 1px var(--color-ink);
+}
+
+/* One badge per row on a phone: the staggered skyline doesn't read in a column, so every cord is short. */
+@media (max-width: 639px) {
+  .badge-swing > span:first-child {
+    height: 28px !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .badge-scroll,
   .badge-load,
-  .badge-swing {
+  .badge-swing,
+  .float-shape {
     animation: none !important;
   }
-  .badge-3d,
-  .badge-card {
+  .badge-card,
+  .badge-cast {
     transition: none;
   }
 }
