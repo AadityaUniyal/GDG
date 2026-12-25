@@ -1,6 +1,7 @@
 # Outbox schedule (EventBridge → portal)
 
-Every 15 minutes, EventBridge calls `POST https://gdg-geu-portal.vercel.app/api/jobs/outbox`. Each run:
+Every 15 minutes, EventBridge calls `POST https://gdg-geu.dev/api/jobs/outbox` (was `gdg-geu-portal.vercel.app`
+until 2026-12-25; that host now redirects). Each run:
 
 - queues day-before reminder emails (events starting in 20–26 hours; one per registration, deduplicated), and
 - sends anything left in the email outbox (most emails already go out right after the action that queued them).

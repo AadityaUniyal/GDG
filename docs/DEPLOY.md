@@ -1,6 +1,10 @@
 # Deploying
 
-First set up on 2026-12-13. The site is live at **https://gdg-geu-portal.vercel.app**.
+First set up on 2026-12-13. The site is live at **https://gdg-geu.dev** (since 2026-12-25). `www.gdg-geu.dev` and the
+old `gdg-geu-portal.vercel.app` both 308-redirect to it, keeping the path.
+
+**Domain:** registered at Name.com, DNS there: `A @ 76.76.21.21` and `CNAME www 9d7b37c00b5f7d6c.vercel-dns-017.com`.
+Production `SITE_URL` and `BETTER_AUTH_URL` are `https://gdg-geu.dev` (Vercel keeps them as type sensitive).
 
 ## What runs where
 
@@ -77,7 +81,9 @@ stalls for 5-22 s before our code runs, on no particular page.
 
 1. ~~One domain for all three apps~~ Done 2026-12-13 with rewrites, then replaced on 2026-12-23 by merging the three apps into one (see above).
 2. ~~Google sign-in~~ Done 2026-12-13. Set up as follows, for reference:
-   - Authorized redirect URI: `https://gdg-geu-portal.vercel.app/api/auth/callback/google`
+   - Google Cloud project `quorum-506705`, OAuth client "Web client 1".
+   - Authorized JavaScript origin: `https://gdg-geu.dev`; redirect URI: `https://gdg-geu.dev/api/auth/callback/google`
+     (added 2026-12-25). The old `gdg-geu-portal.vercel.app` origin and callback are still listed, as a rollback.
    - Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on `gdg-geu-portal` only, then redeploy it. Sign-in runs at `/api/auth`.
 3. ~~First lead account~~ Done 2026-12-13: Google sign-in works, and the first account was granted `lead`, audited as `role.grant` via `cli`. Grant later leads in the Console (`/admin/team`), or with `npm run grant -- <email> lead` using the direct `DATABASE_URL`.
 4. **Email.** SES sender verification, then `MAIL_TRANSPORT=ses`.
