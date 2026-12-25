@@ -28,9 +28,7 @@ async function SeatMeter({ event }: { event: PublicEvent }) {
   await connection();
   const seats = await getSeats(event.id);
   const now = new Date();
-  const raw = registrationState(event, now);
-  // Registration that never opened before the start won't open now: say closed, not "opens soon".
-  const state = raw === "not_open_yet" && now >= event.startsAt ? "closed" : raw;
+  const state = registrationState(event, now);
   const confirmed = seats?.confirmedCount ?? event.confirmedCount;
   const left = seatsLeft(event.capacity, confirmed);
   const label =

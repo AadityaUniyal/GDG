@@ -56,7 +56,7 @@ export async function SeatPanel({
         </div>
       )}
 
-      <div className="mt-6">
+      <div className={seats.capacity !== null ? "mt-6" : undefined}>
         {mine && mine.status !== "cancelled" ? (
           <div>
             <p className="font-medium">
@@ -78,7 +78,12 @@ export async function SeatPanel({
             Sign in to register
           </ButtonLink>
         ) : (
-          <RegisterForm registerAction={registerAction.bind(null, eventId)} form={form} full={left === 0} waitlist={seats.waitlistEnabled} />
+          <>
+            {(left !== 0 || seats.waitlistEnabled) && (
+              <h2 className="mb-4 text-xl font-medium">{left === 0 ? "Join the waitlist" : "Register"}</h2>
+            )}
+            <RegisterForm registerAction={registerAction.bind(null, eventId)} form={form} full={left === 0} waitlist={seats.waitlistEnabled} />
+          </>
         )}
       </div>
     </div>

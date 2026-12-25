@@ -298,6 +298,16 @@ describe("roles", () => {
     expect((await t.db.select().from(userRoles).where(eq(userRoles.userId, target))).map((r) => r.role)).not.toContain("core");
   });
 
+  it("lead hands out event head for an event and takes it back afterwards", async () => {
+    const [lead, target] = await createUsers(t.db, 2);
+    const [u] = await t.db.select().from(users).where(eq(users.id, target));
+    await grantRole(t.db, { id: lead, roles: ["lead"] }, u.email, "event_head");
+    expect((await t.db.select().from(userRoles).where(eq(userRoles.userId, target))).map((r) => r.role)).toContain("event_head");
+    await expect(grantRole(t.db, { id: target, roles: ["event_head"] }, u.email, "core")).rejects.toThrow(/can't grant the Core team role/);
+    await revokeRole(t.db, { id: lead, roles: ["lead"] }, target, "event_head");
+    expect((await t.db.select().from(userRoles).where(eq(userRoles.userId, target))).map((r) => r.role)).not.toContain("event_head");
+  });
+
   it("grant needs an existing account", async () => {
     const [lead] = await createUsers(t.db, 1);
     await expect(grantRole(t.db, { id: lead, roles: ["admin"] }, "nobody@example.com", "core")).rejects.toThrow(/sign in once/);

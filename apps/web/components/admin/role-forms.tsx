@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useTransition } from "react";
 import type { Role } from "@gdg/core/db/schema";
+import { ROLE_INFO, ROLE_ORDER } from "@gdg/core/lib/auth/role-info";
 import { Button } from "@gdg/ui/ui/button";
 import type { RoleActionState } from "@gdg/core/modules/members";
 
@@ -20,21 +21,50 @@ export function GrantRoleForm({
   }, [state, router]);
 
   return (
-    <form action={formAction} className="flex flex-wrap items-end gap-3">
-      <div className="w-full sm:w-auto">
-        <label htmlFor="email" className="block text-sm font-medium">Email they sign in with</label>
-        <input id="email" name="email" type="email" required className="mt-1 min-h-11 w-full rounded-xl border-2 border-ink px-3 sm:w-72" />
-      </div>
+    <form action={formAction} className="grid gap-4">
       <div>
-        <label htmlFor="role" className="block text-sm font-medium">Role</label>
-        <select id="role" name="role" className="mt-1 min-h-11 rounded-xl border-2 border-ink px-3">
-          {roles.map((r) => <option key={r} value={r}>{r}</option>)}
-        </select>
+        <label htmlFor="email" className="block text-sm font-medium">Email they sign in with</label>
+        <input id="email" name="email" type="email" required className="mt-1 min-h-11 w-full rounded-xl border-2 border-ink px-3 sm:w-80" />
       </div>
-      <Button type="submit" disabled={pending}>{pending ? "Granting…" : "Grant role"}</Button>
-      <p role="status" aria-live="polite" className={`w-full font-medium ${state?.ok ? "text-g-green-text" : "text-g-red-text"}`}>
-        {state?.message}
-      </p>
+      <fieldset>
+        <legend className="text-sm font-medium">Role</legend>
+        <div className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+          {ROLE_ORDER.map((r, i) => {
+            const allowed = roles.includes(r);
+            return (
+              <label
+                key={r}
+                className={`flex items-start gap-3 rounded-xl border-2 border-ink p-3 transition-colors ${
+                  allowed
+                    ? "cursor-pointer bg-off-white has-[:checked]:bg-g-blue-pastel has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
+                    : "cursor-not-allowed border-dashed bg-white opacity-70"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="role"
+                  value={r}
+                  required
+                  disabled={!allowed}
+                  defaultChecked={allowed && i === ROLE_ORDER.findIndex((x) => roles.includes(x))}
+                  className="mt-1 size-4 shrink-0 accent-ink"
+                />
+                <span>
+                  <span className="block font-medium">{ROLE_INFO[r].label}</span>
+                  <span className="mt-0.5 block text-sm text-ink-muted">{ROLE_INFO[r].caption}</span>
+                  {!allowed && <span className="mt-1 block font-mono text-xs uppercase">Only an admin can grant this</span>}
+                </span>
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" disabled={pending}>{pending ? "Granting…" : "Grant role"}</Button>
+        <p role="status" aria-live="polite" className={`font-medium ${state?.ok ? "text-g-green-text" : "text-g-red-text"}`}>
+          {state?.message}
+        </p>
+      </div>
     </form>
   );
 }

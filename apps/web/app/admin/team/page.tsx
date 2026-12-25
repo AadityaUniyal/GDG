@@ -4,18 +4,11 @@ import { Suspense } from "react";
 import { GrantRoleForm, RevokeRole } from "@/components/admin/role-forms";
 import { StaffGate } from "@/components/admin/staff-gate";
 import { grantableRoles } from "@gdg/core/lib/auth/permissions";
+import { ROLE_INFO, roleLabel } from "@gdg/core/lib/auth/role-info";
 import { db } from "@gdg/core/lib/db";
 import { grantRoleAction, listStaff, revokeRoleAction } from "@gdg/core/modules/members";
 
 export const metadata: Metadata = { title: "Roles" };
-
-const ROLE_HELP = [
-  ["volunteer", "Check people in at the door."],
-  ["core", "Create and edit events, see registrations, cancel registrations."],
-  ["lead", "Everything core can do, plus CSV export, audit log and managing roles."],
-  ["faculty", "Read-only oversight: registrations, exports and the audit log."],
-  ["admin", "Full access, including creating other admins. Keep this to two people."],
-] as const;
 
 export default function TeamRolesPage() {
   return (
@@ -36,8 +29,8 @@ async function Roles() {
           <>
             <h1 className="text-4xl font-medium">Roles</h1>
             <p className="mt-2 max-w-2xl text-ink-muted">
-              Everyone who signs in is a member. Give extra roles only to people who need them, and remove them when
-              someone leaves the core team (DESIGN.md §23 handover).
+              Everyone who signs in is a member. Give extra roles only to people who need them, and take them back when
+              an event ends or someone leaves the core team.
             </p>
 
             <section aria-labelledby="grant-h" className="console-card mt-8 rounded-[var(--radius-tile)] border-2 border-ink bg-white p-5">
@@ -45,14 +38,15 @@ async function Roles() {
               <div className="mt-3">
                 <GrantRoleForm action={grantRoleAction} roles={grantable} />
               </div>
-              <dl className="mt-4 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[8rem_1fr]">
-                {ROLE_HELP.map(([r, d]) => (
-                  <div key={r} className="contents">
-                    <dt className="font-mono uppercase">{r}</dt>
-                    <dd className="text-ink-muted">{d}</dd>
-                  </div>
-                ))}
-              </dl>
+              <p className="mt-4 text-sm text-ink-muted">
+                <span className="font-medium text-ink">{ROLE_INFO.member.label}:</span> {ROLE_INFO.member.caption} Admins and leads
+                can register for events like anyone else; a role only adds the Console on top.
+              </p>
+              <p className="mt-2 text-sm text-ink-muted">
+                <span className="font-medium text-ink">Help with one event only?</span> Add them as an organiser or mentor in that
+                event&apos;s hub (Events → the event → Hub → Setup). That access covers that event alone, and they never see the
+                Console.
+              </p>
             </section>
 
             <section aria-labelledby="staff-h" className="mt-8">
@@ -66,10 +60,10 @@ async function Roles() {
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {s.roles.filter((r) => r !== "member").map((r) => (
-                        <span key={r} className="inline-flex items-center rounded-full border-2 border-ink bg-g-blue-pastel px-3 py-0.5 text-sm">
-                          {r}
+                        <span key={r} title={ROLE_INFO[r]?.caption} className="inline-flex min-h-8 items-center rounded-full border-2 border-ink bg-g-blue-pastel px-3 py-0.5 text-sm">
+                          {roleLabel(r)}
                           {s.id !== viewer.user.id && grantable.includes(r) && (
-                            <RevokeRole label={`Remove ${r} from ${s.name}`} revoke={revokeRoleAction.bind(null, s.id, r)} />
+                            <RevokeRole label={`Remove ${roleLabel(r)} from ${s.name}`} revoke={revokeRoleAction.bind(null, s.id, r)} />
                           )}
                         </span>
                       ))}

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { roleEnum } from "@gdg/core/db/schema";
 import { can, grantableRoles } from "@gdg/core/lib/auth/permissions";
+import { ROLE_INFO, ROLE_ORDER } from "@gdg/core/lib/auth/role-info";
 import { consoleMailer, mailerFromEnv } from "@gdg/core/lib/mail";
 import { fromZonedInput, toZonedInput } from "@gdg/core/lib/time";
 import { eventInputSchema, publishChecklist, publishReminders, registrationFormSchema } from "@gdg/core/modules/events/admin-schema";
@@ -30,6 +32,24 @@ describe("permissions", () => {
     expect(grantableRoles(["lead"])).not.toContain("admin");
     expect(grantableRoles(["admin"])).toContain("admin");
     expect(grantableRoles(["core"])).toEqual([]);
+  });
+  it("event heads run events end to end without chapter-level powers", () => {
+    for (const p of ["admin:access", "events:manage", "registrations:manage", "registrations:export", "checkin", "announcements:manage", "certificates:manage", "tasks:manage", "analytics:read"] as const) {
+      expect(can(["event_head"], p)).toBe(true);
+    }
+    for (const p of ["roles:manage", "audit:read", "buddy:manage"] as const) expect(can(["event_head"], p)).toBe(false);
+    expect(grantableRoles(["event_head"])).toEqual([]);
+  });
+  it("leads and admins can hand out (and take back) event head", () => {
+    expect(grantableRoles(["lead"])).toContain("event_head");
+    expect(grantableRoles(["admin"])).toContain("event_head");
+  });
+  it("every role has a label and a caption, and the order lists each grantable role once", () => {
+    for (const r of roleEnum.enumValues) {
+      expect(ROLE_INFO[r].label.length).toBeGreaterThan(0);
+      expect(ROLE_INFO[r].caption.length).toBeGreaterThan(20);
+    }
+    expect([...ROLE_ORDER].sort()).toEqual([...grantableRoles(["admin"])].sort());
   });
 });
 

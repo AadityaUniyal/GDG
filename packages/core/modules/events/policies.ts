@@ -10,6 +10,8 @@ export type RegistrationState =
 
 type EventTiming = {
   status: EventStatus;
+  /** Optional so old callers still compile; with it, registration that never opened reads "closed" once the event starts. */
+  startsAt?: Date;
   endsAt: Date;
   registrationOpensAt: Date | null;
   registrationClosesAt: Date | null;
@@ -22,6 +24,7 @@ type EventTiming = {
  * - `registration_open` with no opening time is open immediately.
  * - `published` opens automatically at `registrationOpensAt` (so a 6 PM opening needs no human).
  * - Registration closes at `registrationClosesAt`, or when the event ends.
+ * - Registration that hasn't opened by the start won't open later, so it reads "closed", not "opens soon".
  */
 export function registrationState(event: EventTiming, now: Date): RegistrationState {
   if (event.status === "draft") return "not_published";
@@ -30,10 +33,11 @@ export function registrationState(event: EventTiming, now: Date): RegistrationSt
   if (event.status === "registration_closed") return "closed";
   if (event.registrationClosesAt && now >= event.registrationClosesAt) return "closed";
 
-  if (event.registrationOpensAt) {
-    return now >= event.registrationOpensAt ? "open" : "not_open_yet";
-  }
-  return event.status === "registration_open" ? "open" : "not_open_yet";
+  const state =
+    event.registrationOpensAt
+      ? now >= event.registrationOpensAt ? "open" : "not_open_yet"
+      : event.status === "registration_open" ? "open" : "not_open_yet";
+  return state === "not_open_yet" && event.startsAt && now >= event.startsAt ? "closed" : state;
 }
 
 /** Seats left, or null when the event has no capacity limit. Never negative. */

@@ -21,19 +21,19 @@ export type Permission =
   | "buddy:manage";
 
 const GRANTS: Record<Permission, readonly Role[]> = {
-  "admin:access": ["volunteer", "core", "lead", "faculty", "admin"],
-  "events:manage": ["core", "lead", "admin"],
-  "registrations:read": ["core", "lead", "faculty", "admin"],
-  "registrations:export": ["lead", "faculty", "admin"],
-  "registrations:manage": ["core", "lead", "admin"],
-  checkin: ["volunteer", "core", "lead", "admin"],
+  "admin:access": ["volunteer", "core", "event_head", "lead", "faculty", "admin"],
+  "events:manage": ["core", "event_head", "lead", "admin"],
+  "registrations:read": ["core", "event_head", "lead", "faculty", "admin"],
+  "registrations:export": ["event_head", "lead", "faculty", "admin"],
+  "registrations:manage": ["core", "event_head", "lead", "admin"],
+  checkin: ["volunteer", "core", "event_head", "lead", "admin"],
   "audit:read": ["lead", "faculty", "admin"],
   "roles:manage": ["lead", "admin"],
-  "analytics:read": ["core", "lead", "faculty", "admin"],
-  "announcements:manage": ["core", "lead", "admin"],
-  "certificates:manage": ["lead", "faculty", "admin"],
+  "analytics:read": ["core", "event_head", "lead", "faculty", "admin"],
+  "announcements:manage": ["core", "event_head", "lead", "admin"],
+  "certificates:manage": ["event_head", "lead", "faculty", "admin"],
   // Every staff member sees the board and moves their own cards; this is for creating and assigning.
-  "tasks:manage": ["core", "lead", "admin"],
+  "tasks:manage": ["core", "event_head", "lead", "admin"],
   "buddy:manage": ["lead", "admin"],
 };
 
@@ -43,8 +43,8 @@ export function can(roles: readonly Role[], permission: Permission): boolean {
 
 /** Roles a lead may grant. Only an admin can create another admin. */
 export function grantableRoles(actorRoles: readonly Role[]): Role[] {
-  if (actorRoles.includes("admin")) return ["volunteer", "core", "lead", "faculty", "admin"];
-  if (actorRoles.includes("lead")) return ["volunteer", "core", "lead", "faculty"];
+  if (actorRoles.includes("admin")) return ["volunteer", "core", "event_head", "lead", "faculty", "admin"];
+  if (actorRoles.includes("lead")) return ["volunteer", "core", "event_head", "lead", "faculty"];
   return [];
 }
 

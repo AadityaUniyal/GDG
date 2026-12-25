@@ -2,6 +2,7 @@
 
 import type { Role } from "@gdg/core/db/schema";
 import { roleEnum } from "@gdg/core/db/schema";
+import { roleLabel } from "@gdg/core/lib/auth/role-info";
 import { ForbiddenError, requirePermission } from "@gdg/core/lib/auth/rbac";
 import { db } from "@gdg/core/lib/db";
 import { grantRole, revokeRole, RoleError } from "./roles";
@@ -24,7 +25,7 @@ export async function grantRoleAction(_prev: RoleActionState, fd: FormData): Pro
     const role = fd.get("role");
     if (!email.includes("@") || !isRole(role)) return { ok: false, message: "Enter an email and pick a role" };
     const target = await grantRole(db, { id: user.id, roles }, email, role);
-    return { ok: true, message: `${target.name} is now ${role}.` };
+    return { ok: true, message: `${target.name} now has the ${roleLabel(role)} role.` };
   } catch (err) {
     return fail(err);
   }
@@ -34,7 +35,7 @@ export async function revokeRoleAction(userId: string, role: Role): Promise<Role
   try {
     const { user, roles } = await requirePermission("roles:manage");
     await revokeRole(db, { id: user.id, roles }, userId, role);
-    return { ok: true, message: `Removed ${role}.` };
+    return { ok: true, message: `Removed ${roleLabel(role)}.` };
   } catch (err) {
     return fail(err);
   }

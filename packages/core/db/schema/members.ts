@@ -39,7 +39,7 @@ export const profiles = pgTable(
   ],
 );
 
-export const roleEnum = pgEnum("role", ["member", "volunteer", "core", "lead", "faculty", "admin"]);
+export const roleEnum = pgEnum("role", ["member", "volunteer", "core", "event_head", "lead", "faculty", "admin"]);
 export type Role = (typeof roleEnum.enumValues)[number];
 
 export const userRoles = pgTable(

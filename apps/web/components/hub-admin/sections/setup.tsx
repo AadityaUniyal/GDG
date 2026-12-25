@@ -127,7 +127,7 @@ export async function SetupSection({
       <section aria-labelledby="team-h">
         <h2 id="team-h" className="text-xl font-medium">Event team</h2>
         <p className="mt-1 text-ink-muted">
-          Organisers can change everything in this hub; mentors review submissions and give points. Their access covers this event only. Chapter leads
+          Organisers can change everything in this hub; mentors review submissions and give points. Their access covers this event only. The core team, event heads and leads
           already reach every hub.
         </p>
         <div className="mt-4 grid gap-5 lg:grid-cols-[1fr_20rem]">

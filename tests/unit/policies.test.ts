@@ -26,6 +26,13 @@ describe("registrationState", () => {
   it("keeps a published event without an opening time closed", () => {
     expect(registrationState({ ...base, status: "published" }, now)).toBe("not_open_yet");
   });
+  it("says closed, not opens soon, once an event starts without registration having opened", () => {
+    const started = { ...base, status: "published" as const, startsAt: new Date("2027-01-10T11:00:00Z") };
+    expect(registrationState(started, now)).toBe("closed");
+    expect(registrationState({ ...started, startsAt: new Date("2027-01-10T13:00:00Z") }, now)).toBe("not_open_yet");
+    // Open registration stays open during a multi-day online event.
+    expect(registrationState({ ...started, status: "registration_open" as const }, now)).toBe("open");
+  });
   it("closes at the closing time and when the event ends", () => {
     expect(registrationState({ ...base, registrationClosesAt: now }, now)).toBe("closed");
     expect(registrationState(base, base.endsAt)).toBe("ended");

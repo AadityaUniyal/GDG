@@ -45,7 +45,7 @@ export async function listAssignees(db: DbOrTx) {
     .selectDistinct({ id: users.id, name: users.name })
     .from(userRoles)
     .innerJoin(users, eq(users.id, userRoles.userId))
-    .where(and(inArray(userRoles.role, ["volunteer", "core", "lead", "faculty", "admin"]), isNull(users.deletedAt)))
+    .where(and(inArray(userRoles.role, ["volunteer", "core", "event_head", "lead", "faculty", "admin"]), isNull(users.deletedAt)))
     .orderBy(users.name);
 }
 
