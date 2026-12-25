@@ -312,7 +312,7 @@ async function LiveBanner() {
       <span className="font-mono text-xs tracking-wide uppercase">Live now</span>
       <span className="truncate">{live.title}</span>
       <span className="hidden font-mono text-xs opacity-90 sm:inline">
-        · {live.isOnline ? "Online" : (live.venue ?? "On campus")} · {live.checkedIn} checked in
+        · {live.isOnline ? "Online · join from the hub" : `${live.venue ?? "On campus"} · ${live.checkedIn} checked in`}
       </span>
       <LineIcon name="arrow" size={16} className="shrink-0 transition-transform group-hover:translate-x-0.5" />
     </Link>

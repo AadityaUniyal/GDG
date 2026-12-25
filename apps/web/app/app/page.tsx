@@ -197,7 +197,7 @@ async function Home() {
             role="celebrate"
             icon={<Icon name="sparkle" size={14} />}
             action={
-              <Link href="/app/badges" className="font-medium underline underline-offset-4">
+              <Link href="/app/badges" className="inline-flex min-h-8 items-center font-medium underline underline-offset-4">
                 All badges
               </Link>
             }

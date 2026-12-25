@@ -29,7 +29,7 @@ async function Task({ params }: Pick<PageProps<"/e/[slug]/tasks/[id]">, "params"
 
   return (
     <div className="space-y-6">
-      <Link href={`/e/${slug}/tasks`} className="text-sm font-medium underline underline-offset-4">
+      <Link href={`/e/${slug}/tasks`} className="inline-flex min-h-8 items-center gap-1 text-sm font-medium underline underline-offset-4">
         <span aria-hidden>←</span> All tasks
       </Link>
       <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">

@@ -39,7 +39,7 @@ async function Project({ params, searchParams }: Pick<PageProps<"/e/[slug]/proje
 
   return (
     <div className="space-y-6">
-      <Link href={`/e/${slug}/projects`} className="text-sm font-medium underline underline-offset-4">
+      <Link href={`/e/${slug}/projects`} className="inline-flex min-h-8 items-center gap-1 text-sm font-medium underline underline-offset-4">
         <span aria-hidden>←</span> All projects
       </Link>
       <section className="rounded-[var(--radius-card)] border-2 border-ink bg-white p-6 shadow-hard sm:p-8">

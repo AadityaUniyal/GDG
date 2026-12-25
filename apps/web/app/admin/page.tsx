@@ -61,8 +61,8 @@ async function Overview() {
               <Kpi role="learn" label="Upcoming events" value={stats.upcoming} />
               <Kpi role="build" label="Drafts" value={stats.drafts} />
               <Kpi role="celebrate" label="Members" value={stats.members} />
-              <Kpi role="learn" label="Registrations · 30d" value={stats.registrations30d} />
-              <Kpi role="build" label="Show-up rate" value={stats.attendanceRate === null ? "—" : `${stats.attendanceRate}%`} hint="past events" />
+              <Kpi role="learn" label="Registrations" value={stats.registrations30d} hint="last 30 days" />
+              <Kpi role="build" label="Show-up rate" value={stats.attendanceRate === null ? "—" : `${stats.attendanceRate}%`} hint="past events" className="col-span-2 lg:col-span-1" />
             </section>
 
             <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
@@ -71,7 +71,7 @@ async function Overview() {
                   <h2 id="next-up" className="flex items-center gap-2 font-medium">
                     <span aria-hidden="true" className="size-2.5 rounded-[3px] bg-g-blue" /> Next up
                   </h2>
-                  <Link href="/admin/events" className="text-sm text-ink-muted hover:text-ink">All events →</Link>
+                  <Link href="/admin/events" className="inline-flex min-h-8 items-center text-sm text-ink-muted hover:text-ink">All events →</Link>
                 </div>
                 {upcoming.length === 0 ? (
                   <EmptyState
@@ -123,7 +123,7 @@ async function Overview() {
                   <h2 id="my-tasks" className="flex items-center gap-2 font-medium">
                     <span aria-hidden="true" className="size-2.5 rounded-[3px] bg-g-green" /> Your tasks
                   </h2>
-                  <Link href="/admin/tasks" className="text-sm text-ink-muted hover:text-ink">Board →</Link>
+                  <Link href="/admin/tasks" className="inline-flex min-h-8 items-center text-sm text-ink-muted hover:text-ink">Board →</Link>
                 </div>
                 {myTasks.length === 0 ? (
                   <EmptyState compact mood="happy" title="Nothing on your plate" />
@@ -143,7 +143,7 @@ async function Overview() {
 
             {can(viewer.roles, "analytics:read") && (
               <div className="mt-6">
-                <ChartCard title="Registrations per week" subtitle="Last 8 weeks" action={<Link href="/admin/analytics" className="text-sm text-ink-muted hover:text-ink">Analytics →</Link>}>
+                <ChartCard title="Registrations per week" subtitle="Last 8 weeks" action={<Link href="/admin/analytics" className="inline-flex min-h-8 items-center text-sm text-ink-muted hover:text-ink">Analytics →</Link>}>
                   <ColumnChart
                     label="Registrations per week, last 8 weeks"
                     height={140}

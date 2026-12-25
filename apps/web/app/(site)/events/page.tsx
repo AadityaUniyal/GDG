@@ -27,7 +27,10 @@ export const metadata: Metadata = {
 async function SeatMeter({ event }: { event: PublicEvent }) {
   await connection();
   const seats = await getSeats(event.id);
-  const state = registrationState(event, new Date());
+  const now = new Date();
+  const raw = registrationState(event, now);
+  // Registration that never opened before the start won't open now: say closed, not "opens soon".
+  const state = raw === "not_open_yet" && now >= event.startsAt ? "closed" : raw;
   const confirmed = seats?.confirmedCount ?? event.confirmedCount;
   const left = seatsLeft(event.capacity, confirmed);
   const label =
@@ -148,7 +151,7 @@ export default async function EventsPage() {
         <div aria-hidden="true" className="parallax absolute top-8 right-[6%] hidden md:block" style={{ "--depth": "16px" } as CSSProperties}>
           <HalfDiscMotif size={84} color="#f9ab00" />
         </div>
-        <div aria-hidden="true" className="parallax absolute bottom-6 left-[4%] hidden lg:block" style={{ "--depth": "-12px" } as CSSProperties}>
+        <div aria-hidden="true" className="parallax absolute bottom-2 left-[2%] hidden lg:block" style={{ "--depth": "-12px" } as CSSProperties}>
           <SquiggleMotif color="#4285f4" />
         </div>
 

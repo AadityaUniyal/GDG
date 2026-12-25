@@ -62,7 +62,7 @@ export function ColumnChart({
         {/* y-axis labels + recessive grid */}
         <div className="flex w-8 flex-col justify-between text-right font-mono text-[10px] text-ink-muted" aria-hidden="true">
           {[...ticks].reverse().map((t) => (
-            <span key={t} className="-translate-y-1/2 first:translate-y-0 last:translate-y-0">
+            <span key={t} className="leading-none">
               {format(t)}
             </span>
           ))}
@@ -136,7 +136,7 @@ export function Kpi({ label, value, delta, hint, role, className }: { label: str
     // stat tiles. The label carries the meaning; colour only groups.
     <div
       className={cn(
-        "relative overflow-hidden rounded-[var(--radius-tile)] border-2 border-ink p-5 shadow-[4px_4px_0_var(--color-ink)]",
+        "relative flex flex-col overflow-hidden rounded-[var(--radius-tile)] border-2 border-ink p-5 shadow-[4px_4px_0_var(--color-ink)]",
         role ? ROLES[role].pastel : "bg-white",
         className,
       )}
@@ -145,7 +145,7 @@ export function Kpi({ label, value, delta, hint, role, className }: { label: str
         {role && <span aria-hidden="true" className={cn("size-2.5 shrink-0 rounded-[3px] border border-ink", ROLES[role].fill)} />}
         {label}
       </p>
-      <p className="mt-2 text-4xl font-bold tracking-tight tabular-nums">{value}</p>
+      <p className="mt-auto pt-2 text-4xl font-bold tracking-tight tabular-nums">{value}</p>
       <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-muted">
         {delta !== undefined && delta !== null && (
           <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", delta >= 0 ? "bg-g-green-pastel text-g-green-text" : "bg-g-red-pastel text-g-red-text")}>

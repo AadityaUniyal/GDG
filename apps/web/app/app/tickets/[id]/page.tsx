@@ -23,7 +23,7 @@ export const metadata: Metadata = { title: "My ticket", robots: { index: false }
 export default function TicketPage(props: PageProps<"/app/tickets/[id]">) {
   return (
     <div className="mx-auto max-w-lg">
-      <Link href="/app/tickets" className="inline-flex items-center gap-1 text-sm font-medium underline underline-offset-4">← All tickets</Link>
+      <Link href="/app/tickets" className="inline-flex min-h-8 items-center gap-1 text-sm font-medium underline underline-offset-4">← All tickets</Link>
       <Suspense fallback={<p className="mt-6" aria-busy="true">Loading ticket…</p>}>
         <Ticket params={props.params} />
       </Suspense>

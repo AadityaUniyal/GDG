@@ -248,7 +248,7 @@ async function HomeContent({ params, searchParams }: Pick<PageProps<"/e/[slug]">
                   <p className="mt-1 text-sm text-ink-muted">{registrationId ? "Attend a session or finish a task to get on the board." : "Team members aren't ranked."}</p>
                 </>
               )}
-              <Link href={`${base}/leaderboard`} className="mt-3 font-medium underline underline-offset-4">
+              <Link href={`${base}/leaderboard`} className="mt-2 inline-flex min-h-8 items-center gap-1 font-medium underline underline-offset-4">
                 See the leaderboard <span aria-hidden>→</span>
               </Link>
             </div>

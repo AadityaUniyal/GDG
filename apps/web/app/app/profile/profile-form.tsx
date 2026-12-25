@@ -41,12 +41,15 @@ export function ProfileForm({ action, initial, name, levelName, badges }: Props)
     <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
       <form action={formAction} className="space-y-5 rounded-[var(--radius-card)] border-2 border-ink bg-white p-5 shadow-tone sm:p-6" noValidate>
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field label="Handle" hint="Your @name. Letters, numbers, dashes." error={err("handle")} htmlFor="handle">
+          {/* Handle on its own row, programme and year side by side: no field is left alone in a half row. */}
+          <div className="sm:col-span-2">
+            <Field label="Handle" hint="Your @name. Letters, numbers, dashes." error={err("handle")} htmlFor="handle">
             <div className="flex items-center rounded-xl border-2 border-ink focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-g-blue">
               <span className="pl-3 text-ink-muted">@</span>
               <input id="handle" name="handle" value={v.handle} onChange={set("handle")} maxLength={39} autoComplete="off" className="min-h-11 w-full rounded-xl bg-transparent px-1 outline-none" aria-invalid={Boolean(err("handle"))} />
             </div>
-          </Field>
+            </Field>
+          </div>
           <Field label="Programme" hint="e.g. B.Tech CSE" error={err("program")} htmlFor="program">
             <input id="program" name="program" value={v.program} onChange={set("program")} maxLength={80} className={inputCls} />
           </Field>
@@ -60,7 +63,8 @@ export function ProfileForm({ action, initial, name, levelName, badges }: Props)
         <Field label="Skills" hint="Comma-separated, up to 10. e.g. Flutter, Firebase, UI design" error={err("skills")} htmlFor="skills">
           <input id="skills" name="skills" value={v.skills} onChange={set("skills")} maxLength={320} className={inputCls} aria-invalid={Boolean(err("skills"))} />
         </Field>
-        <div className="grid gap-5 md:grid-cols-3">
+        {/* Three links side by side only when the form is wide enough for a whole address to show. */}
+        <div className="grid gap-5 md:grid-cols-3 xl:grid-cols-1 2xl:grid-cols-3">
           <Field label="GitHub" error={err("githubUrl")} htmlFor="githubUrl">
             <input id="githubUrl" name="githubUrl" value={v.githubUrl} onChange={set("githubUrl")} placeholder="https://github.com/…" type="url" className={inputCls} aria-invalid={Boolean(err("githubUrl"))} />
           </Field>
