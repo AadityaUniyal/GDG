@@ -62,6 +62,11 @@ export const auth = betterAuth({
     },
     session: {
       create: {
+        // A soft-deleted account can't sign in again (returning false refuses the new session).
+        before: async (session) => {
+          const [row] = await db.select({ deletedAt: users.deletedAt }).from(users).where(eq(users.id, session.userId)).limit(1);
+          return row?.deletedAt ? false : undefined;
+        },
         // Every sign-in (including the first) makes sure an OWNER_EMAILS account is admin.
         after: async (session) => {
           await bootstrapOwner(session.userId);

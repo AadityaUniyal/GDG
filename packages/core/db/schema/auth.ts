@@ -15,7 +15,10 @@ export const users = pgTable(
     email: text("email").notNull().unique(),
     emailVerified: boolean("email_verified").notNull().default(false),
     image: text("image"),
-    /** Soft delete; a job scrubs PII afterwards (DESIGN.md §12.3). */
+    /**
+     * Soft delete; a job scrubs PII afterwards (DESIGN.md §12.3). Setting it blocks new sign-ins (auth/server.ts); whoever
+     * sets it must also delete the person's auth_sessions rows, or open sessions keep working until they expire.
+     */
     deletedAt: tstz("deleted_at"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
