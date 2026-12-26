@@ -54,7 +54,7 @@ export function Laptop({ sheet, userId, slug, git }: { sheet: BadgeSheet; userId
                   <Sticker k={b.key} size={200} checks={checks} className="h-auto w-full drop-shadow-[2px_3px_0_rgba(0,0,0,.35)]" title={copy.name} />
                   <span
                     role="tooltip"
-                    className="pointer-events-none absolute top-full left-1/2 z-10 mt-1 hidden w-max max-w-44 -translate-x-1/2 rounded-lg border-2 border-ink bg-white px-2 py-1 text-center text-xs text-ink group-hover:block group-focus-visible:block"
+                    className="pointer-events-none absolute top-full left-1/2 z-10 mt-1 hidden w-max max-w-44 -translate-x-1/2 rounded-lg border-2 border-ink bg-white px-2 py-1 text-center text-xs text-ink group-hover:block group-focus:block"
                     style={{ rotate: `${-stickerAngle(userId, b.key)}deg` }}
                   >
                     <strong>{copy.name}</strong>
@@ -68,7 +68,7 @@ export function Laptop({ sheet, userId, slug, git }: { sheet: BadgeSheet; userId
             })}
           </div>
           <div aria-hidden className="mx-auto h-2.5 w-[106%] -translate-x-[3%] rounded-b-xl border-2 border-t-0 border-ink bg-[#9a9a9a]" />
-          <p className="mt-3 text-sm text-ink-muted">Hover or tab to a sticker to see what it&apos;s for and when you got it.</p>
+          <p className="mt-3 text-sm text-ink-muted">Tap or hover over a sticker to see what it&apos;s for and when you got it.</p>
           <Link href={`/e/${slug}/card`} className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-white px-4 font-bold shadow-[3px_3px_0_0_var(--color-ink)] transition-[translate,box-shadow] duration-150 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none">
             Make your share card <span aria-hidden>→</span>
           </Link>
