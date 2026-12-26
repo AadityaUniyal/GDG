@@ -2,10 +2,9 @@ import { connection, NextResponse } from "next/server";
 import { getUserRoles } from "@gdg/core/lib/auth/rbac";
 import { getCurrentUser } from "@gdg/core/lib/auth/session";
 import { db } from "@gdg/core/lib/db";
-import { getEvent } from "@gdg/core/modules/events";
 import { getHubAccess } from "@gdg/core/modules/hub";
 import { hubTeamTarget } from "@/lib/event-href";
-import { HUB_VIEW_COOKIE } from "@/lib/hub";
+import { findHubEvent, HUB_VIEW_COOKIE } from "@/lib/hub";
 
 /**
  * /e/<slug>/team[?to=<path in this hub>]: the Console's way into a hub's team view. The hub opens the way participants
@@ -21,7 +20,7 @@ export async function GET(req: Request, { params }: RouteContext<"/e/[slug]/team
 
   const user = await getCurrentUser();
   if (!user) return Response.redirect(new URL(`/login?next=${encodeURIComponent(`${base}/team${url.search}`)}`, url), 303);
-  const event = await getEvent(slug);
+  const event = await findHubEvent(slug, user);
   if (!event) return new Response("Not found", { status: 404 });
   const access = await getHubAccess(db, event.id, user.id, await getUserRoles(user.id));
   if (access.kind !== "staff") return Response.redirect(new URL(base, url), 303);

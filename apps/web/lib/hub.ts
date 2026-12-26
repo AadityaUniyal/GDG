@@ -7,7 +7,7 @@ import { resolveFeatures, resolveTheme } from "@gdg/core/db/schema";
 import { getUserRoles } from "@gdg/core/lib/auth/rbac";
 import { getCurrentUser } from "@gdg/core/lib/auth/session";
 import { db } from "@gdg/core/lib/db";
-import { getEvent } from "@gdg/core/modules/events";
+import { getEvent, getPublicEventBySlug } from "@gdg/core/modules/events";
 import { canEditHub, getHubAccess, type HubAccess } from "@gdg/core/modules/hub";
 import { hubTeamHref } from "@/lib/event-href";
 
@@ -23,6 +23,19 @@ export type HubVisitorAccess = HubAccess | { kind: "none"; reason: "signed_out" 
 export const HUB_VIEW_COOKIE = "hub-view";
 
 /**
+ * The event behind a hub URL. Published events come from the shared cache. A draft is found only for its own team,
+ * who prepare the hub before it goes public; everyone else gets null (a 404).
+ */
+export async function findHubEvent(slug: string, user: { id: string } | null) {
+  const event = await getEvent(slug);
+  if (event || !user) return event;
+  const draft = await getPublicEventBySlug(db, slug, { includeDrafts: true });
+  if (!draft) return null;
+  const access = await getHubAccess(db, draft.id, user.id, await getUserRoles(user.id));
+  return access.kind === "staff" ? draft : null;
+}
+
+/**
  * Everything an event hub page needs about the event and the visitor, once per request (the layout and the page
  * both ask). Any event can have a hub: it is switched on per event in the Console ("Give this event its own hub").
  * Events without one keep using their public page. Reads cookies: call inside <Suspense>.
@@ -34,19 +47,21 @@ export const HUB_VIEW_COOKIE = "hub-view";
 export const getHub = cache(async (slug: string) => {
   // Per-visitor and time-dependent (sessions, today's banner): always rendered at request time.
   await connection();
-  const event = await getEvent(slug);
+  const user = await getCurrentUser();
+  const event = await findHubEvent(slug, user);
   if (!event) notFound();
   const features = resolveFeatures(event.features);
-  if (!features.hub) redirect(`/events/${slug}`);
   const theme = resolveTheme(event.theme);
-  const user = await getCurrentUser();
   const realAccess: HubVisitorAccess = user
     ? await getHubAccess(db, event.id, user.id, await getUserRoles(user.id))
     : { kind: "none", reason: "signed_out" };
+  // A hub that is switched off sends people to the public page, but its team still gets in (to switch it back on).
+  if (!features.hub && realAccess.kind !== "staff") redirect(`/events/${slug}`);
   let access: HubVisitorAccess = realAccess;
   let teamView = false;
   if (realAccess.kind === "staff") {
-    teamView = (await cookies()).get(HUB_VIEW_COOKIE)?.value === "team";
+    // With the hub off there is no participant side to show, so the team lands in the team view.
+    teamView = !features.hub || (await cookies()).get(HUB_VIEW_COOKIE)?.value === "team";
     if (!teamView) {
       access = realAccess.registrationId
         ? { kind: "participant", registrationId: realAccess.registrationId }

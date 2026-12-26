@@ -126,12 +126,23 @@ async function HubFrame({ params, children }: { params: LayoutProps<"/e/[slug]">
         <div role="status" className="border-b-2 border-ink bg-g-yellow px-4 py-2">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 text-sm">
             <span className="rounded-full border-2 border-ink bg-white px-2.5 py-0.5 font-mono text-xs font-bold uppercase">Team view</span>
-            <span className="min-w-0 flex-1">You&apos;re seeing the organiser tools. Participants never see this strip, the Organise tab or the review queues.</span>
-            <form action={setHubTeamViewAction.bind(null, slug, false)}>
-              <button type="submit" className="inline-flex min-h-9 items-center rounded-full border-2 border-ink bg-ink px-4 font-medium text-white hover:bg-black">
-                See it as participants do
-              </button>
-            </form>
+            {hub.features.hub ? (
+              <>
+                <span className="min-w-0 flex-1">You&apos;re seeing the organiser tools. Participants never see this strip, the Organise tab or the review queues.</span>
+                <form action={setHubTeamViewAction.bind(null, slug, false)}>
+                  <button type="submit" className="inline-flex min-h-9 items-center rounded-full border-2 border-ink bg-ink px-4 font-medium text-white hover:bg-black">
+                    See it as participants do
+                  </button>
+                </form>
+              </>
+            ) : (
+              <>
+                <span className="min-w-0 flex-1">The hub is off, so only the team can open it. Participants go to the public event page.</span>
+                <Link href={`${base}/organise?s=setup#hub-settings`} className="inline-flex min-h-9 items-center rounded-full border-2 border-ink bg-ink px-4 font-medium text-white hover:bg-black">
+                  Turn it on in Organise
+                </Link>
+              </>
+            )}
           </div>
         </div>
       )}

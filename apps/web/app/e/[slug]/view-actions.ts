@@ -5,9 +5,8 @@ import { redirect } from "next/navigation";
 import { getUserRoles } from "@gdg/core/lib/auth/rbac";
 import { getCurrentUser } from "@gdg/core/lib/auth/session";
 import { db } from "@gdg/core/lib/db";
-import { getEvent } from "@gdg/core/modules/events";
 import { getHubAccess } from "@gdg/core/modules/hub";
-import { HUB_VIEW_COOKIE } from "@/lib/hub";
+import { findHubEvent, HUB_VIEW_COOKIE } from "@/lib/hub";
 
 /** The cookie that keeps one team member in a hub's team view: the hub's own path only, for a working day. */
 async function hubTeamCookie(slug: string, on: boolean) {
@@ -28,7 +27,7 @@ export async function setHubTeamViewAction(slug: string, on: boolean) {
     redirect(path);
   }
   const user = await getCurrentUser();
-  const event = user ? await getEvent(slug) : null;
+  const event = user ? await findHubEvent(slug, user) : null;
   if (!user || !event) redirect(path);
   const access = await getHubAccess(db, event.id, user.id, await getUserRoles(user.id));
   if (access.kind === "staff") await hubTeamCookie(slug, true);

@@ -48,11 +48,12 @@ export async function listPublicEvents(
     .limit(opts.limit ?? 50);
 }
 
-export async function getPublicEventBySlug(db: DbOrTx, slug: string) {
+/** `includeDrafts` is only for the event's own team (the hub, before publishing): never for public pages. */
+export async function getPublicEventBySlug(db: DbOrTx, slug: string, opts: { includeDrafts?: boolean } = {}) {
   const [event] = await db
     .select({ ...publicEventColumns, bodyMd: events.bodyMd, registrationForm: events.registrationForm, externalUrl: events.externalUrl, interestFormUrl: events.interestFormUrl, prepMd: events.prepMd })
     .from(events)
-    .where(and(eq(events.slug, slug), ne(events.status, "draft")))
+    .where(opts.includeDrafts ? eq(events.slug, slug) : and(eq(events.slug, slug), ne(events.status, "draft")))
     .limit(1);
   if (!event) return null;
 
