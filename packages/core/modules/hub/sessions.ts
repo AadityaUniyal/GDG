@@ -20,6 +20,7 @@ import {
 import { audit } from "@gdg/core/lib/audit";
 import type { Db, DbOrTx } from "@gdg/core/lib/db/types";
 import { UserFacingError } from "@gdg/core/lib/errors";
+import { clearBannerButtons } from "@gdg/core/modules/events/banner-cta";
 import { applySessionLinks, sessionHubInputSchema } from "./manage";
 
 export const MAX_HUB_SESSIONS = 40;
@@ -111,6 +112,7 @@ export async function removeHubSession(db: Db, actorId: string, eventId: string,
     await tx
       .delete(speakers)
       .where(and(sql`${speakers.userId} is null`, notExists(tx.select({ x: sql`1` }).from(sessionSpeakers).where(eq(sessionSpeakers.speakerId, speakers.id)))));
+    await clearBannerButtons(tx, eventId, `session:${sessionId}`);
     await audit(tx, { actorId, action: "hub.session.remove", entity: "event", entityId: eventId, before: { sessionId, title: row.title, pointsRemoved: dropped.length } });
   });
 }

@@ -12,6 +12,7 @@ import { audit } from "@gdg/core/lib/audit";
 import type { Db, DbOrTx } from "@gdg/core/lib/db/types";
 import { UserFacingError } from "@gdg/core/lib/errors";
 import { parsePullRequestUrl } from "./links";
+import { clearBannerButtons } from "@gdg/core/modules/events/banner-cta";
 
 export const MAX_TASKS = 60;
 
@@ -119,6 +120,7 @@ export async function removeTask(db: Db, actorId: string, eventId: string, taskI
       .where(and(eq(challenges.id, taskId), eq(challenges.eventId, eventId)))
       .returning({ title: challenges.title });
     if (!row) throw new UserFacingError("That task was already removed.");
+    await clearBannerButtons(tx, eventId, `task:${taskId}`);
     await audit(tx, { actorId, action: "hub.task.remove", entity: "event", entityId: eventId, before: { ...row, submissions: subs.length } });
   });
 }

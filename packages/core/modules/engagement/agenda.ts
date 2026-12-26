@@ -1,9 +1,10 @@
 /** Agenda editing: sessions on an event and who speaks at them. The public event page already renders these. */
 import { and, asc, eq, inArray, notExists, sql } from "drizzle-orm";
 import { z } from "zod";
-import { eventSessions, events, sessionSpeakers, speakers } from "@gdg/core/db/schema";
+import { eventSessions, events, pointsLedger, sessionAttendance, sessionSpeakers, speakers } from "@gdg/core/db/schema";
 import { audit } from "@gdg/core/lib/audit";
 import type { Db, DbOrTx } from "@gdg/core/lib/db/types";
+import { clearBannerButtons } from "@gdg/core/modules/events/banner-cta";
 import { ResourceError } from "./resources";
 
 export const MAX_SESSIONS = 40;
@@ -103,6 +104,9 @@ export async function addSession(db: Db, actorId: string, eventId: string, input
 
 export async function removeSession(db: Db, actorId: string, eventId: string, sessionId: string) {
   return db.transaction(async (tx) => {
+    // Attendance rows go with the session (cascade); their points have no FK, so they are removed here, as in the hub.
+    const marks = tx.select({ id: sessionAttendance.id }).from(sessionAttendance).where(eq(sessionAttendance.sessionId, sessionId));
+    await tx.delete(pointsLedger).where(and(eq(pointsLedger.eventId, eventId), eq(pointsLedger.source, "attendance"), inArray(pointsLedger.sourceId, marks)));
     const [row] = await tx
       .delete(eventSessions)
       .where(and(eq(eventSessions.id, sessionId), eq(eventSessions.eventId, eventId)))
@@ -117,6 +121,7 @@ export async function removeSession(db: Db, actorId: string, eventId: string, se
           notExists(tx.select({ x: sql`1` }).from(sessionSpeakers).where(eq(sessionSpeakers.speakerId, speakers.id))),
         ),
       );
+    await clearBannerButtons(tx, eventId, `session:${sessionId}`);
     const [event] = await tx.select({ slug: events.slug }).from(events).where(eq(events.id, eventId)).limit(1);
     await audit(tx, { actorId, action: "event.session.remove", entity: "event", entityId: eventId, before: row });
     return { slug: event?.slug ?? "" };

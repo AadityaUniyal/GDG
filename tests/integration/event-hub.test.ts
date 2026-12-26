@@ -13,6 +13,7 @@ import { dayInputSchema, saveDay, updateSessionHub } from "@gdg/core/modules/hub
 import { createHubSession, editHubSession, listAttendance, markPresent, removeHubSession, sessionFormSchema, unmarkAttendance } from "@gdg/core/modules/hub/sessions";
 import { updateHubSettings } from "@gdg/core/modules/hub/settings";
 import { UserFacingError } from "@gdg/core/lib/errors";
+import { removeSession } from "@gdg/core/modules/engagement/agenda";
 import { createEvent, createTestDb, createUsers, type TestDb } from "../helpers/test-db";
 
 let t: TestDb;
@@ -342,6 +343,21 @@ describe("sessions run from the hub", () => {
     const ledger = await t.db.select().from(pointsLedger).where(eq(pointsLedger.eventId, event.id));
     expect(ledger).toHaveLength(1);
     await expect(removeHubSession(t.db, staff, event.id, drop)).rejects.toThrow(UserFacingError);
+  });
+
+  it("removing a session from the Console agenda also drops its points and any banner button pointing at it", async () => {
+    const event = await createEvent(t.db, { features: { ...DEFAULT_EVENT_FEATURES, hub: true, attendancePoints: 5 } });
+    const [staff, me] = await createUsers(t.db, 2);
+    await register(event.id, me, "confirmed");
+    const drop = await createHubSession(t.db, staff, event.id, form(event.startsAt, event.endsAt, { title: "Drop" }));
+    const [{ email }] = await t.db.select({ email: users.email }).from(users).where(eq(users.id, me));
+    await markPresent(t.db, staff, event.id, drop, email);
+    await t.db.insert(eventDays).values({ eventId: event.id, slot: "before", stage: "Soon", headline: "Day 1", ctaLabel: "Join", ctaTarget: `session:${drop}` });
+
+    await removeSession(t.db, staff, event.id, drop);
+    expect(await t.db.select().from(pointsLedger).where(eq(pointsLedger.eventId, event.id))).toHaveLength(0);
+    const [day] = await t.db.select().from(eventDays).where(eq(eventDays.eventId, event.id));
+    expect(day).toMatchObject({ ctaLabel: null, ctaTarget: null });
   });
 });
 
