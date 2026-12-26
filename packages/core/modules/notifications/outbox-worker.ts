@@ -159,3 +159,15 @@ export async function outboxStats(db: Db) {
     .from(outbox);
   return row;
 }
+
+/**
+ * Deletes sent rows older than `days` (default 30), at most `limit` per call, so the table and the claim query stay
+ * small. Safe for dedupe: every key either carries a one-off part (ticket code, time) or, for reminders, only applies
+ * in the day before an event, long gone by then. Dead rows stay for a human to look at.
+ */
+export async function pruneOutbox(db: Db, now = new Date(), opts: { days?: number; limit?: number } = {}) {
+  const before = new Date(now.getTime() - (opts.days ?? 30) * 86_400_000);
+  const old = db.select({ id: outbox.id }).from(outbox).where(and(eq(outbox.status, "done"), lt(outbox.createdAt, before))).limit(opts.limit ?? 1000);
+  const gone = await db.delete(outbox).where(inArray(outbox.id, old)).returning({ id: outbox.id });
+  return gone.length;
+}

@@ -10,7 +10,7 @@ import { getAdminOverview, listAdminEvents } from "@gdg/core/modules/events/admi
 import type { EventInput } from "@gdg/core/modules/events/admin-schema";
 import { getSeatInfo } from "@gdg/core/modules/events/queries";
 import { grantRole, revokeRole, RoleError } from "@gdg/core/modules/members/roles";
-import { drainOutbox, MAX_ATTEMPTS } from "@gdg/core/modules/notifications/outbox-worker";
+import { drainOutbox, MAX_ATTEMPTS, pruneOutbox } from "@gdg/core/modules/notifications/outbox-worker";
 import { checkIn, undoCheckIn } from "@gdg/core/modules/registrations/checkin";
 import { adminCancel, cancel, register } from "@gdg/core/modules/registrations/commands";
 import { listEventRegistrations, registrationCounts } from "@gdg/core/modules/registrations/admin-queries";
@@ -378,5 +378,22 @@ describe("dashboard counts (regression: correlated subqueries)", () => {
     const overview = await getAdminOverview(t.db, new Date());
     expect(overview.upcoming).toBeGreaterThanOrEqual(2);
     expect(overview.checkIns).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe("outbox pruning", () => {
+  it("removes only sent rows older than 30 days; recent, pending and dead rows stay", async () => {
+    const now = new Date();
+    const old = new Date(now.getTime() - 40 * 86_400_000);
+    const tag = `prune-${Date.now()}`;
+    await t.db.insert(outbox).values([
+      { topic: tag, payload: {}, status: "done", createdAt: old },
+      { topic: tag, payload: {}, status: "dead", createdAt: old },
+      { topic: tag, payload: {}, status: "pending", createdAt: old, runAfter: new Date(now.getTime() + 86_400_000) },
+      { topic: tag, payload: {}, status: "done", createdAt: now },
+    ]);
+    expect(await pruneOutbox(t.db, now)).toBeGreaterThanOrEqual(1);
+    const left = await t.db.select({ status: outbox.status }).from(outbox).where(eq(outbox.topic, tag));
+    expect(left.map((r) => r.status).sort()).toEqual(["dead", "done", "pending"]);
   });
 });
