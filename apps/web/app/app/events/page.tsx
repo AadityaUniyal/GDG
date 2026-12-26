@@ -56,7 +56,9 @@ async function Events() {
       {events.map((e, i) => {
         const state = registrationState(e, now);
         const reg = mine.get(e.id);
-        const left = seatsLeft(e.capacity, e.confirmedCount);
+        const hub = resolveFeatures(e.features).hub;
+        // Hub events take everyone who registers, so no seat counter (same as the event page).
+        const left = hub ? null : seatsLeft(e.capacity, e.confirmedCount);
         const s = STATE[state] ?? STATE.closed;
         const look = toLook(e.theme);
         return (
@@ -83,14 +85,14 @@ async function Events() {
               <div className="mt-auto pt-4">
                 {reg?.status === "confirmed" ? (
                   <div className="flex flex-wrap gap-2">
-                    {resolveFeatures(e.features).hub && (
-                      // The event's own hub: sessions, tasks and the leaderboard for people who are going.
+                    {hub && (
+                      // The event's own portal: sessions, tasks and the leaderboard for people who are going.
                       <a href={`/e/${e.slug}`} className="press inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-g-green px-5 font-medium [--press:var(--color-ink)]">
-                        Open the event hub <Icon name="arrow" size={18} />
+                        Open the event portal <Icon name="arrow" size={18} />
                       </a>
                     )}
                     <Link href={`/app/tickets/${reg.id}`} className="press inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-white px-5 font-medium hover:bg-off-white [--press:var(--color-ink)]">
-                      <Icon name="ticket" size={18} /> Your ticket
+                      <Icon name="ticket" size={18} /> My GDG Pass
                     </Link>
                   </div>
                 ) : (
