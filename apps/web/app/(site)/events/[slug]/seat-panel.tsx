@@ -53,7 +53,12 @@ export async function SeatPanel({
   const showSeats = seats.capacity !== null && !resolveFeatures(event.features).hub;
   // Two-step registration: the organisers' interest form first (it leads into the event's group), then the portal.
   const formUrl = event.interestFormUrl;
-  const steps = Boolean(formUrl) && !(mine && mine.status !== "cancelled") && state === "open";
+  // Step 1 is shown before portal registration opens too, so people can join the group early.
+  const steps = Boolean(formUrl) && !(mine && mine.status !== "cancelled") && (state === "open" || state === "not_open_yet");
+  const opensOn =
+    state === "not_open_yet" && event.registrationOpensAt
+      ? new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: event.timezone }).format(event.registrationOpensAt)
+      : null;
 
   return (
     <div className="rounded-[var(--radius-card)] border-2 border-ink bg-white p-6 shadow-tone-lg">
@@ -118,7 +123,11 @@ export async function SeatPanel({
               <div className="min-w-0 flex-1">
                 <h2 className="text-lg font-medium">Register here for your GDG Pass</h2>
                 <p className="mt-1 mb-3 text-sm text-ink-muted">Your pass opens the event portal: sessions, tasks and your QR for joining calls.</p>
-                {!user ? (
+                {state !== "open" ? (
+                  <p className="rounded-2xl border-2 border-dashed border-ink/40 px-4 py-3 text-sm font-medium">
+                    {opensOn ? `Portal registration opens ${opensOn}.` : "Portal registration opens soon."} Fill the form now so you don&apos;t miss it.
+                  </p>
+                ) : !user ? (
                   <ButtonLink href={`/login?next=${encodeURIComponent(returnTo)}`} className="w-full">
                     Sign in to register
                   </ButtonLink>
