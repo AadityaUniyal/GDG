@@ -11,10 +11,12 @@ import { FeedbackError, feedbackInputSchema, submitFeedback } from "./feedback";
 import { addSession, removeSession, sessionInputSchema } from "./agenda";
 import { setSessionDone } from "./progress";
 import { fromZonedInput } from "@gdg/core/lib/time";
+import { rethrowNextError } from "@gdg/core/lib/action-state";
 
 export type EngagementActionState = { ok: true; message: string } | { ok: false; message: string } | null;
 
 function fail(err: unknown): EngagementActionState {
+  rethrowNextError(err);
   if (err instanceof ForbiddenError) return { ok: false, message: "You don't have permission to do that." };
   if (err instanceof ResourceError || err instanceof FeedbackError) return { ok: false, message: err.message };
   console.error("engagement action failed", err);

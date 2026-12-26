@@ -9,10 +9,12 @@ import { searchForCheckIn } from "./admin-queries";
 import { checkIn, checkInById, undoCheckIn, type CheckInResult } from "./checkin";
 import { adminCancel } from "./commands";
 import { RegistrationError } from "./errors";
+import { rethrowNextError } from "@gdg/core/lib/action-state";
 
 export type ScanResult = (CheckInResult & { ok: true }) | { ok: false; message: string };
 
 function denied(err: unknown): { ok: false; message: string } {
+  rethrowNextError(err);
   if (err instanceof ForbiddenError) return { ok: false, message: "You don't have permission to check people in." };
   console.error("check-in action failed", err);
   return { ok: false, message: "Something went wrong. Try again or use manual search." };

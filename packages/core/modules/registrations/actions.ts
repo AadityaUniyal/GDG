@@ -9,6 +9,7 @@ import { eventTags } from "@gdg/core/modules/events/cached";
 import { kickOutbox } from "@gdg/core/modules/notifications";
 import { cancel, register } from "./commands";
 import { RegistrationError } from "./errors";
+import { rethrowNextError } from "@gdg/core/lib/action-state";
 
 export type ActionState =
   | { ok: true; message: string; celebrate?: boolean }
@@ -46,6 +47,7 @@ export async function registerAction(eventId: string, _prev: ActionState, formDa
     // A confirmed seat goes straight to the person's new GDG Pass; the dashboard leads on to the event portal.
     passHref = `/app/tickets/${result.registrationId}${result.outcome === "confirmed" ? "?welcome=1" : ""}`;
   } catch (err) {
+    rethrowNextError(err);
     if (err instanceof RegistrationError) {
       const fieldErrors: Record<string, string> = {};
       if (err.code === "invalid_answers" && Array.isArray(err.details)) {
@@ -70,6 +72,7 @@ export async function cancelAction(registrationId: string, eventId: string): Pro
     kickOutbox();
     return { ok: true, message: "Registration cancelled." };
   } catch (err) {
+    rethrowNextError(err);
     if (err instanceof RegistrationError) return { ok: false, message: err.message };
     console.error("cancelAction failed", err);
     return { ok: false, message: "Something went wrong. Please try again." };

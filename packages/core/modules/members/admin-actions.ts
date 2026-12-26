@@ -6,10 +6,12 @@ import { roleLabel } from "@gdg/core/lib/auth/role-info";
 import { ForbiddenError, requirePermission } from "@gdg/core/lib/auth/rbac";
 import { db } from "@gdg/core/lib/db";
 import { grantRole, revokeRole, RoleError } from "./roles";
+import { rethrowNextError } from "@gdg/core/lib/action-state";
 
 export type RoleActionState = { ok: boolean; message: string } | null;
 
 function fail(err: unknown): RoleActionState {
+  rethrowNextError(err);
   if (err instanceof ForbiddenError) return { ok: false, message: "You don't have permission to manage roles." };
   if (err instanceof RoleError) return { ok: false, message: err.message };
   console.error("role action failed", err);

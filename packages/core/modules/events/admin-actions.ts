@@ -9,6 +9,7 @@ import { createEvent, EventAdminError, transitionEvent, updateEvent, updateRegis
 import { eventInputSchema } from "./admin-schema";
 import { kickOutbox } from "@gdg/core/modules/notifications";
 import { eventTags } from "./cached";
+import { rethrowNextError } from "@gdg/core/lib/action-state";
 
 export type AdminActionState =
   | { ok: true; message: string }
@@ -69,6 +70,7 @@ function refreshPublic(eventId: string, ...slugs: (string | null | undefined)[])
 }
 
 function fail(err: unknown): AdminActionState {
+  rethrowNextError(err);
   if (err instanceof ForbiddenError) return { ok: false, message: "You don't have permission to do that." };
   if (err instanceof EventAdminError) return { ok: false, message: err.message, details: err.details };
   console.error("admin event action failed", err);
