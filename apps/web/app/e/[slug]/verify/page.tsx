@@ -80,7 +80,7 @@ async function Verify({ params, searchParams }: PageProps<"/e/[slug]/verify">) {
           </div>
 
           {/* The pass itself: the same person, the same code the hosts see on their list. */}
-          <div className={cn("mt-6 flex items-center gap-5 rounded-2xl border-2 border-ink p-4", check.pass ? "bg-g-green-pastel" : "bg-off-white")}>
+          <div className={cn("mt-6 flex flex-wrap items-center gap-4 rounded-2xl border-2 border-ink p-4 sm:flex-nowrap sm:gap-5", check.pass ? "bg-g-green-pastel" : "bg-off-white")}>
             {check.image ? (
               // eslint-disable-next-line @next/next/no-img-element -- Google profile photos come from many hosts; a plain img keeps them out of the image optimizer.
               <img src={check.image} alt="" width={64} height={64} referrerPolicy="no-referrer" className="size-16 shrink-0 rounded-full border-2 border-ink object-cover" />
@@ -93,14 +93,24 @@ async function Verify({ params, searchParams }: PageProps<"/e/[slug]/verify">) {
               <p className="font-mono text-[11px] font-bold tracking-widest text-ink-muted uppercase">GDG Pass · {event.title}</p>
               <p className="truncate text-xl font-bold">{check.name}</p>
               {check.pass ? (
-                <p className="mt-1 font-mono text-sm">
+                <p className="mt-1 font-mono text-sm whitespace-nowrap">
                   Pass code <span className="rounded-md border-2 border-ink bg-white px-1.5 py-0.5 font-bold tracking-wider">{check.pass.tail}</span>
                 </p>
               ) : (
                 <p className="mt-1 text-sm">No confirmed pass</p>
               )}
             </div>
-            {qr && <div aria-label={`QR code of the GDG Pass for ${check.name}`} role="img" className="size-20 shrink-0 rounded-lg border-2 border-ink bg-white p-1.5 [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: qr }} />}
+            {/* On phones the QR drops under the name, centred and bigger, so the name and code get the full width. */}
+            {qr && (
+              <div className="flex basis-full justify-center sm:basis-auto">
+                <div
+                  aria-label={`QR code of the GDG Pass for ${check.name}`}
+                  role="img"
+                  className="size-32 shrink-0 rounded-lg border-2 border-ink bg-white p-1.5 sm:size-20 [&>svg]:size-full"
+                  dangerouslySetInnerHTML={{ __html: qr }}
+                />
+              </div>
+            )}
           </div>
 
           <ol aria-label="Checks" className="mt-5 space-y-2">
