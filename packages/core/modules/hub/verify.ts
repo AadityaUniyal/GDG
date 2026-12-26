@@ -104,22 +104,26 @@ export async function verifyPassAndJoin(db: DbOrTx, userId: string, sessionId: s
   const link = row.meetUrl ?? row.eventMeetingUrl;
   if (!link) throw new PassCheckError("The organisers haven't added the meeting link yet.");
 
-  const inserted = await db
-    .insert(sessionAttendance)
-    .values({ sessionId, registrationId: row.registrationId, by: "self", markedAt: now, verifiedAt: now })
-    .onConflictDoUpdate({
-      target: [sessionAttendance.sessionId, sessionAttendance.registrationId],
-      set: { verifiedAt: sql`coalesce(${sessionAttendance.verifiedAt}, ${now.toISOString()}::timestamptz)` },
-    })
-    .returning({ id: sessionAttendance.id });
-  // Points for showing up only on the first record (the ledger's unique source id makes a repeat a no-op anyway).
-  const pts = resolveFeatures(row.features).attendancePoints;
-  if (pts > 0 && inserted[0]) {
-    await db
-      .insert(pointsLedger)
-      .values({ eventId: row.eventId, userId, delta: pts, reason: `Attended: ${row.title}`.slice(0, 200), source: "attendance", sourceId: inserted[0].id })
-      .onConflictDoNothing();
-  }
+  // The attendance and its points are written together: never a mark without its points, or points without a mark.
+  const registrationId = row.registrationId;
+  await db.transaction(async (tx) => {
+    const inserted = await tx
+      .insert(sessionAttendance)
+      .values({ sessionId, registrationId, by: "self", markedAt: now, verifiedAt: now })
+      .onConflictDoUpdate({
+        target: [sessionAttendance.sessionId, sessionAttendance.registrationId],
+        set: { verifiedAt: sql`coalesce(${sessionAttendance.verifiedAt}, ${now.toISOString()}::timestamptz)` },
+      })
+      .returning({ id: sessionAttendance.id });
+    // Points for showing up, once per attendance (the ledger's unique source id makes a repeat a no-op).
+    const pts = resolveFeatures(row.features).attendancePoints;
+    if (pts > 0 && inserted[0]) {
+      await tx
+        .insert(pointsLedger)
+        .values({ eventId: row.eventId, userId, delta: pts, reason: `Attended: ${row.title}`.slice(0, 200), source: "attendance", sourceId: inserted[0].id })
+        .onConflictDoNothing();
+    }
+  });
   return link;
 }
 

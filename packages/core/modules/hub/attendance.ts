@@ -31,21 +31,24 @@ export async function markAttendance(db: DbOrTx, userId: string, sessionId: stri
     .limit(1);
   if (!row) throw new AttendanceError("Only confirmed participants can mark attendance.");
   if (!canMarkAttendance(row, now)) throw new AttendanceError("Attendance opens when the session starts and closes 30 minutes after it ends.");
-  const inserted = await db
-    .insert(sessionAttendance)
-    .values({ sessionId, registrationId: row.registrationId, by: "self", markedAt: now })
-    .onConflictDoNothing()
-    .returning({ id: sessionAttendance.id });
-  if (!inserted.length) return "already";
-  // Points for showing up, when the event gives them (one ledger row per attendance, so it can't count twice).
-  const pts = resolveFeatures(row.features).attendancePoints;
-  if (pts > 0) {
-    await db
-      .insert(pointsLedger)
-      .values({ eventId: row.eventId, userId, delta: pts, reason: `Attended: ${row.title}`.slice(0, 200), source: "attendance", sourceId: inserted[0].id })
-      .onConflictDoNothing();
-  }
-  return "marked";
+  // The mark and its points are written together.
+  return db.transaction(async (tx) => {
+    const inserted = await tx
+      .insert(sessionAttendance)
+      .values({ sessionId, registrationId: row.registrationId, by: "self", markedAt: now })
+      .onConflictDoNothing()
+      .returning({ id: sessionAttendance.id });
+    if (!inserted.length) return "already" as const;
+    // Points for showing up, when the event gives them (one ledger row per attendance, so it can't count twice).
+    const pts = resolveFeatures(row.features).attendancePoints;
+    if (pts > 0) {
+      await tx
+        .insert(pointsLedger)
+        .values({ eventId: row.eventId, userId, delta: pts, reason: `Attended: ${row.title}`.slice(0, 200), source: "attendance", sourceId: inserted[0].id })
+        .onConflictDoNothing();
+    }
+    return "marked" as const;
+  });
 }
 
 /** The sessions one registration has marked "I'm here" on. */
