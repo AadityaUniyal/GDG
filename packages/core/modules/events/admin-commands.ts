@@ -50,11 +50,29 @@ export async function createEvent(db: Db, actorId: string, input: EventInput): P
   }
 }
 
+/** Order-independent equality for audit diffs and the features merge: dates by time, objects by sorted-key JSON. */
+function same(a: unknown, b: unknown): boolean {
+  const norm = (v: unknown): unknown =>
+    v instanceof Date
+      ? v.toISOString()
+      : Array.isArray(v)
+        ? v.map(norm)
+        : v && typeof v === "object"
+          ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, norm((v as Record<string, unknown>)[k])]))
+          : (v ?? null);
+  return JSON.stringify(norm(a)) === JSON.stringify(norm(b));
+}
+
+/**
+ * `featuresBase`: the hub settings as the form showed them when it was opened. A setting the organiser didn't touch
+ * keeps its saved value, so saving Details never undoes a change made meanwhile on the hub's Organise page.
+ */
 export async function updateEvent(
   db: Db,
   actorId: string,
   eventId: string,
   input: EventInput,
+  opts: { featuresBase?: EventInput["features"] } = {},
 ): Promise<{ slug: string; previousSlug: string; promoted: string[] }> {
   try {
     return await db.transaction(async (tx) => {
@@ -78,18 +96,24 @@ export async function updateEvent(
 
       // Keep the moment the board was frozen; a new freeze starts now, unfreezing clears it.
       const before = resolveFeatures(current.features);
+      const base = opts.featuresBase;
+      const merged = base
+        ? (Object.fromEntries(
+            Object.entries(input.features).map(([k, v]) => [k, same(v, base[k as keyof typeof base]) ? before[k as keyof typeof before] : v]),
+          ) as typeof input.features)
+        : input.features;
       input = {
         ...input,
         features: {
-          ...input.features,
-          leaderboardFrozenAt: input.features.leaderboardFrozen ? (before.leaderboardFrozenAt ?? new Date().toISOString()) : null,
+          ...merged,
+          leaderboardFrozenAt: merged.leaderboardFrozen ? (before.leaderboardFrozenAt ?? new Date().toISOString()) : null,
         },
       };
       await tx.update(events).set(input).where(eq(events.id, eventId));
       const promoted = await fillSeats(tx, eventId);
 
       const changed = Object.fromEntries(
-        Object.entries(input).filter(([k, v]) => String(current[k as keyof typeof current]) !== String(v)),
+        Object.entries(input).filter(([k, v]) => !same(current[k as keyof typeof current], v)),
       );
       await audit(tx, {
         actorId,

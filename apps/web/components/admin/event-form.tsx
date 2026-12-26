@@ -194,6 +194,8 @@ export function EventForm({
       className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start"
       noValidate
     >
+      {/* The hub settings as opened: settings left untouched here keep their saved value (see updateEvent). */}
+      <input type="hidden" name="featuresBase" value={JSON.stringify(defaults.features)} />
       <div className="grid min-w-0 gap-8">
         <TabCard tab="Basics" role="learn" icon={<Step n={1} />}>
           <div className="space-y-5">

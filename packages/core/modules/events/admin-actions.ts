@@ -5,6 +5,7 @@ import { updatePublicTags } from "@gdg/core/lib/public-cache";
 import { ForbiddenError, requirePermission } from "@gdg/core/lib/auth/rbac";
 import { db } from "@gdg/core/lib/db";
 import { fromZonedInput } from "@gdg/core/lib/time";
+import { resolveFeatures } from "@gdg/core/db/schema";
 import { createEvent, EventAdminError, transitionEvent, updateEvent, updateRegistrationForm, type EventTransition } from "./admin-commands";
 import { eventInputSchema } from "./admin-schema";
 import { kickOutbox } from "@gdg/core/modules/notifications";
@@ -77,6 +78,17 @@ function fail(err: unknown): AdminActionState {
   return { ok: false, message: "Something went wrong. Please try again." };
 }
 
+/** The hub settings the form was opened with (a hidden field), for updateEvent's merge. Missing or bad: no merge. */
+function featuresBase(fd: FormData) {
+  const raw = fd.get("featuresBase");
+  if (typeof raw !== "string" || !raw) return undefined;
+  try {
+    return resolveFeatures(JSON.parse(raw));
+  } catch {
+    return undefined;
+  }
+}
+
 function fieldErrors(issues: { path: PropertyKey[]; message: string }[]) {
   const out: Record<string, string> = {};
   for (const i of issues) out[String(i.path[0] ?? "form")] ??= i.message;
@@ -101,7 +113,7 @@ export async function updateEventAction(eventId: string, _prev: AdminActionState
     const { user } = await requirePermission("events:manage");
     const parsed = parseEventForm(fd);
     if (!parsed.success) return { ok: false, message: "Some fields need fixing", fieldErrors: fieldErrors(parsed.error.issues) };
-    const res = await updateEvent(db, user.id, eventId, parsed.data);
+    const res = await updateEvent(db, user.id, eventId, parsed.data, { featuresBase: featuresBase(fd) });
     await refreshPublic(eventId, res.slug, res.previousSlug);
     if (res.promoted.length) kickOutbox();
     const extra = res.promoted.length ? ` ${res.promoted.length} people moved off the waitlist.` : "";

@@ -3,7 +3,7 @@
  */
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { auditLog, certificates, DEFAULT_EVENT_FEATURES, DEFAULT_EVENT_THEME, events, outbox, registrations, userRoles, users } from "@gdg/core/db/schema";
+import { auditLog, certificates, DEFAULT_EVENT_FEATURES, resolveFeatures, DEFAULT_EVENT_THEME, events, outbox, registrations, userRoles, users } from "@gdg/core/db/schema";
 import type { Mailer, MailMessage } from "@gdg/core/lib/mail";
 import { createEvent as adminCreate, EventAdminError, transitionEvent, updateEvent, updateRegistrationForm } from "@gdg/core/modules/events/admin-commands";
 import { getAdminOverview, listAdminEvents } from "@gdg/core/modules/events/admin-queries";
@@ -124,6 +124,25 @@ describe("event lifecycle", () => {
     await transitionEvent(t.db, admin, id, "open");
     await register(t.db, { eventId: id, userId: p });
     await expect(transitionEvent(t.db, admin, id, "unpublish")).rejects.toBeInstanceOf(EventAdminError);
+  });
+});
+
+describe("details and hub settings", () => {
+  it("saving Details keeps hub settings changed meanwhile elsewhere, and still applies what the form changed", async () => {
+    const [admin] = await createUsers(t.db, 1);
+    const opened = { ...DEFAULT_EVENT_FEATURES, hub: true, leaderboard: true };
+    const ev = await createEvent(t.db, { features: opened });
+    // Meanwhile, on the hub's Organise page: freeze the board and set attendance points.
+    await t.db.update(events).set({ features: { ...opened, leaderboardFrozen: true, attendancePoints: 7 } }).where(eq(events.id, ev.id));
+    // The Details form, opened before that, changes only "projects".
+    await updateEvent(t.db, admin, ev.id, input({ slug: ev.slug, startsAt: ev.startsAt, endsAt: ev.endsAt, features: { ...opened, projects: true } }), { featuresBase: opened });
+    const [row] = await t.db.select({ f: events.features }).from(events).where(eq(events.id, ev.id));
+    const f = resolveFeatures(row.f);
+    expect(f.projects).toBe(true);
+    expect(f.leaderboardFrozen).toBe(true);
+    expect(f.attendancePoints).toBe(7);
+    const [log] = await t.db.select().from(auditLog).where(and(eq(auditLog.entityId, ev.id), eq(auditLog.action, "event.update")));
+    expect(Object.keys((log.after ?? {}) as object)).toContain("features");
   });
 });
 
