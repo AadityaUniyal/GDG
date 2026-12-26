@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { updatePublicTags } from "@gdg/core/lib/public-cache";
 import { db } from "@gdg/core/lib/db";
@@ -37,11 +36,12 @@ export async function registerAction(eventId: string, _prev: ActionState, formDa
       source: String(formData.get("source") ?? "") || null,
       formDone: formData.get("formDone") === "on",
     });
-    revalidateTag(eventTags.seats(eventId), "max");
+    // Read-your-own-write: the seat count updates on the next render, as it does after a cancel.
+    await updatePublicTags(eventTags.seats(eventId));
     if (result.outcome !== "already_registered") kickOutbox();
     if (result.outcome === "waitlisted" || (result.outcome === "already_registered" && result.status !== "confirmed")) {
       const message =
-        result.outcome === "waitlisted" ? "The event is full, so you're on the waitlist. We'll email you if a seat frees up." : "You're already registered for this event.";
+        result.outcome === "waitlisted" ? "The event is full, so you're on the waitlist. We'll email you if a seat frees up." : "You're already on the waitlist. We'll email you if a seat frees up.";
       return { ok: true, message };
     }
     // A confirmed seat goes straight to the person's new GDG Pass; the dashboard leads on to the event portal.
