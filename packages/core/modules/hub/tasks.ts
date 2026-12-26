@@ -209,6 +209,18 @@ export const submitInputSchema = z.object({
  * pending, rejected or "changes requested" entry, up to the task's attempt limit; an accepted one is final.
  */
 export async function submitTask(db: Db, userId: string, taskId: string, input: z.output<typeof submitInputSchema>, now: Date) {
+  try {
+    return await submitTaskTx(db, userId, taskId, input, now);
+  } catch (err) {
+    // Two first submissions at the same moment (a double tap, two tabs): the row lock can't cover a row that doesn't
+    // exist yet, so the second one meets the one-per-person rule. The first one went in.
+    const e = err as { code?: string; cause?: { code?: string } };
+    if (e?.code === "23505" || e?.cause?.code === "23505") throw new UserFacingError("Your submission is already in. Refresh to see it.");
+    throw err;
+  }
+}
+
+async function submitTaskTx(db: Db, userId: string, taskId: string, input: z.output<typeof submitInputSchema>, now: Date) {
   return db.transaction(async (tx) => {
     const [task] = await tx
       .select({
