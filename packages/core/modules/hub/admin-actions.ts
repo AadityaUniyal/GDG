@@ -306,6 +306,10 @@ function parseTask(fd: FormData) {
 export async function saveTaskAction(eventId: string, taskId: string | null, _prev: ActionState, fd: FormData): Promise<ActionState> {
   try {
     const { user, slug } = await requireHubStaff(eventId, "edit");
+    // "Opens at…" without a time used to save a hidden draft without saying so.
+    if (str(fd, "publish") === "at" && !fromZonedInput(str(fd, "opensAt"), TZ)) {
+      return { ok: false, message: "Pick when the task opens, or choose Draft (hidden).", fieldErrors: { opensAt: "Pick a date and time" } };
+    }
     const parsed = parseTask(fd);
     if (!parsed.success) return firstIssue(parsed.error.issues);
     if (taskId) await updateTask(db, user.id, eventId, taskId, parsed.data);
