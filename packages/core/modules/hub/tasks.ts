@@ -329,6 +329,8 @@ export async function reviewSubmission(db: Db, actorId: string, eventId: string,
       .for("update")
       .limit(1);
     if (!row) throw new UserFacingError("That submission no longer exists.");
+    // Team members can take part too, but never mark their own work.
+    if (row.userId === actorId) throw new UserFacingError("You can't review your own submission. Ask another organiser or mentor.");
     const status = input.decision === "accept" ? ("accepted" as const) : input.decision === "reject" ? ("rejected" as const) : ("changes_requested" as const);
     const awarded = status === "accepted" ? (input.awarded ?? row.points) : null;
     await tx

@@ -203,6 +203,20 @@ describe("tasks, review and the leaderboard", () => {
     ]);
   });
 
+  it("never lets a team member review their own work or give themselves points", async () => {
+    const { event, task, me, staff } = await setup();
+    // `me` is a confirmed participant who is also reviewing (a mentor who registered).
+    await submitTask(t.db, me, task.id, { url: "https://example.com/mine", text: null }, now);
+    const [sub] = await t.db.query.submissions.findMany({ where: (s, { eq: e }) => e(s.userId, me) });
+    await expect(reviewSubmission(t.db, me, event.id, sub.id, { decision: "accept", awarded: 500, note: "" }, now)).rejects.toThrow(/your own/);
+    const [{ email }] = await t.db.query.users.findMany({ where: (u, { eq: e }) => e(u.id, me) });
+    await expect(giveManualPoints(t.db, me, event.id, { email, delta: 100, reason: "Me again" })).rejects.toThrow(/yourself/);
+    expect(await t.db.select().from(pointsLedger).where(eq(pointsLedger.eventId, event.id))).toHaveLength(0);
+    // Someone else on the team can.
+    await reviewSubmission(t.db, staff, event.id, sub.id, { decision: "accept", awarded: null, note: "" }, now);
+    expect(await t.db.select().from(pointsLedger).where(eq(pointsLedger.eventId, event.id))).toHaveLength(1);
+  });
+
   it("shows a frozen board as it was at the freeze", async () => {
     const { event, me } = await setup();
     const freeze = new Date(Date.now() - 1000);

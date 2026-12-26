@@ -80,6 +80,7 @@ export async function giveManualPoints(db: Db, actorId: string, eventId: string,
       .where(eq(users.email, input.email))
       .limit(1);
     if (!person) throw new UserFacingError("No confirmed participant uses that email.");
+    if (person.id === actorId) throw new UserFacingError("You can't give points to yourself. Ask another organiser.");
     const [row] = await tx
       .insert(pointsLedger)
       .values({ eventId, userId: person.id, delta: input.delta, reason: input.reason, source: "manual", sourceId: null, createdBy: actorId })
@@ -96,6 +97,8 @@ export async function removeManualPoints(db: Db, actorId: string, eventId: strin
       .where(and(eq(pointsLedger.id, ledgerId), eq(pointsLedger.eventId, eventId), eq(pointsLedger.source, "manual")))
       .returning({ userId: pointsLedger.userId, delta: pointsLedger.delta, reason: pointsLedger.reason });
     if (!row) throw new UserFacingError("Those points were already removed.");
+    // Rolled back with the transaction: nobody removes points (or a penalty) given to themselves.
+    if (row.userId === actorId) throw new UserFacingError("You can't change your own points. Ask another organiser.");
     await audit(tx, { actorId, action: "hub.points.remove", entity: "event", entityId: eventId, before: row });
   });
 }
