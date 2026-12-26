@@ -36,7 +36,10 @@ export async function GET(req: Request, ctx: RouteContext<"/e/[slug]/card/image"
   const showName = new URL(req.url).searchParams.get("name") === "1";
   const [sheet, board, profile, src] = await Promise.all([
     getBadges(db, { eventId: event.id, userId: user.id, registrationId, attendancePoints: features.attendancePoints }),
-    features.leaderboard && features.leaderboardVisibility !== "hidden" ? getLeaderboard(db, event.id) : Promise.resolve([]),
+    features.leaderboard && features.leaderboardVisibility !== "hidden"
+      ? // A frozen board shows the rank at the freeze, same as the leaderboard page participants see.
+        getLeaderboard(db, event.id, { asOf: features.leaderboardFrozenAt ? new Date(features.leaderboardFrozenAt) : null })
+      : Promise.resolve([]),
     db
       .select({ handle: profiles.handle })
       .from(profiles)

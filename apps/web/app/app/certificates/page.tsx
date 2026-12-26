@@ -40,7 +40,7 @@ async function Certificates() {
     return (
       <div className="pass-empty rounded-[var(--radius-card)] border-2 border-dashed border-ink px-6">
         <EmptyState title="No certificates yet">
-          Organisers issue certificates after an event to everyone who was checked in at the door. Each one has a code anyone can verify on the GDG GEU site, so you can put it on your CV or LinkedIn.
+          Organisers issue certificates after an event: for in-person events, to everyone checked in at the door; for online events, to everyone who attended every session and finished every task. Each one has a code anyone can verify on the GDG GEU site, so you can put it on your CV or LinkedIn.
         </EmptyState>
       </div>
     );
