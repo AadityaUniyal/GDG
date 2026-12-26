@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { resolveFeatures } from "@gdg/core/db/schema";
 import Link from "next/link";
 import { Suspense } from "react";
 import { requireUser } from "@gdg/core/lib/auth/session";
@@ -11,7 +12,7 @@ import { pendingFeedback } from "@gdg/core/modules/engagement";
 import { Countdown } from "@gdg/ui/events/countdown";
 import { RichText } from "@gdg/ui/buddy/rich-text";
 import { cn } from "@gdg/ui/ui/cn";
-import { ButtonLink } from "@gdg/ui/ui/button";
+import { AppLink, ButtonLink } from "@gdg/ui/ui/button";
 import { CountUp } from "@gdg/ui/ui/count-up";
 import { EmptyState } from "@gdg/ui/ui/empty-state";
 import { TabCard } from "@gdg/ui/ui/tab-card";
@@ -113,9 +114,16 @@ async function Home() {
               <h2 className="mt-2 text-xl leading-snug font-medium">{next.event.title}</h2>
               <p className="mt-1 font-mono text-xs">{formatEventDate(next.event.startsAt, next.event.endsAt, next.event.timezone)}</p>
               {next.event.startsAt > now && <Countdown to={next.event.startsAt.toISOString()} endsAt={next.event.endsAt.toISOString()} className="mt-4" />}
-              <ButtonLink href={`/app/tickets/${next.id}`} variant="pop" className="mt-5">
-                <Icon name="ticket" size={18} /> {next.status === "confirmed" ? "Show ticket" : "Waitlisted"}
-              </ButtonLink>
+              <div className="mt-5 flex flex-wrap gap-3">
+                {next.status === "confirmed" && resolveFeatures(next.event.features).hub && (
+                  <AppLink href={`/e/${next.event.slug}`} variant="pop">
+                    Open the event portal <Icon name="arrow" size={18} />
+                  </AppLink>
+                )}
+                <ButtonLink href={`/app/tickets/${next.id}`} variant={next.status === "confirmed" && resolveFeatures(next.event.features).hub ? "secondary" : "pop"}>
+                  <Icon name="ticket" size={18} /> {next.status === "confirmed" ? "Show ticket" : "Waitlisted"}
+                </ButtonLink>
+              </div>
             </>
           ) : (
             <>

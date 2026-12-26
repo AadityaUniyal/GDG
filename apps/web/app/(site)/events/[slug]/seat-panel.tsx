@@ -50,7 +50,8 @@ export async function SeatPanel({
   const left = seatsLeft(seats.capacity, seats.confirmedCount);
   const mine = user ? await getMyRegistration(db, eventId, user.id) : null;
   // Hub events (ZERO2PR and the like) are open to everyone who registers, so there's no seat counter to show.
-  const showSeats = seats.capacity !== null && !resolveFeatures(event.features).hub;
+  const hasHub = resolveFeatures(event.features).hub;
+  const showSeats = seats.capacity !== null && !hasHub;
   // Two-step registration: the organisers' interest form first (it leads into the event's group), then the portal.
   const formUrl = event.interestFormUrl;
   // Step 1 is shown before portal registration opens too, so people can join the group early.
@@ -81,10 +82,18 @@ export async function SeatPanel({
             <p className="font-medium">
               {mine.status === "confirmed" ? "✓ You're registered. Your GDG Pass is ready." : "You're on the waitlist."}
             </p>
-            {mine.status === "confirmed" && (
-              <p className="mt-1 text-sm text-ink-muted">Enter the event portal from Events in your dashboard.</p>
+            {mine.status === "confirmed" && hasHub && (
+              <p className="mt-1 text-sm text-ink-muted">The event portal is open to you: sessions, tasks and points.</p>
             )}
-            <AppLink href={`/app/tickets/${mine.id}`} variant="pop" className="mt-3 w-full bg-g-green">
+            {mine.status === "confirmed" && hasHub && (
+              <a
+                href={`/e/${slug}`}
+                className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-full border-2 border-ink bg-ink px-4 font-medium text-white"
+              >
+                Open the event portal <span aria-hidden>→</span>
+              </a>
+            )}
+            <AppLink href={`/app/tickets/${mine.id}`} variant={hasHub && mine.status === "confirmed" ? "secondary" : "pop"} className={hasHub && mine.status === "confirmed" ? "mt-3 w-full" : "mt-3 w-full bg-g-green"}>
               {mine.status === "confirmed" ? "Open my GDG Pass" : "See my place"}
             </AppLink>
             <AppLink href="/app/events" variant="secondary" className="mt-3 w-full">

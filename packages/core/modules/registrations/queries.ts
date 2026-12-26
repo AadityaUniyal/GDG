@@ -32,7 +32,7 @@ export async function listMyRegistrations(db: DbOrTx, userId: string) {
       /** Door check-in or a counted online session: what "Attended" means everywhere in GDG Pass. */
       attended: sql<boolean>`${attendedEvent}`,
       // timezone: every list formats times in the event's own zone, like the ticket page does.
-      event: { slug: events.slug, title: events.title, startsAt: events.startsAt, endsAt: events.endsAt, timezone: events.timezone, venue: events.venue, isOnline: events.isOnline, kind: events.kind },
+      event: { slug: events.slug, title: events.title, startsAt: events.startsAt, endsAt: events.endsAt, timezone: events.timezone, venue: events.venue, isOnline: events.isOnline, kind: events.kind, features: events.features },
     })
     .from(registrations)
     .innerJoin(events, eq(events.id, registrations.eventId))

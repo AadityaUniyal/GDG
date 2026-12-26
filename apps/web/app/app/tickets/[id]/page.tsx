@@ -60,18 +60,32 @@ async function Ticket({ params, searchParams }: Pick<PageProps<"/app/tickets/[id
   return (
     <>
     {welcome === "1" && confirmed && (
-      // Straight after registering: the pass is ready, and the event portal lives under Events in the dashboard.
+      // Straight after registering: the pass is ready, and (for an event with a portal) the way in.
       <section aria-labelledby="welcome-h" className="pop-in mt-6 rounded-[var(--radius-tile)] border-2 border-ink bg-g-green-pastel p-5 shadow-hard">
         <WelcomeBurst />
         <h2 id="welcome-h" className="text-xl font-bold">You&apos;re in! This is your GDG Pass.</h2>
         <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm">
           <li>Your pass and its QR are saved in your dashboard. It&apos;s yours only: don&apos;t share it.</li>
-          <li>Open <strong>Events</strong> in your dashboard to enter the {t.title} portal{hasHub ? ": sessions, tasks and points" : ""}.</li>
-          {t.isOnline && <li>Before each online session, you verify this pass on the way into the call.</li>}
+          {hasHub ? (
+            <li>The {t.title} portal is open to you: sessions, tasks and points. It&apos;s also under <strong>Events</strong> in your dashboard.</li>
+          ) : (
+            <li>Find it any time under <strong>Tickets</strong> in your dashboard.</li>
+          )}
+          {t.isOnline && hasHub && <li>Before each online session, you verify this pass on the way into the call.</li>}
         </ol>
-        <a href="/app/events" className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-ink px-5 font-medium text-white">
-          Go to Events in my dashboard →
-        </a>
+        <div className="mt-4 flex flex-wrap gap-3">
+          {hasHub && (
+            <a href={`/e/${t.slug}`} className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-ink px-5 font-medium text-white">
+              Open the event portal →
+            </a>
+          )}
+          <a
+            href={hasHub ? "/app/events" : "/app/tickets"}
+            className={hasHub ? "inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-white px-5 font-medium" : "inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-ink px-5 font-medium text-white"}
+          >
+            {hasHub ? "Events in my dashboard" : "My tickets →"}
+          </a>
+        </div>
       </section>
     )}
     <NotchCard className="mt-6" fill="#c3ecf6" contentClassName="p-6 sm:p-8">
@@ -102,7 +116,7 @@ async function Ticket({ params, searchParams }: Pick<PageProps<"/app/tickets/[id
       )}
 
       {t.checkedInAt && <p className="mt-4 text-center font-medium">✓ Checked in</p>}
-      {confirmed && t.isOnline && hasHub && (
+      {confirmed && hasHub && (
         <p className="mt-4 text-center">
           <a href={`/e/${t.slug}`} className="font-medium underline underline-offset-4">
             Open the event portal
