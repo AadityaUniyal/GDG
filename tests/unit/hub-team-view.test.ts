@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { eventHref, hubTeamHref, hubTeamTarget } from "@/apps/web/lib/event-href";
 
 describe("eventHref", () => {
-  it("opens the hub for hub events and the public page for the rest", () => {
-    expect(eventHref({ slug: "zero2pr", features: { hub: true } })).toBe("/e/zero2pr");
+  it("always opens the public event page, never the event portal", () => {
+    expect(eventHref({ slug: "zero2pr", features: { hub: true } })).toBe("/events/zero2pr");
     expect(eventHref({ slug: "devfest", features: {} })).toBe("/events/devfest");
   });
 });
