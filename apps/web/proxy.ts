@@ -1,8 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 /**
- * Signed-out visitors to /app/* go to the site's sign-in with ?next=, so they land back on the page they asked for
- * (requireUser() redirects to a bare /login and would lose it). The login form checks `next` with safeNext().
+ * Signed-out visitors to /app/* and to an event hub's inside pages (/e/<slug>/tasks and the like) go to the site's
+ * sign-in with ?next=, so they land back on the page they asked for (requireUser() redirects to a bare /login, and the
+ * hub would drop them in its lobby). The hub's lobby itself, /e/<slug>, stays public. The login form checks `next`
+ * with safeNext().
  *
  * Only a cheap cookie-presence check: no DB call here. A stale or forged cookie passes this and is still caught by
  * requireUser() on the page. Better Auth's default session cookie is `better-auth.session_token`, with a
@@ -27,5 +29,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/app", "/app/:path*"],
+  matcher: ["/app", "/app/:path*", "/e/:slug/(sessions|tasks|leaderboard|projects|organise|card)", "/e/:slug/(sessions|tasks|leaderboard|projects|organise)/:path*"],
 };
