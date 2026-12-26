@@ -50,11 +50,28 @@ export const staffInputSchema = z.object({
   role: z.enum(["organiser", "mentor"], { message: "Pick a role" }),
 });
 
+/**
+ * Organisers can't overrule each other: only a chapter lead may demote or remove another organiser. Anyone may step
+ * down themselves. Mentors can be changed by any organiser.
+ */
+async function guardOrganiser(tx: DbOrTx, actor: StaffActor, eventId: string, userId: string, change: "demote" | "remove") {
+  if (actor.isLead || userId === actor.id) return;
+  const [current] = await tx.select({ role: eventStaff.role }).from(eventStaff).where(and(eq(eventStaff.eventId, eventId), eq(eventStaff.userId, userId))).limit(1);
+  if (current?.role === "organiser") {
+    throw new UserFacingError(change === "remove" ? "Only a chapter lead can remove another organiser." : "Only a chapter lead can change another organiser's role.");
+  }
+}
+
+/** Who is changing the team: their id, and whether they are a chapter lead (events:manage). */
+export type StaffActor = { id: string; isLead: boolean };
+
 /** Adds (or changes the role of) a person who already has an account. */
-export async function addStaff(db: Db, actorId: string, eventId: string, input: z.output<typeof staffInputSchema>) {
+export async function addStaff(db: Db, actor: StaffActor, eventId: string, input: z.output<typeof staffInputSchema>) {
+  const actorId = actor.id;
   return db.transaction(async (tx) => {
     const [person] = await tx.select({ id: users.id, name: users.name }).from(users).where(eq(users.email, input.email)).limit(1);
     if (!person) throw new UserFacingError("No account uses that email yet. Ask them to sign in once, then add them.");
+    if (input.role === "mentor") await guardOrganiser(tx, actor, eventId, person.id, "demote");
     await tx
       .insert(eventStaff)
       .values({ eventId, userId: person.id, role: input.role, grantedBy: actorId })
@@ -64,8 +81,10 @@ export async function addStaff(db: Db, actorId: string, eventId: string, input: 
   });
 }
 
-export async function removeStaff(db: Db, actorId: string, eventId: string, userId: string) {
+export async function removeStaff(db: Db, actor: StaffActor, eventId: string, userId: string) {
+  const actorId = actor.id;
   return db.transaction(async (tx) => {
+    await guardOrganiser(tx, actor, eventId, userId, "remove");
     const [row] = await tx
       .delete(eventStaff)
       .where(and(eq(eventStaff.eventId, eventId), eq(eventStaff.userId, userId)))

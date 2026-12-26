@@ -42,10 +42,10 @@ const firstIssue = (issues: { message: string }[]) => ({ ok: false, message: iss
 
 export async function addStaffAction(eventId: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
   try {
-    const { user, slug } = await requireHubStaff(eventId, "edit");
+    const { user, slug, role } = await requireHubStaff(eventId, "edit");
     const parsed = staffInputSchema.safeParse({ email: str(fd, "email"), role: str(fd, "role") });
     if (!parsed.success) return firstIssue(parsed.error.issues);
-    const name = await addStaff(db, user.id, eventId, parsed.data);
+    const name = await addStaff(db, { id: user.id, isLead: role === "lead" }, eventId, parsed.data);
     refresh(eventId, slug);
     return { ok: true, message: `${name} is now ${parsed.data.role === "organiser" ? "an organiser" : "a mentor"} for this event.` };
   } catch (err) {
@@ -55,8 +55,8 @@ export async function addStaffAction(eventId: string, _prev: ActionState, fd: Fo
 
 export async function removeStaffAction(eventId: string, userId: string): Promise<ActionState> {
   try {
-    const { user, slug } = await requireHubStaff(eventId, "edit");
-    await removeStaff(db, user.id, eventId, userId);
+    const { user, slug, role } = await requireHubStaff(eventId, "edit");
+    await removeStaff(db, { id: user.id, isLead: role === "lead" }, eventId, userId);
     refresh(eventId, slug);
     return { ok: true, message: "Removed." };
   } catch (err) {

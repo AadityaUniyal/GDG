@@ -9,7 +9,7 @@ import { AttendanceError, markAttendance } from "@gdg/core/modules/hub/attendanc
 import { getHubAccess } from "@gdg/core/modules/hub/access";
 import { reviewSubmission, submitTask } from "@gdg/core/modules/hub/tasks";
 import { getLeaderboard, giveManualPoints } from "@gdg/core/modules/hub/points";
-import { dayInputSchema, saveDay, updateSessionHub } from "@gdg/core/modules/hub/manage";
+import { addStaff, dayInputSchema, removeStaff, saveDay, updateSessionHub } from "@gdg/core/modules/hub/manage";
 import { createHubSession, editHubSession, listAttendance, markPresent, removeHubSession, sessionFormSchema, unmarkAttendance } from "@gdg/core/modules/hub/sessions";
 import { updateHubSettings } from "@gdg/core/modules/hub/settings";
 import { UserFacingError } from "@gdg/core/lib/errors";
@@ -419,5 +419,28 @@ describe("banner buttons", () => {
     const [row] = await t.db.select().from(eventDays).where(eq(eventDays.eventId, event.id));
     expect(row.ctaTarget).toBe(`session:${ours.id}`);
     expect(dayInputSchema.safeParse({ slot: "before", stage: "a", headline: "b", ctaLabel: "Go", ctaTarget: "http://insecure.example" }).success).toBe(false);
+  });
+});
+
+describe("event team", () => {
+  it("organisers can't demote or remove each other; a lead can, and anyone can step down", async () => {
+    const event = await createEvent(t.db);
+    const [orgA, orgB, mentor, lead] = await createUsers(t.db, 4);
+    const emailOf = async (id: string) => (await t.db.select({ email: users.email }).from(users).where(eq(users.id, id)))[0].email;
+    await t.db.insert(eventStaff).values([
+      { eventId: event.id, userId: orgA, role: "organiser" },
+      { eventId: event.id, userId: orgB, role: "organiser" },
+      { eventId: event.id, userId: mentor, role: "mentor" },
+    ]);
+    const a = { id: orgA, isLead: false };
+    await expect(removeStaff(t.db, a, event.id, orgB)).rejects.toThrow(/chapter lead/);
+    await expect(addStaff(t.db, a, event.id, { email: await emailOf(orgB), role: "mentor" })).rejects.toThrow(/chapter lead/);
+    // Mentors are any organiser's call.
+    await removeStaff(t.db, a, event.id, mentor);
+    // A lead can change an organiser; an organiser can step down.
+    await addStaff(t.db, { id: lead, isLead: true }, event.id, { email: await emailOf(orgB), role: "mentor" });
+    await removeStaff(t.db, a, event.id, orgA);
+    const left = await t.db.select({ userId: eventStaff.userId, role: eventStaff.role }).from(eventStaff).where(eq(eventStaff.eventId, event.id));
+    expect(left).toEqual([{ userId: orgB, role: "mentor" }]);
   });
 });
