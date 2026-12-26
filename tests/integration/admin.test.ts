@@ -3,7 +3,7 @@
  */
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { auditLog, DEFAULT_EVENT_FEATURES, DEFAULT_EVENT_THEME, events, outbox, registrations, userRoles, users } from "@gdg/core/db/schema";
+import { auditLog, certificates, DEFAULT_EVENT_FEATURES, DEFAULT_EVENT_THEME, events, outbox, registrations, userRoles, users } from "@gdg/core/db/schema";
 import type { Mailer, MailMessage } from "@gdg/core/lib/mail";
 import { createEvent as adminCreate, EventAdminError, transitionEvent, updateEvent, updateRegistrationForm } from "@gdg/core/modules/events/admin-commands";
 import { getAdminOverview, listAdminEvents } from "@gdg/core/modules/events/admin-queries";
@@ -217,6 +217,18 @@ describe("staff cancellation", () => {
     expect(res.promotedRegistrationId).toBe(rb.registrationId);
     const [log] = await t.db.select().from(auditLog).where(and(eq(auditLog.entityId, ra.registrationId), eq(auditLog.action, "registration.admin_cancel")));
     expect(log.actorId).toBe(staff);
+  });
+
+  it("adminCancel refuses a registration from another event, and one with a valid certificate", async () => {
+    const [staff, a] = await createUsers(t.db, 2);
+    const ev = await createEvent(t.db);
+    const other = await createEvent(t.db);
+    const ra = await register(t.db, { eventId: ev.id, userId: a });
+    await expect(adminCancel(t.db, { registrationId: ra.registrationId, actorId: staff, eventId: other.id })).rejects.toMatchObject({ code: "not_registered" });
+    await t.db.insert(certificates).values({ registrationId: ra.registrationId, verifyCode: `CERT${Date.now()}`, kind: "participation" });
+    await expect(adminCancel(t.db, { registrationId: ra.registrationId, actorId: staff, eventId: ev.id })).rejects.toThrow(/certificate/);
+    const [row] = await t.db.select().from(registrations).where(eq(registrations.id, ra.registrationId));
+    expect(row.status).toBe("confirmed");
   });
 
   it("search finds people by name, email or ticket and escapes LIKE wildcards", async () => {

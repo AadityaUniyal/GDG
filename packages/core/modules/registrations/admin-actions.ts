@@ -65,7 +65,7 @@ export async function searchCheckInAction(eventId: string, q: string) {
 export async function adminCancelAction(eventId: string, registrationId: string): Promise<{ ok: boolean; message: string }> {
   try {
     const { user } = await requirePermission("registrations:manage");
-    const res = await adminCancel(db, { registrationId, actorId: user.id });
+    const res = await adminCancel(db, { registrationId, actorId: user.id, eventId });
     await updatePublicTags(eventTags.seats(eventId));
     kickOutbox();
     return { ok: true, message: res.promotedRegistrationId ? "Cancelled. The next person on the waitlist got the seat." : "Cancelled." };

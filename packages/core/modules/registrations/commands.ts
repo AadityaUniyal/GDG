@@ -9,7 +9,7 @@
  * Keep external calls (captcha, email, storage) OUT of these transactions.
  */
 import { and, eq, isNull, lt, or, sql } from "drizzle-orm";
-import { events, registrations } from "@gdg/core/db/schema";
+import { certificates, events, registrations } from "@gdg/core/db/schema";
 import type { RegistrationStatus } from "@gdg/core/db/schema";
 import { audit } from "@gdg/core/lib/audit";
 import { newTicketCode } from "@gdg/core/lib/codes";
@@ -162,17 +162,25 @@ export async function cancel(db: Db, input: { registrationId: string; userId: st
 }
 
 /** Staff cancelling someone's registration from the admin table (permission checked by the caller). */
-export async function adminCancel(db: Db, input: { registrationId: string; actorId: string }, now: Date = new Date()): Promise<CancelResult> {
-  return cancelInternal(db, { registrationId: input.registrationId, ownerId: null, actorId: input.actorId }, now);
+/** Staff cancel. `eventId`, when given, must match the registration's event (the Console passes the event it shows). */
+export async function adminCancel(db: Db, input: { registrationId: string; actorId: string; eventId?: string }, now: Date = new Date()): Promise<CancelResult> {
+  return cancelInternal(db, { registrationId: input.registrationId, ownerId: null, actorId: input.actorId, eventId: input.eventId }, now);
 }
 
 async function cancelInternal(
   db: Db,
-  input: { registrationId: string; ownerId: string | null; actorId: string },
+  input: { registrationId: string; ownerId: string | null; actorId: string; eventId?: string },
   now: Date,
 ): Promise<CancelResult> {
   return db.transaction(async (tx) => {
-    // Lock the row so two cancels (or a cancel and a check-in) can't interleave.
+    // Lock the event row first, in the same order as register(). Otherwise a registration that is joining the
+    // waitlist at this moment is invisible to promoteNext below, the seat is freed instead of handed on, and that
+    // person stays waitlisted next to an empty seat.
+    const [owner] = await tx.select({ eventId: registrations.eventId }).from(registrations).where(eq(registrations.id, input.registrationId)).limit(1);
+    if (!owner || (input.eventId && owner.eventId !== input.eventId)) throw new RegistrationError("not_registered", "No active registration to cancel");
+    await tx.select({ id: events.id }).from(events).where(eq(events.id, owner.eventId)).for("update").limit(1);
+
+    // Then the registration, so two cancels (or a cancel and a check-in) can't interleave.
     const [current] = await tx
       .select({
         id: registrations.id,
@@ -195,6 +203,14 @@ async function cancelInternal(
     if (!current || current.status === "cancelled" || current.checkedInAt) {
       throw new RegistrationError("not_registered", "No active registration to cancel");
     }
+    // A valid certificate says the person took part; cancelling behind it would leave a certificate for someone who,
+    // on record, wasn't registered. Revoke the certificate first (same rule as undoing a check-in).
+    const [cert] = await tx
+      .select({ id: certificates.id })
+      .from(certificates)
+      .where(and(eq(certificates.registrationId, current.id), isNull(certificates.revokedAt)))
+      .limit(1);
+    if (cert) throw new RegistrationError("not_open", "This person has a certificate for the event. Revoke it first, then cancel.");
     // Members can't cancel once the event has started or is over (staff still can, e.g. to clear no-shows).
     const eventOver = current.eventStatus === "cancelled" || current.eventStatus === "completed" || current.startsAt <= now;
     if (input.ownerId && eventOver) {
