@@ -16,8 +16,7 @@ import { MonoLabel } from "@gdg/ui/ui/mono-label";
 import { getEvent, prepItems } from "@gdg/core/modules/events";
 import { getEventResources } from "@gdg/core/modules/engagement";
 import { LineIcon } from "@gdg/ui/ui/illustrations";
-import { SeatPanel } from "./seat-panel";
-import { resolveFeatures } from "@gdg/core/db/schema/event-settings";
+import { JoinSection, JoinStatus } from "./join-section";
 import { googleCalendarUrl } from "@/lib/calendar";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
@@ -100,19 +99,6 @@ async function EventDetails({ params }: Pick<PageProps<"/events/[slug]">, "param
               {formatEventDate(event.startsAt, event.endsAt, event.timezone)} · {event.isOnline ? "Online" : (event.venue ?? "Venue TBA")}
             </MonoLabel>
             <p className="mt-5 max-w-2xl text-lg">{event.summary}</p>
-            {resolveFeatures(event.features).hub && (
-              // The event's portal, for people with a confirmed pass and the team. Visitors register in the side panel.
-              <Suspense fallback={null}>
-              <ForParticipants eventId={event.id}>
-              <Link
-                href={`/e/${event.slug}`}
-                className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-g-yellow px-5 font-bold shadow-[4px_4px_0_0_var(--color-ink)] transition-[translate,box-shadow] duration-150 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_var(--color-ink)] active:translate-x-1 active:translate-y-1 active:shadow-none"
-              >
-                Open the {event.title} portal <LineIcon name="arrow" size={18} />
-              </Link>
-              </ForParticipants>
-              </Suspense>
-            )}
           </div>
         </div>
         {/* Phase 1: render body_md through a sanitising Markdown renderer (DESIGN.md §12.2). */}
@@ -130,6 +116,11 @@ async function EventDetails({ params }: Pick<PageProps<"/events/[slug]">, "param
             ))}
           </ul>
         )}
+
+        {/* How to join: the Google Form first (when the event has one), then registration in the portal. */}
+        <Suspense fallback={<div className="mt-10 h-72 skeleton rounded-[var(--radius-card)] border-2 border-ink" />}>
+          <JoinSection slug={event.slug} form={event.registrationForm} />
+        </Suspense>
 
         <EventRecap clips={reelsForEvent(event.slug)} />
 
@@ -167,7 +158,7 @@ async function EventDetails({ params }: Pick<PageProps<"/events/[slug]">, "param
 
       <aside aria-label="Registration" className="lg:sticky lg:top-24 lg:self-start">
         <Suspense fallback={<div className="h-48 skeleton rounded-[var(--radius-card)] border-2 border-ink" />}>
-          <SeatPanel eventId={event.id} slug={event.slug} form={event.registrationForm} />
+          <JoinStatus slug={event.slug} />
         </Suspense>
         {event.status !== "cancelled" && event.status !== "completed" && (
           <div className="mt-4 rounded-[var(--radius-tile)] border-2 border-ink bg-white p-4 shadow-tone">

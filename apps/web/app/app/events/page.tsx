@@ -114,7 +114,7 @@ function EventList({
               <KindChip kind={e.kind} onCover />
               {reg ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-ink px-2.5 py-1 text-xs font-medium text-white">
-                  <Icon name="check" size={12} /> {reg.status === "confirmed" ? "You're going" : "Waitlisted"}
+                  <Icon name="check" size={12} /> {reg.status === "confirmed" ? "Registered" : "Waitlisted"}
                 </span>
               ) : (
                 <span className="rounded-full border-2 border-ink bg-white px-2.5 py-0.5 text-xs font-medium">{s.label}</span>
@@ -142,8 +142,8 @@ function EventList({
                     </Link>
                   </div>
                 ) : (
-                  // Registration lives on the event page, or in the hub's lobby for an event with a hub: a full navigation.
-                  <a href={eventHref(e)} className={cn("press inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink px-5 font-medium", state === "open" && !reg ? "bg-ink text-white" : "bg-white hover:bg-off-white [--press:var(--color-ink)]")}>
+                  // Registration lives in the event page's "How to join" section: a full navigation.
+                  <a href={state === "open" && !reg ? `${eventHref(e)}#join` : eventHref(e)} className={cn("press inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink px-5 font-medium", state === "open" && !reg ? "bg-ink text-white" : "bg-white hover:bg-off-white [--press:var(--color-ink)]")}>
                     {state === "open" && !reg ? "Register" : "Details"} <Icon name="arrow" size={18} />
                   </a>
                 )}

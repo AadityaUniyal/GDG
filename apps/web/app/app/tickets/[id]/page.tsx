@@ -66,24 +66,19 @@ async function Ticket({ params, searchParams }: Pick<PageProps<"/app/tickets/[id
         <h2 id="welcome-h" className="text-xl font-bold">You&apos;re in! This is your GDG Pass.</h2>
         <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm">
           <li>Your pass and its QR are saved in your dashboard. It&apos;s yours only: don&apos;t share it.</li>
-          {hasHub ? (
-            <li>The {t.title} portal is open to you: sessions, tasks and points. It&apos;s also under <strong>Events</strong> in your dashboard.</li>
-          ) : (
-            <li>Find it any time under <strong>Tickets</strong> in your dashboard.</li>
-          )}
+          <li>
+            <strong>Events</strong> in your dashboard now shows {t.title} as registered
+            {hasHub ? ", and that's where you open the event portal: sessions, tasks and points." : "."}
+          </li>
           {t.isOnline && hasHub && <li>Before each online session, you verify this pass on the way into the call.</li>}
         </ol>
         <div className="mt-4 flex flex-wrap gap-3">
-          {hasHub && (
-            <a href={`/e/${t.slug}`} className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-ink px-5 font-medium text-white">
-              Open the event portal →
-            </a>
-          )}
-          <a
-            href={hasHub ? "/app/events" : "/app/tickets"}
-            className={hasHub ? "inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-white px-5 font-medium" : "inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-ink px-5 font-medium text-white"}
-          >
-            {hasHub ? "Events in my dashboard" : "My tickets →"}
+          {/* Owner's flow: register, then the dashboard's Events page, and the portal from there. */}
+          <a href="/app/events" className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-ink px-5 font-medium text-white">
+            Go to my events →
+          </a>
+          <a href="/app/tickets" className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-white px-5 font-medium">
+            My tickets
           </a>
         </div>
       </section>

@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState, type ReactNode } from "react";
 import type { FormQuestion } from "@gdg/core/db/schema";
 import { confetti } from "@gdg/ui/motion/confetti";
 import { Button } from "@gdg/ui/ui/button";
@@ -13,6 +13,7 @@ export function RegisterForm({
   full,
   waitlist,
   confirmForm = false,
+  after,
 }: {
   registerAction: (prev: ActionState, formData: FormData) => Promise<ActionState>;
   form: FormQuestion[];
@@ -20,6 +21,8 @@ export function RegisterForm({
   waitlist: boolean;
   /** The event has an interest form (step 1): ask people to confirm they filled it. The server checks it too. */
   confirmForm?: boolean;
+  /** Shown under the success message: where to go next (the event page sends people to their dashboard). */
+  after?: ReactNode;
 }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(registerAction, null);
   const [formDone, setFormDone] = useState(false);
@@ -35,11 +38,19 @@ export function RegisterForm({
   }, [celebrate]);
 
   if (state?.ok) {
-    return (
+    const message = (
       <p role="status" className={`font-medium ${state.celebrate ? "pop-in text-lg" : ""}`}>
         {state.celebrate && <span aria-hidden="true">🎉 </span>}
         {state.message}
       </p>
+    );
+    return after ? (
+      <div>
+        {message}
+        {after}
+      </div>
+    ) : (
+      message
     );
   }
   if (full && !waitlist) return <p className="font-medium">This event is full.</p>;
@@ -108,7 +119,7 @@ export function RegisterForm({
             onChange={(e) => setFormDone(e.target.checked)}
             className="mt-0.5 size-5 shrink-0 accent-ink"
           />
-          <span className="text-sm">I&apos;ve filled the interest form (step 1).</span>
+          <span className="text-sm">I&apos;ve filled the Google Form (step 1).</span>
         </label>
       )}
 

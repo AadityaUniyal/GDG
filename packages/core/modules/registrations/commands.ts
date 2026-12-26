@@ -64,7 +64,7 @@ export async function register(db: Db, input: RegisterInput, now: Date = new Dat
   const answers = parsed.data as Record<string, string | boolean>;
   // Step 1 comes first: an event with an interest form only takes portal registrations from people who filled it.
   if (event.interestFormUrl && !input.formDone) {
-    throw new RegistrationError("form_first", "Fill the interest form first (step 1), then tick the box to confirm.");
+    throw new RegistrationError("form_first", "Fill the Google Form first (step 1), then tick the box to confirm.");
   }
   const formDoneAt = event.interestFormUrl ? now : null;
 

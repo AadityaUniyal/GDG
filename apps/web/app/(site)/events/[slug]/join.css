@@ -1,0 +1,163 @@
+/*
+ * Event page "How to join" (join-section.tsx). Small, looping motion that shows the way: a form filling itself in,
+ * a dashed wire with a dot running from step 1 to step 2, and a dot travelling the register → pass → dashboard →
+ * portal journey. Everything here stops under prefers-reduced-motion (the global rule at the end of brand.css).
+ */
+
+/* Step 1 art: three answers type in one after another, then a tick lands. 4.8 s loop. */
+@keyframes join-line {
+  0%,
+  6% {
+    scale: 0 1;
+  }
+  22%,
+  88% {
+    scale: 1 1;
+  }
+  100% {
+    scale: 1 1;
+    opacity: 0;
+  }
+}
+.join-form-line {
+  transform-origin: left center;
+  animation: join-line 4.8s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes join-tick {
+  0%,
+  44% {
+    scale: 0;
+    rotate: -30deg;
+  }
+  52% {
+    scale: 1.2;
+    rotate: 0deg;
+  }
+  58%,
+  90% {
+    scale: 1;
+  }
+  100% {
+    scale: 1;
+    opacity: 0;
+  }
+}
+.join-tick {
+  animation: join-tick 4.8s cubic-bezier(0.3, 1.4, 0.5, 1) infinite;
+}
+
+/* The wire between the two step cards: marching dashes plus a dot sliding down. */
+.join-wire-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  height: 4.5rem;
+}
+.join-wire {
+  position: relative;
+  width: 4px;
+  height: 100%;
+  background-image: linear-gradient(var(--color-ink) 55%, transparent 0);
+  background-size: 4px 12px;
+  animation: join-march 700ms linear infinite;
+}
+@keyframes join-march {
+  to {
+    background-position: 0 12px;
+  }
+}
+.join-wire::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--color-ink);
+  border-radius: 999px;
+  background: var(--tone, var(--color-g-blue));
+  translate: -50% 0;
+  animation: join-drop 2.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@keyframes join-drop {
+  0% {
+    top: -8px;
+    opacity: 0;
+  }
+  15%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    top: calc(100% - 8px);
+    opacity: 0;
+  }
+}
+.join-then {
+  position: absolute;
+  left: calc(50% + 1.25rem);
+  border: 2px solid var(--color-ink);
+  border-radius: 999px;
+  background: white;
+  padding: 0.1rem 0.6rem;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* The journey: the track fills left to right and each stop pops as the fill reaches it. 6 s loop, fill takes 4.5 s. */
+.join-track-fill {
+  transform-origin: left center;
+  animation: join-fill 6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+@keyframes join-fill {
+  0% {
+    scale: 0 1;
+  }
+  75%,
+  92% {
+    scale: 1 1;
+  }
+  100% {
+    scale: 1 1;
+    opacity: 0;
+  }
+}
+.join-node {
+  position: relative;
+  box-shadow: 2px 2px 0 0 var(--color-ink);
+  animation: join-node 6s ease-out infinite;
+  /* Stop i of n sits at i/(n-1) of the track, which the fill reaches at that share of 4.5 s. */
+  animation-delay: calc(var(--i) * 4.5s / (var(--n) - 1));
+}
+@keyframes join-node {
+  0% {
+    scale: 1;
+    background-color: white;
+  }
+  4% {
+    scale: 1.18;
+    background-color: var(--tone-pastel, var(--color-g-blue-pastel));
+    box-shadow: 4px 4px 0 0 var(--color-ink);
+  }
+  14% {
+    scale: 1;
+    box-shadow: 2px 2px 0 0 var(--color-ink);
+  }
+  30% {
+    background-color: var(--tone-pastel, var(--color-g-blue-pastel));
+  }
+  45%,
+  100% {
+    background-color: white;
+  }
+}
+/* Already registered: show where they are, no loop. */
+.join-journey.is-done .join-track-fill,
+.join-journey.is-done .join-node {
+  animation: none;
+}
