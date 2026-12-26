@@ -1,6 +1,7 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { events, registrations } from "@gdg/core/db/schema";
 import type { DbOrTx } from "@gdg/core/lib/db/types";
+import { attendedEvent } from "./attended";
 
 export async function getMyRegistration(db: DbOrTx, eventId: string, userId: string) {
   const [row] = await db
@@ -28,6 +29,8 @@ export async function listMyRegistrations(db: DbOrTx, userId: string) {
       status: registrations.status,
       ticketCode: registrations.ticketCode,
       checkedInAt: registrations.checkedInAt,
+      /** Door check-in or a counted online session: what "Attended" means everywhere in GDG Pass. */
+      attended: sql<boolean>`${attendedEvent}`,
       // timezone: every list formats times in the event's own zone, like the ticket page does.
       event: { slug: events.slug, title: events.title, startsAt: events.startsAt, endsAt: events.endsAt, timezone: events.timezone, venue: events.venue, isOnline: events.isOnline, kind: events.kind },
     })

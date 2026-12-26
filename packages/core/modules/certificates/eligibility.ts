@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { registrations } from "@gdg/core/db/schema";
+import { COUNTED_MARK } from "@gdg/core/modules/registrations/attended";
 
 /**
  * Who has earned a certificate for their event, as a condition on `registrations`:
@@ -18,7 +19,7 @@ export const earnedCertificate = sql`(
     and not exists (
       select 1 from "event_sessions" s
       where s.event_id = ${registrations.eventId}
-        and not exists (select 1 from "session_attendance" a where a.session_id = s.id and a.registration_id = ${registrations.id})
+        and not exists (select 1 from "session_attendance" a where a.session_id = s.id and a.registration_id = ${registrations.id} and ${sql.raw(COUNTED_MARK)})
     )
     and not exists (
       select 1 from "challenges" c

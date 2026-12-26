@@ -118,7 +118,7 @@ async function Tickets() {
                   <p className="font-medium">{r.event.title}</p>
                   <p className="font-mono text-xs text-ink-muted">{formatEventDate(r.event.startsAt, r.event.endsAt, r.event.timezone)}</p>
                 </div>
-                {r.checkedInAt ? (
+                {r.attended ? (
                   <span className="inline-flex items-center gap-1 rounded-full bg-g-green-pastel px-3 py-0.5 text-sm font-medium ring-1 ring-ink/15">
                     <Icon name="check" size={14} /> Attended · +50 XP
                   </span>

@@ -9,6 +9,8 @@ import { markAttendance } from "@gdg/core/modules/hub/attendance";
 import { getPassCheck, listVerifiedForSession, PassCheckError, passTail, verifyPassAndJoin } from "@gdg/core/modules/hub/verify";
 import { issueForEvent } from "@gdg/core/modules/certificates/commands";
 import { listEventCertificateRows } from "@gdg/core/modules/certificates/queries";
+import { FeedbackError, feedbackStatus, pendingFeedback, submitFeedback } from "@gdg/core/modules/engagement/feedback";
+import { listMyRegistrations } from "@gdg/core/modules/registrations/queries";
 import { createEvent, createTestDb, createUsers, type TestDb } from "../helpers/test-db";
 
 let t: TestDb;
@@ -92,25 +94,30 @@ describe("verify your GDG Pass", () => {
 describe("who earns a certificate", () => {
   it("online: every session and every scheduled task accepted; drafts don't count", async () => {
     const event = await createEvent(t.db, { isOnline: true, startsAt: new Date(Date.now() - 10 * 86_400_000), endsAt: new Date(Date.now() - 86_400_000) });
-    const [all, missedSession, taskPending, lead] = await createUsers(t.db, 4);
-    const regs = await Promise.all([register(event.id, all), register(event.id, missedSession), register(event.id, taskPending)]);
+    const [all, missedSession, taskPending, lead, unverified] = await createUsers(t.db, 5);
+    const regs = await Promise.all([register(event.id, all), register(event.id, missedSession), register(event.id, taskPending), register(event.id, unverified)]);
     const s1 = await addSession(event.id);
     const s2 = await addSession(event.id, new Date(START.getTime() + 86_400_000));
     const [task] = await t.db.insert(challenges).values({ eventId: event.id, title: "Assignment", points: 50, opensAt: START }).returning();
     await t.db.insert(challenges).values({ eventId: event.id, title: "Draft", points: 50 });
 
+    // Verified joins and the team's marks count; a bare self-mark (no pass check) doesn't.
+    const v = new Date();
     await t.db.insert(sessionAttendance).values([
-      { sessionId: s1.id, registrationId: regs[0].id },
-      { sessionId: s2.id, registrationId: regs[0].id },
-      { sessionId: s1.id, registrationId: regs[1].id },
-      { sessionId: s1.id, registrationId: regs[2].id },
-      { sessionId: s2.id, registrationId: regs[2].id },
+      { sessionId: s1.id, registrationId: regs[0].id, verifiedAt: v },
+      { sessionId: s2.id, registrationId: regs[0].id, by: "organiser" },
+      { sessionId: s1.id, registrationId: regs[1].id, verifiedAt: v },
+      { sessionId: s1.id, registrationId: regs[2].id, verifiedAt: v },
+      { sessionId: s2.id, registrationId: regs[2].id, verifiedAt: v },
+      { sessionId: s1.id, registrationId: regs[3].id, verifiedAt: v },
+      { sessionId: s2.id, registrationId: regs[3].id },
     ]);
     const url = "https://github.com/example/repo/pull/1";
     await t.db.insert(submissions).values([
       { challengeId: task.id, userId: all, url, status: "accepted", awarded: 50 },
       { challengeId: task.id, userId: missedSession, url, status: "accepted", awarded: 50 },
       { challengeId: task.id, userId: taskPending, url, status: "pending" },
+      { challengeId: task.id, userId: unverified, url, status: "accepted", awarded: 50 },
     ]);
 
     const earned = await listEventCertificateRows(t.db, event.id);
@@ -124,5 +131,25 @@ describe("who earns a certificate", () => {
     const reg = await register(event.id, came, "confirmed", { checkedInAt: new Date() });
     await register(event.id, stayedHome);
     expect((await listEventCertificateRows(t.db, event.id)).map((r) => r.registrationId)).toEqual([reg.id]);
+  });
+});
+
+describe("attended, online", () => {
+  it("a verified join counts as attending: GDG Pass says so and feedback opens; no join, no feedback", async () => {
+    const now = new Date();
+    const event = await createEvent(t.db, { isOnline: true, startsAt: new Date(now.getTime() - 3 * 86_400_000), endsAt: new Date(now.getTime() - 86_400_000) });
+    const [joined, absent] = await createUsers(t.db, 2);
+    const [a, b] = await Promise.all([register(event.id, joined), register(event.id, absent)]);
+    const s1 = await addSession(event.id, new Date(now.getTime() - 2 * 86_400_000));
+    await t.db.insert(sessionAttendance).values({ sessionId: s1.id, registrationId: a.id, verifiedAt: now });
+
+    expect((await listMyRegistrations(t.db, joined)).find((r) => r.id === a.id)?.attended).toBe(true);
+    expect((await listMyRegistrations(t.db, absent)).find((r) => r.id === b.id)?.attended).toBe(false);
+    expect((await pendingFeedback(t.db, joined, now)).map((p) => p.registrationId)).toContain(a.id);
+    expect(await feedbackStatus(t.db, a.id, joined, now)).toBe("open");
+    expect(await submitFeedback(t.db, joined, a.id, { rating: 5, wouldReturn: true, comment: null }, now)).toEqual({ created: true });
+
+    expect(await feedbackStatus(t.db, b.id, absent, now)).toBe("not_yet");
+    await expect(submitFeedback(t.db, absent, b.id, { rating: 4, wouldReturn: true, comment: null }, now)).rejects.toThrow(FeedbackError);
   });
 });

@@ -1,11 +1,12 @@
 /**
- * Post-event feedback. Only people who were checked in can answer, once, within FEEDBACK_WINDOW_DAYS of the event
- * ending, so the numbers describe the people who were in the room. Comments are staff-only.
+ * Post-event feedback. Only people who attended (checked in at the door, or joined a session online) can answer, once,
+ * within FEEDBACK_WINDOW_DAYS of the event ending, so the numbers describe people who were there. Comments are staff-only.
  */
 import { and, desc, eq, gte, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import { eventFeedback, events, registrations } from "@gdg/core/db/schema";
 import type { DbOrTx } from "@gdg/core/lib/db/types";
+import { attendedEvent } from "@gdg/core/modules/registrations/attended";
 
 export const FEEDBACK_WINDOW_DAYS = 30;
 const windowStart = (now: Date) => new Date(now.getTime() - FEEDBACK_WINDOW_DAYS * 86_400_000);
@@ -33,7 +34,7 @@ export async function pendingFeedback(db: DbOrTx, userId: string, now: Date) {
     .where(
       and(
         eq(registrations.userId, userId),
-        isNotNull(registrations.checkedInAt),
+        attendedEvent,
         lt(events.endsAt, now),
         gte(events.endsAt, windowStart(now)),
         isNull(eventFeedback.registrationId),
@@ -47,7 +48,7 @@ export async function pendingFeedback(db: DbOrTx, userId: string, now: Date) {
 export async function feedbackStatus(db: DbOrTx, registrationId: string, userId: string, now: Date) {
   const [row] = await db
     .select({
-      checkedInAt: registrations.checkedInAt,
+      attended: sql<boolean>`${attendedEvent}`,
       endsAt: events.endsAt,
       answered: sql<boolean>`${eventFeedback.registrationId} is not null`,
     })
@@ -56,20 +57,20 @@ export async function feedbackStatus(db: DbOrTx, registrationId: string, userId:
     .leftJoin(eventFeedback, eq(eventFeedback.registrationId, registrations.id))
     .where(and(eq(registrations.id, registrationId), eq(registrations.userId, userId)))
     .limit(1);
-  if (!row || !row.checkedInAt || row.endsAt >= now) return "not_yet" as const;
+  if (!row || !row.attended || row.endsAt >= now) return "not_yet" as const;
   if (row.answered) return "answered" as const;
   return row.endsAt < windowStart(now) ? ("closed" as const) : ("open" as const);
 }
 
 export async function submitFeedback(db: DbOrTx, userId: string, registrationId: string, input: FeedbackInput, now: Date) {
   const [reg] = await db
-    .select({ eventId: registrations.eventId, checkedInAt: registrations.checkedInAt, endsAt: events.endsAt })
+    .select({ eventId: registrations.eventId, attended: sql<boolean>`${attendedEvent}`, endsAt: events.endsAt })
     .from(registrations)
     .innerJoin(events, eq(events.id, registrations.eventId))
     .where(and(eq(registrations.id, registrationId), eq(registrations.userId, userId)))
     .limit(1);
   if (!reg) throw new FeedbackError("We couldn't find that ticket");
-  if (!reg.checkedInAt) throw new FeedbackError("Feedback is for people who were checked in at the event");
+  if (!reg.attended) throw new FeedbackError("Feedback is for people who attended the event");
   if (reg.endsAt >= now) throw new FeedbackError("You can leave feedback once the event has ended");
   if (reg.endsAt < windowStart(now)) throw new FeedbackError("Feedback for this event has closed");
   const inserted = await db

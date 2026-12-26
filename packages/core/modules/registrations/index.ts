@@ -3,6 +3,7 @@ export type { RegisterInput, RegisterResult, CancelResult } from "./commands";
 export { RegistrationError } from "./errors";
 export { buildAnswersSchema } from "./answers";
 export { getMyRegistration, listMyRegistrations, getMyTicket } from "./queries";
+export { attendedEvent, COUNTED_MARK } from "./attended";
 export { registerAction, cancelAction } from "./actions";
 export type { ActionState } from "./actions";
 export { adminCancel } from "./commands";
