@@ -196,12 +196,22 @@ export async function transitionEvent(
     }
 
     const publishedAt = ev.publishedAt ?? (rule.to !== "draft" && rule.to !== "cancelled" ? now : null);
+    // "Open registration now" and "Reopen" mean now: a future opening time or a passed closing time would otherwise
+    // keep registration shut (registrationState checks the times before the status) while the Console said "open".
+    const opening = transition === "open" || transition === "reopen";
+    const timing = opening
+      ? {
+          ...(ev.registrationOpensAt && ev.registrationOpensAt > now ? { registrationOpensAt: null } : {}),
+          ...(ev.registrationClosesAt && ev.registrationClosesAt <= now ? { registrationClosesAt: null } : {}),
+        }
+      : {};
     await tx
       .update(events)
       // After a cancel only checked-in tickets stay confirmed; keep the counter equal to them.
       .set({
         status: rule.to,
         publishedAt,
+        ...timing,
         ...(transition === "cancel"
           ? { confirmedCount: sql<number>`(select count(*)::int from "registrations" r where r."event_id" = ${eventId} and r."status" = 'confirmed')` }
           : {}),
@@ -212,8 +222,8 @@ export async function transitionEvent(
       action: `event.${transition}`,
       entity: "event",
       entityId: eventId,
-      before: { status: ev.status },
-      after: { status: rule.to, notified: notified || undefined },
+      before: { status: ev.status, ...(Object.keys(timing).length ? { registrationOpensAt: ev.registrationOpensAt, registrationClosesAt: ev.registrationClosesAt } : {}) },
+      after: { status: rule.to, notified: notified || undefined, ...timing },
     });
     return { slug: ev.slug, status: rule.to, notified };
   });

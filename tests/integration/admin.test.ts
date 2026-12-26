@@ -106,6 +106,18 @@ describe("event lifecycle", () => {
     await expect(adminCreate(t.db, admin, { ...i, title: "Other" })).rejects.toMatchObject({ code: "slug_taken" });
   });
 
+  it("'Open registration now' and 'Reopen' really open, even with a future opening or a passed closing time", async () => {
+    const [admin, early, late] = await createUsers(t.db, 3);
+    const { id } = await adminCreate(t.db, admin, input({ registrationOpensAt: future(3), registrationClosesAt: future(5) }));
+    await transitionEvent(t.db, admin, id, "open");
+    expect((await register(t.db, { eventId: id, userId: early })).outcome).toBe("confirmed");
+
+    await t.db.update(events).set({ registrationClosesAt: new Date(Date.now() - 60_000) }).where(eq(events.id, id));
+    await transitionEvent(t.db, admin, id, "close");
+    await transitionEvent(t.db, admin, id, "reopen");
+    expect((await register(t.db, { eventId: id, userId: late })).outcome).toBe("confirmed");
+  });
+
   it("can't unpublish once people registered", async () => {
     const [admin, p] = await createUsers(t.db, 2);
     const { id } = await adminCreate(t.db, admin, input());
