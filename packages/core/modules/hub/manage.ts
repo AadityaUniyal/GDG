@@ -3,7 +3,7 @@ import "server-only";
  * Hub set-up commands: event staff, day banners, session meeting links and event announcements. Callers check
  * permission with `requireHubStaff`; every change is audited in the same transaction.
  */
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, gt, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
   announcements,
@@ -30,6 +30,19 @@ export async function listStaff(db: DbOrTx, eventId: string) {
     .innerJoin(users, eq(users.id, eventStaff.userId))
     .where(eq(eventStaff.eventId, eventId))
     .orderBy(asc(eventStaff.role), asc(users.name));
+}
+
+/**
+ * The events someone helps run as event staff (organiser or mentor), drafts included, until a month after they end.
+ * Chapter leads reach every hub from the Console; this is how event-only staff find theirs (GDG Pass → Events).
+ */
+export async function listStaffedEvents(db: DbOrTx, userId: string, now = new Date()) {
+  return db
+    .select({ id: events.id, slug: events.slug, title: events.title, status: events.status, startsAt: events.startsAt, endsAt: events.endsAt, timezone: events.timezone, role: eventStaff.role })
+    .from(eventStaff)
+    .innerJoin(events, eq(events.id, eventStaff.eventId))
+    .where(and(eq(eventStaff.userId, userId), ne(events.status, "cancelled"), gt(events.endsAt, new Date(now.getTime() - 30 * 86_400_000))))
+    .orderBy(asc(events.startsAt));
 }
 
 export const staffInputSchema = z.object({

@@ -6,6 +6,7 @@ import { formatEventDate } from "@gdg/core/lib/format";
 import { db } from "@gdg/core/lib/db";
 import { listPublicEvents, registrationState, seatsLeft } from "@gdg/core/modules/events";
 import { listMyRegistrations } from "@gdg/core/modules/registrations";
+import { listStaffedEvents } from "@gdg/core/modules/hub";
 import { EventCover, lookTone, toLook } from "@gdg/ui/events/event-cover";
 import { KindChip } from "@gdg/ui/ui/kind-chip";
 import { cn } from "@gdg/ui/ui/cn";
@@ -40,17 +41,62 @@ async function Events() {
   const { user } = await getMember();
   const now = new Date();
   // Read per request (not the site's cached list): this page is personal, and the Console's edits must show up at once.
-  const [events, regs] = await Promise.all([listPublicEvents(db, { when: "upcoming", now, limit: 30 }), listMyRegistrations(db, user.id)]);
+  const [events, regs, staffed] = await Promise.all([
+    listPublicEvents(db, { when: "upcoming", now, limit: 30 }),
+    listMyRegistrations(db, user.id),
+    listStaffedEvents(db, user.id, now),
+  ]);
   const mine = new Map(regs.filter((r) => r.status !== "cancelled").map((r) => [r.eventId, r]));
 
-  if (events.length === 0) {
-    return (
-      <div className="pass-empty rounded-[var(--radius-card)] border-2 border-dashed border-ink px-6">
-        <EmptyState title="Nothing on the calendar yet">The core team is cooking. Follow the chapter on Instagram for the first announcement.</EmptyState>
-      </div>
-    );
-  }
+  return (
+    <div className="space-y-8">
+      {staffed.length > 0 && <TeamEvents events={staffed} />}
+      {events.length === 0 ? (
+        <div className="pass-empty rounded-[var(--radius-card)] border-2 border-dashed border-ink px-6">
+          <EmptyState title="Nothing on the calendar yet">The core team is cooking. Follow the chapter on Instagram for the first announcement.</EmptyState>
+        </div>
+      ) : (
+        <EventList events={events} mine={mine} now={now} />
+      )}
+    </div>
+  );
+}
 
+/** Event staff (organisers and mentors of one event) reach their hub's team view from here. */
+function TeamEvents({ events }: { events: Awaited<ReturnType<typeof listStaffedEvents>> }) {
+  return (
+    <section aria-labelledby="team-events" className="rounded-[var(--radius-card)] border-2 border-ink bg-g-yellow-pastel p-5 shadow-tone">
+      <h2 id="team-events" className="text-xl font-medium">Events you help run</h2>
+      <p className="mt-1 text-sm text-ink-muted">You&apos;re on the team for these. The team view has the organiser tools, review queue and points.</p>
+      <ul className="mt-4 space-y-3">
+        {events.map((e) => (
+          <li key={e.id} className="flex flex-wrap items-center gap-3 rounded-2xl border-2 border-ink bg-white p-3">
+            <div className="min-w-0 flex-1">
+              <p className="font-medium">{e.title}</p>
+              <p className="mt-0.5 font-mono text-xs">
+                {formatEventDate(e.startsAt, e.endsAt, e.timezone)} · {e.role === "organiser" ? "Organiser" : "Mentor"}
+                {e.status === "draft" && " · Draft"}
+              </p>
+            </div>
+            <a href={`/e/${e.slug}/team`} className="press inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-ink px-5 font-medium text-white">
+              Open the team view <Icon name="arrow" size={18} />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function EventList({
+  events,
+  mine,
+  now,
+}: {
+  events: Awaited<ReturnType<typeof listPublicEvents>>;
+  mine: Map<string, Awaited<ReturnType<typeof listMyRegistrations>>[number]>;
+  now: Date;
+}) {
   return (
     <ul className="grid gap-5 md:grid-cols-2">
       {events.map((e, i) => {

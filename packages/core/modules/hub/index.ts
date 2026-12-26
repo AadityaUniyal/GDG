@@ -14,7 +14,7 @@ export { getBadges, BADGE_KEYS, HELPER_PREFIX, type Badge, type BadgeKey, type B
 export { markAttendanceAction, submitTaskAction, verifyAndJoinAction } from "./actions";
 export type { HubActionState } from "./actions";
 export { normaliseRepo, parseRepoPaste, normaliseMeet, normaliseMeetingLink, meetingProvider, joinLabel, parsePullRequestUrl } from "./links";
-export { listStaff, listHubSessions, listEventNews } from "./manage";
+export { listStaff, listStaffedEvents, listHubSessions, listEventNews } from "./manage";
 export type { HubSession } from "./manage";
 export { listProjects, listVisibleProjects, getProject, refreshStaleProjects, tasksPerProject, PROJECT_STALE_MS } from "./projects";
 export type { HubProject } from "./projects";
