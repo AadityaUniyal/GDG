@@ -5,6 +5,7 @@
  */
 import type { CSSProperties } from "react";
 import { cn } from "@gdg/ui/ui/cn";
+import { JourneyDot } from "./journey-dot";
 
 const fmt = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
 const short = (iso: string) => fmt.format(new Date(`${iso}T12:00:00Z`));
@@ -46,9 +47,12 @@ export function JourneyTrack({
                   style={i < doneUpTo ? ({ "--d": `${i * 70}ms` } as CSSProperties) : undefined}
                 />
               )}
-              <span
+              <JourneyDot
+                day={i + 1}
+                summary={`Day ${i + 1} · ${short(d)} · ${status === "done" ? "done" : status === "today" ? "today" : "ahead"}${sessionDays.has(d) ? " · live session" : " · task day"}`}
                 className={cn(
-                  "relative z-10 grid size-6 place-items-center rounded-full border-[3px] border-ink text-[10px] font-black",
+                  // The dot stays 24 px; an invisible ring makes the tap target 44 px.
+                  "relative z-10 grid size-6 cursor-pointer place-items-center rounded-full border-[3px] border-ink text-[10px] font-black before:absolute before:-inset-2.5 before:content-['']",
                   done && "bg-g-green text-white",
                   isToday && "hub-breathe bg-g-yellow ring-4 ring-g-green/40",
                   status === "ahead" && "bg-white",
@@ -59,7 +63,7 @@ export function JourneyTrack({
                   Day {i + 1}, {short(d)}: {status === "done" ? "done" : status === "today" ? "today" : "ahead"}
                   {sessionDays.has(d) ? ", live session" : ""}
                 </span>
-              </span>
+              </JourneyDot>
               <span aria-hidden className={cn("mt-1.5 size-1.5 rounded-full", sessionDays.has(d) ? "bg-g-blue" : "bg-transparent")} />
               {labels && (
                 <span aria-hidden className={cn("mt-1 font-mono text-[11px] whitespace-nowrap", isToday ? "font-bold" : "text-ink-muted", !isToday && "hidden sm:block")}>

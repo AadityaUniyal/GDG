@@ -4,7 +4,7 @@ import { attendedSessionIds, istDate, listHubSessions, sessionState } from "@gdg
 import { cn } from "@gdg/ui/ui/cn";
 import { HubIcon } from "@/components/hub/icons";
 import { JourneyTrack } from "@/components/hub/journey-track";
-import { Pixel } from "@/components/hub/pixel";
+import { Forky } from "@/components/hub/forky";
 import { SessionCard } from "@/components/hub/session-card";
 import { dayLabel, eventDates } from "@/lib/hub-format";
 import { requireHubPart } from "@/lib/hub";
@@ -70,7 +70,7 @@ async function Sessions({ params }: Pick<PageProps<"/e/[slug]/sessions">, "param
       {sessions.length === 0 ? (
         <div className="rounded-[var(--radius-card)] border-2 border-dashed border-ink bg-white p-6">
           <div className="flex items-center gap-4">
-            <Pixel mood="sleepy" pose="head" size={56} className="hub-nap shrink-0" />
+            <Forky mood="sleepy" size={56} loop={3} className="shrink-0" />
             <div>
               <p className="font-semibold">Nothing scheduled yet.</p>
               <p className="text-sm text-ink-muted">Sessions show here as soon as the organisers add them.</p>

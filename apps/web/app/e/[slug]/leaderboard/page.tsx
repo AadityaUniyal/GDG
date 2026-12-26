@@ -5,7 +5,9 @@ import { attendanceByUser, getLeaderboard, istDate, listHubSessions, pointsHisto
 import { cn } from "@gdg/ui/ui/cn";
 import { HubAvatar } from "@/components/hub/avatar";
 import { HubIcon } from "@/components/hub/icons";
-import { Pixel } from "@/components/hub/pixel";
+import { Forky } from "@/components/hub/forky";
+import { FlipList, RefreshEvery, UpdatedAgo } from "@/components/hub/live";
+import { CountUp } from "@/components/hub/count-up";
 import { shortWhen } from "@/lib/hub-format";
 import { requireHubPart } from "@/lib/hub";
 
@@ -48,7 +50,8 @@ function moves(now: BoardRow[], before: BoardRow[]) {
 
 async function Leaderboard({ params, searchParams }: Pick<PageProps<"/e/[slug]/leaderboard">, "params" | "searchParams">) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
-  const { event, user, features, isStaff, access } = await requireHubPart(slug, "leaderboard");
+  const { event, user, features, isStaff, access, theme } = await requireHubPart(slug, "leaderboard");
+  const git = theme.skin === "git";
   const range: Range = RANGES.some((r) => r.key === sp.range) ? (sp.range as Range) : "all";
   const base = `/e/${slug}/leaderboard`;
   const now = new Date();
@@ -85,6 +88,14 @@ async function Leaderboard({ params, searchParams }: Pick<PageProps<"/e/[slug]/l
             <p className="mt-1 max-w-prose text-ink-muted">
               Points from accepted tasks{features.attendancePoints ? ", sessions attended" : ""} and points the organisers give. Ties share a place.
             </p>
+            {!asOf && (
+              // A live board stays current on its own: it re-reads every minute while you're looking at it.
+              <p className="mt-2 flex items-center gap-2 text-xs font-medium text-ink-muted">
+                <span aria-hidden className="size-2 rounded-full bg-g-green" />
+                <UpdatedAgo at={now.toISOString()} />
+                <RefreshEvery ms={60_000} />
+              </p>
+            )}
           </div>
           <nav aria-label="Time range" className="flex rounded-full border-2 border-ink bg-white p-1">
             {RANGES.map((r) => (
@@ -117,7 +128,7 @@ async function Leaderboard({ params, searchParams }: Pick<PageProps<"/e/[slug]/l
               return (
                 <li key={r.userId} className="flex min-w-0 flex-col items-center text-center">
                   <div className="relative">
-                    {first && (
+                    {first && !git && (
                       <svg aria-hidden="true" viewBox="0 0 32 20" className="hub-crown absolute -top-5 left-1/2 w-9 -translate-x-1/2">
                         <path d="M2 18 L4 5 L11 11 L16 2 L21 11 L28 5 L30 18 Z" fill="var(--color-g-yellow)" stroke="var(--color-ink)" strokeWidth="2" strokeLinejoin="round" />
                       </svg>
@@ -127,10 +138,16 @@ async function Leaderboard({ params, searchParams }: Pick<PageProps<"/e/[slug]/l
                   <span className="mt-2 line-clamp-2 text-sm font-semibold">{name(r)}</span>
                   <span className="text-xs tabular-nums text-ink-muted">{r.points} pts</span>
                   <div
-                    className={cn("hub-podium mt-2 grid w-full place-items-center rounded-t-xl border-2 border-b-0 border-ink text-3xl font-bold", p.h, p.block)}
+                    className={cn("hub-podium mt-2 flex w-full flex-col items-center justify-center rounded-t-xl border-2 border-b-0 border-ink text-3xl font-bold", p.h, p.block)}
                     style={{ "--d": `${p.d}ms` } as CSSProperties}
                   >
-                    <span>
+                    {/* The git skin crowns Forky instead of the avatar (board 06): it stands on the #1 block. */}
+                    {first && git && (
+                      <span className="hub-crown -mb-1 block">
+                        <Forky pose="crowned" mood="happy" size={88} title="Forky, wearing the crown for first place" />
+                      </span>
+                    )}
+                    <span className={cn(first && git && "text-2xl leading-none")}>
                       <span className="sr-only">Place </span>
                       {r.rank}
                     </span>
@@ -144,14 +161,14 @@ async function Leaderboard({ params, searchParams }: Pick<PageProps<"/e/[slug]/l
 
       {board.length === 0 ? (
         <div className="flex items-center gap-4 rounded-[var(--radius-card)] border-2 border-dashed border-ink bg-white p-6">
-          <Pixel mood="sleepy" pose="head" size={56} className="hub-nap shrink-0" />
+          <Forky mood="sleepy" size={56} loop={3} className="shrink-0" />
           <div>
             <p className="font-semibold">{range === "all" ? "No points yet." : range === "today" ? "No points given today yet." : "No points in the last 7 days."}</p>
             <p className="text-sm text-ink-muted">The first accepted task puts someone on top.</p>
           </div>
         </div>
       ) : (
-        <ol aria-label="Everyone" className="overflow-hidden rounded-[var(--radius-card)] border-2 border-ink bg-white shadow-hard">
+        <FlipList aria-label="Everyone" className="overflow-hidden rounded-[var(--radius-card)] border-2 border-ink bg-white shadow-hard">
           {board.map((r, i) => {
             const isMe = r.userId === user.id;
             const move = delta?.get(r.userId);
@@ -159,6 +176,7 @@ async function Leaderboard({ params, searchParams }: Pick<PageProps<"/e/[slug]/l
             return (
               <li
                 key={r.userId}
+                data-flip={r.userId}
                 id={isMe ? "me" : undefined}
                 className={cn("flex scroll-mt-24 items-center gap-3 border-ink/10 px-3 py-3 md:px-4", i > 0 && "border-t-2", isMe && "bg-g-green-pastel")}
               >
@@ -190,13 +208,13 @@ async function Leaderboard({ params, searchParams }: Pick<PageProps<"/e/[slug]/l
                   </div>
                 </div>
                 <span className="w-14 text-right font-bold tabular-nums">
-                  {r.points}
+                  {isMe && range === "all" ? <CountUp value={r.points} gainAt="left" storageKey={`${slug}:${user.id}`} /> : r.points}
                   <span className="block text-xs font-normal text-ink-muted">pts</span>
                 </span>
               </li>
             );
           })}
-        </ol>
+        </FlipList>
       )}
 
       {/* Your row, always in reach (board 06): sticky above the phone bar, with the gap to the next place. Only on boards

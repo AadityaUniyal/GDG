@@ -6,12 +6,22 @@ import { cn } from "@gdg/ui/ui/cn";
 import { HUB_COLOUR } from "@/lib/hub";
 import { HubIcon } from "./icons";
 import { JourneyTrack } from "./journey-track";
-import { Pixel } from "./pixel";
+import { Forky } from "./forky";
+
+/** Forky's tips on the day banner (board 12: a short list, no AI). General open-source habits, true for any repo. */
+const FORKY_TIPS = [
+  "git status tells you where you are.",
+  "Read the repo's CONTRIBUTING file before your first change.",
+  "Small pull requests get reviewed faster than big ones.",
+  "Make a new branch for every change, never work on main.",
+  "Stuck for 20 minutes? Ask a mentor. Asking early is a skill.",
+  "Write the commit message for the person reading it next year.",
+];
 
 /**
  * Today's banner (board sections 05 and 08): a folder-tab card named after the day and its stage, the organiser's
  * headline and message, an optional pop button and the journey track of every event day. The open-source look adds
- * Pixel in the day's mood.
+ * Forky in the day's mood.
  *
  * The button goes to a web page (new tab), one of the event's tasks, or a session (through the stable join link,
  * which opens the call when it's time and the sessions page otherwise).
@@ -20,6 +30,7 @@ export function DayBanner({
   banner,
   day,
   git,
+  forky,
   fallback,
   slug,
   journey,
@@ -29,6 +40,8 @@ export function DayBanner({
   banner: HubDay | null;
   day: { day: number; of: number } | null;
   git: boolean;
+  /** Forky's mood from the participant's state (see forkyMood); without it, the day's mood. */
+  forky?: { mood: PixelMood; momentKey?: string; why: string };
   fallback: { title: string; colour: EventColour };
   /** The event's days for the journey track under the headline. */
   journey?: { dates: string[]; today: string; sessionDays: Set<string> };
@@ -36,6 +49,7 @@ export function DayBanner({
   extra?: ReactNode;
 }) {
   const colour = (banner?.colour ?? fallback.colour) as EventColour;
+  const mood = forky?.mood ?? ((banner?.mood ?? "happy") as PixelMood);
   const c = HUB_COLOUR[colour];
   const target = banner?.ctaTarget ?? "";
   const cta = !banner?.ctaLabel
@@ -85,7 +99,14 @@ export function DayBanner({
           </div>
           {git && (
             <div className="mx-auto md:mx-0">
-              <Pixel mood={(banner?.mood ?? "happy") as PixelMood} pose="head" size={150} title={`Pixel, feeling ${(banner?.mood ?? "happy").replace("-", " ")}`} className="hub-nap" />
+              <Forky
+                mood={mood}
+                size={150}
+                loop
+                tips={FORKY_TIPS}
+                momentKey={forky?.momentKey ?? "day-banner"}
+                title={forky ? `Forky (${forky.why})` : `Forky (today: ${mood.replace("-", " ")})`}
+              />
             </div>
           )}
         </div>

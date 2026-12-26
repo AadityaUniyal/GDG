@@ -32,6 +32,8 @@ function parseEventForm(fd: FormData) {
     isOnline: fd.get("isOnline") === "on",
     meetingUrl: str("meetingUrl"),
     externalUrl: str("externalUrl"),
+    interestFormUrl: str("interestFormUrl"),
+    communityUrl: str("communityUrl"),
     capacity: capacity === "" ? null : Number(capacity),
     waitlistEnabled: fd.get("waitlistEnabled") === "on",
     registrationOpensAt: fromZonedInput(str("registrationOpensAt"), TZ),

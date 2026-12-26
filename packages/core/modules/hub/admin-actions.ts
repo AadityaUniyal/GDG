@@ -13,6 +13,7 @@ import { addStaff, dayInputSchema, newsInputSchema, postNews, removeDay, removeN
 import { addProjects, moveProject, projectEditSchema, refreshProject, removeProject, updateProject } from "./projects";
 import { createTask, removeTask, reviewInputSchema, reviewSubmission, setTaskOpen, taskInputSchema, updateTask } from "./tasks";
 import { giveManualPoints, manualPointsSchema, removeManualPoints } from "./points";
+import { HELPER_PREFIX } from "./badges";
 import { createHubSession, editHubSession, markPresent, markPresentSchema, removeHubSession, sessionFormSchema, unmarkAttendance } from "./sessions";
 import { hubPartsSchema, leaderboardSettingsSchema, updateHubSettings } from "./settings";
 import { updatePublicTags } from "@gdg/core/lib/public-cache";
@@ -364,7 +365,10 @@ export async function giveManualPointsAction(eventId: string, _prev: ActionState
     const delta = str(fd, "delta").trim();
     const parsed = manualPointsSchema.safeParse({ email: str(fd, "email"), delta: delta === "" ? Number.NaN : Number(delta), reason: str(fd, "reason") });
     if (!parsed.success) return firstIssue(parsed.error.issues);
-    const name = await giveManualPoints(db, user.id, eventId, parsed.data);
+    // "Helper" ticked: the reason carries the marker that gives the Helper sticker (positive points only).
+    const helper = fd.get("helper") === "on" && parsed.data.delta > 0;
+    const input = helper ? { ...parsed.data, reason: `${HELPER_PREFIX}${parsed.data.reason}`.slice(0, 200) } : parsed.data;
+    const name = await giveManualPoints(db, user.id, eventId, input);
     refresh(eventId, slug);
     return { ok: true, message: `${parsed.data.delta > 0 ? "Gave" : "Took"} ${Math.abs(parsed.data.delta)} points ${parsed.data.delta > 0 ? "to" : "from"} ${name}.` };
   } catch (err) {

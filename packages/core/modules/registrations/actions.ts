@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidateTag } from "next/cache";
+import { redirect } from "next/navigation";
 import { updatePublicTags } from "@gdg/core/lib/public-cache";
 import { db } from "@gdg/core/lib/db";
 import { requireUser } from "@gdg/core/lib/auth/session";
@@ -26,17 +27,24 @@ export async function registerAction(eventId: string, _prev: ActionState, formDa
     answers[key.slice(2)] = String(value); // checkbox "on" is turned into true by the form's own schema
   }
 
+  let passHref: string;
   try {
-    const result = await register(db, { eventId, userId: user.id, answers, source: String(formData.get("source") ?? "") || null });
+    const result = await register(db, {
+      eventId,
+      userId: user.id,
+      answers,
+      source: String(formData.get("source") ?? "") || null,
+      formDone: formData.get("formDone") === "on",
+    });
     revalidateTag(eventTags.seats(eventId), "max");
     if (result.outcome !== "already_registered") kickOutbox();
-    const message =
-      result.outcome === "confirmed"
-        ? "You're in! Your ticket is on your dashboard."
-        : result.outcome === "waitlisted"
-          ? "The event is full, so you're on the waitlist. We'll email you if a seat frees up."
-          : "You're already registered for this event.";
-    return { ok: true, message, celebrate: result.outcome === "confirmed" };
+    if (result.outcome === "waitlisted" || (result.outcome === "already_registered" && result.status !== "confirmed")) {
+      const message =
+        result.outcome === "waitlisted" ? "The event is full, so you're on the waitlist. We'll email you if a seat frees up." : "You're already registered for this event.";
+      return { ok: true, message };
+    }
+    // A confirmed seat goes straight to the person's new GDG Pass; the dashboard leads on to the event portal.
+    passHref = `/app/tickets/${result.registrationId}${result.outcome === "confirmed" ? "?welcome=1" : ""}`;
   } catch (err) {
     if (err instanceof RegistrationError) {
       const fieldErrors: Record<string, string> = {};
@@ -50,6 +58,7 @@ export async function registerAction(eventId: string, _prev: ActionState, formDa
     console.error("registerAction failed", err);
     return { ok: false, message: "Something went wrong. Please try again." };
   }
+  redirect(passHref);
 }
 
 export async function cancelAction(registrationId: string, eventId: string): Promise<ActionState> {

@@ -44,6 +44,11 @@ export const registrations = pgTable(
     checkedInBy: text("checked_in_by").references(() => users.id),
     /** Where the registrant came from (utm/source) for funnel analytics. */
     source: text("source"),
+    /**
+     * When the person confirmed, while registering on the portal, that they filled the event's interest form
+     * (events.interest_form_url). Their own statement; the form's answers are never stored. Null = not asked.
+     */
+    formDoneAt: tstz("form_done_at"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

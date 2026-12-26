@@ -126,6 +126,8 @@ export async function listAttendance(db: DbOrTx, eventId: string) {
         sessionId: sessionAttendance.sessionId,
         by: sessionAttendance.by,
         markedAt: sessionAttendance.markedAt,
+        verifiedAt: sessionAttendance.verifiedAt,
+        ticketCode: registrations.ticketCode,
         name: users.name,
         email: users.email,
       })

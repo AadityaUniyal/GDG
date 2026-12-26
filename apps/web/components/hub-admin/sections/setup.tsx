@@ -101,7 +101,7 @@ export async function SetupSection({
               <label htmlFor="hs-skin" className={label}>Look</label>
               <select id="hs-skin" name="skin" defaultValue={theme.skin} className={field}>
                 <option value="gdg">Standard</option>
-                <option value="git">Open source (branch lines, commit-graph journey, Pixel)</option>
+                <option value="git">Open source (branch lines, commit-graph journey, Forky)</option>
               </select>
             </div>
             <div>

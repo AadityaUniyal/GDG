@@ -80,6 +80,13 @@ export const events = pgTable(
     teamMax: smallint("team_max"),
     /** e.g. the event's page on the official GDG community platform. */
     externalUrl: text("external_url"),
+    /**
+     * Step 1 of registering: the organisers' interest form (e.g. a Google Form that leads into the event's WhatsApp
+     * group). Public. Nothing from the form is stored here; portal registration (step 2) asks people to confirm it.
+     */
+    interestFormUrl: text("interest_form_url"),
+    /** The event's community group (e.g. WhatsApp). Shown only to people with a confirmed pass, never publicly. */
+    communityUrl: text("community_url"),
     /** Who it's pitched at; null = everyone. Drives the events filter. */
     level: eventLevelEnum("level"),
     /** Short topic tags (e.g. "Flutter", "Gemini API") for filtering. */
@@ -105,6 +112,8 @@ export const events = pgTable(
     // Last line of defence against overselling: the DB refuses it even if app code is wrong.
     check("events_not_oversold", sql`${t.capacity} is null or ${t.confirmedCount} <= ${t.capacity}`),
     check("events_topics_count", sql`cardinality(${t.topics}) <= 6`),
+    check("events_interest_form_https", sql`${t.interestFormUrl} is null or ${t.interestFormUrl} ~ '^https://'`),
+    check("events_community_https", sql`${t.communityUrl} is null or ${t.communityUrl} ~ '^https://'`),
     check(
       "events_team_size",
       sql`${t.teamMin} is null or ${t.teamMax} is null or ${t.teamMin} <= ${t.teamMax}`,

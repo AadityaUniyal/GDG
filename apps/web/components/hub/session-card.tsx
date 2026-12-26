@@ -1,10 +1,11 @@
-import { canMarkAttendance, joinLabel, markAttendanceAction, sessionState, type HubSession, type SessionState } from "@gdg/core/modules/hub";
+import { joinLabel, sessionState, type HubSession, type SessionState } from "@gdg/core/modules/hub";
 import { cn } from "@gdg/ui/ui/cn";
 import { formatEventDate } from "@gdg/core/lib/format";
 import { sessionCalendarUrl } from "@/lib/calendar";
-import { AttendButton } from "./attend-button";
 import { FlapCountdown } from "./flap-countdown";
 import { HubIcon } from "./icons";
+import { LinkChanged } from "./link-changed";
+import { linkPrint } from "./link-print";
 
 const btn =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-full border-2 border-ink px-5 font-bold transition-[translate,box-shadow,background-color] duration-150 active:translate-x-1 active:translate-y-1 active:shadow-none";
@@ -103,6 +104,7 @@ export function SessionCard({
               <HubIcon name="clock" size={16} /> Link coming soon
             </span>
           ) : null}
+          {state !== "ended" && <LinkChanged sessionId={s.id} print={linkPrint(s.joinUrl)} />}
           {state === "upcoming" && (
             <a
               href={sessionCalendarUrl({ title: s.title, eventTitle, slug, sessionId: s.id, startsAt: s.startsAt, endsAt: s.endsAt })}
@@ -118,12 +120,16 @@ export function SessionCard({
               <HubIcon name="play" size={16} /> Watch the recording
             </a>
           )}
-          {canAttend && (canMarkAttendance(s, now) || attended) && (
-            <AttendButton mark={markAttendanceAction.bind(null, slug, s.id)} attended={attended} points={attendancePoints} />
+          {/* Attendance comes from verifying your GDG Pass on the way into the call; the stamp shows once it's recorded. */}
+          {canAttend && attended && (
+            <span role="status" className="inline-flex min-h-11 -rotate-[4deg] items-center gap-2 rounded-full border-[3px] border-g-green-text bg-g-green-pastel px-4 font-bold text-g-green-text">
+              <HubIcon name="check" size={18} strokeWidth={3} />
+              Present{attendancePoints > 0 ? ` · +${attendancePoints} pts` : ""}
+            </span>
           )}
         </div>
         {state === "upcoming" && s.joinUrl && <p className="mt-3 text-xs text-g-blue-text">The Join button opens 15 minutes before.</p>}
-        {state === "live" && canAttend && !attended && <p className="mt-3 text-xs text-ink-muted">Late? You can still join, and still mark yourself here.</p>}
+        {(state === "live" || state === "joinable") && canAttend && !attended && s.joinUrl && <p className="mt-3 text-xs text-ink-muted">Join verifies your GDG Pass first, and that marks you present.</p>}
         {state === "ended" && !s.recordingUrl && feature && <p className="mt-3 text-xs text-ink-muted">The recording will appear here if the organisers share one.</p>}
       </div>
     </article>

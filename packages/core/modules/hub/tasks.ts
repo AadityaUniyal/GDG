@@ -352,3 +352,16 @@ export async function reviewSubmission(db: Db, actorId: string, eventId: string,
     return { status };
   });
 }
+
+/**
+ * Tasks that have opened, with only what every participant can already see (no submissions, no names). Forky's chat
+ * uses this, so nothing personal ever reaches the model.
+ */
+export async function listOpenedTasksPublic(db: DbOrTx, eventId: string, now: Date) {
+  return db
+    .select({ id: challenges.id, title: challenges.title, kind: challenges.kind, points: challenges.points, opensAt: challenges.opensAt, dueAt: challenges.dueAt })
+    .from(challenges)
+    .where(and(eq(challenges.eventId, eventId), sql`${challenges.opensAt} is not null and ${challenges.opensAt} <= ${now}`))
+    .orderBy(sql`${challenges.dueAt} asc nulls last`, asc(challenges.sortOrder))
+    .limit(MAX_TASKS);
+}

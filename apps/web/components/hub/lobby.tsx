@@ -8,11 +8,11 @@ import { dayLabel, eventDates } from "@/lib/hub-format";
 import { DayBanner } from "./day-banner";
 import { FlapCountdown } from "./flap-countdown";
 import { HubIcon } from "./icons";
-import { Pixel } from "./pixel";
+import { Forky } from "./forky";
 
 const WHY = {
-  signed_out: "Sign in and register to get your seat. Once you're confirmed, this page becomes your hub: sessions, tasks, points and the leaderboard.",
-  not_registered: "Register here. Once your seat is confirmed, this page becomes your hub: sessions, tasks, points and the leaderboard.",
+  signed_out: "Sign in with Google and register to get your GDG Pass. Then open the event portal from Events in your dashboard: sessions, tasks, points and the leaderboard.",
+  not_registered: "Register to get your GDG Pass. Then open the event portal from Events in your dashboard: sessions, tasks, points and the leaderboard.",
   waitlisted: "You're on the waitlist. The hub opens for you as soon as your seat is confirmed.",
   cancelled: "Your registration was cancelled, so the hub is closed for you. You can register again here if seats are open.",
 } as const satisfies Record<Extract<HubVisitorAccess, { kind: "none" }>["reason"], string>;
@@ -21,8 +21,9 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 /**
  * The hub's lobby (board sections 05 and 08, seen from outside): what visitors who can't be inside yet see at
- * /e/slug. It wears the event's look (today's banner, Pixel, the journey) and takes registrations right here, so the
- * event's card opens straight into its own world. Only public facts: session titles and times, never meeting links.
+ * /e/slug. It wears the event's look (today's banner, Forky, the journey) and takes registrations right here, so the
+ * event's card opens straight into its own world. Only the overview and the schedule: no seat counter, tasks,
+ * resources or meeting links. Registering leads to the person's GDG Pass, and the dashboard leads on to the portal.
  */
 export async function HubLobby({ hub, reason }: { hub: Hub; reason: keyof typeof WHY }) {
   const { event, theme, features } = hub;
@@ -66,7 +67,7 @@ export async function HubLobby({ hub, reason }: { hub: Hub; reason: keyof typeof
         journey={{ dates, today: istDate(now), sessionDays }}
         extra={
           <a href="#join" className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-g-yellow px-5 font-bold shadow-[4px_4px_0_0_var(--color-ink)] transition-[translate,box-shadow] duration-150 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_var(--color-ink)] active:translate-x-1 active:translate-y-1 active:shadow-none">
-            {reason === "waitlisted" ? "See your place" : "Get your seat"} <HubIcon name="arrow" size={16} />
+            {reason === "waitlisted" ? "See your place" : "Register"} <HubIcon name="arrow" size={16} />
           </a>
         }
       />
@@ -98,7 +99,7 @@ export async function HubLobby({ hub, reason }: { hub: Hub; reason: keyof typeof
                   The journey
                 </h2>
                 <p className="mt-1 text-ink-muted">
-                  {sameTime ? `Every session starts at ${sameTime} IST. ` : "Times are in IST. "}Join links appear here for confirmed people.
+                  {sameTime ? `Every session starts at ${sameTime} IST. ` : "Times are in IST. "}Registered people join from the event portal after verifying their GDG Pass.
                 </p>
                 <ol className="relative mt-6 space-y-6 before:absolute before:top-2 before:bottom-2 before:left-[15px] before:border-l-[3px] before:border-dotted before:border-ink/50">
                   {sessions.map((s, i) => {
@@ -152,12 +153,16 @@ export async function HubLobby({ hub, reason }: { hub: Hub; reason: keyof typeof
           </span>
           <div className={cn("rounded-[var(--radius-tile)] border-2 border-ink p-5 shadow-hard", c.pastel)}>
             <div className="flex items-start gap-3">
-              {git && <Pixel mood={reason === "cancelled" ? "sleepy" : "happy"} pose="head" size={64} className="shrink-0" />}
+              {git && <Forky mood={reason === "cancelled" ? "sleepy" : "happy"} pose="head" size={64} className="shrink-0" />}
               <div>
                 <h2 id="lobby-join" className="text-xl font-bold">
                   {reason === "waitlisted" ? "You're on the list" : `Join ${event.title}`}
                 </h2>
-                <p className="mt-1 text-sm leading-relaxed">{WHY[reason]}</p>
+                <p className="mt-1 text-sm leading-relaxed">
+                  {event.interestFormUrl && (reason === "signed_out" || reason === "not_registered")
+                    ? "Two steps: fill the interest form (it adds you to the WhatsApp group), then register here to get your GDG Pass. The pass opens the event portal from Events in your dashboard."
+                    : WHY[reason]}
+                </p>
               </div>
             </div>
             {!started && (

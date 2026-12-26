@@ -19,6 +19,12 @@ import { LineIcon } from "@gdg/ui/ui/illustrations";
 import { SeatPanel } from "./seat-panel";
 import { resolveFeatures } from "@gdg/core/db/schema/event-settings";
 import { googleCalendarUrl } from "@/lib/calendar";
+import { connection } from "next/server";
+import type { ReactNode } from "react";
+import { getUserRoles } from "@gdg/core/lib/auth/rbac";
+import { getCurrentUser } from "@gdg/core/lib/auth/session";
+import { db } from "@gdg/core/lib/db";
+import { getHubAccess } from "@gdg/core/modules/hub";
 
 export async function generateMetadata({ params }: PageProps<"/events/[slug]">): Promise<Metadata> {
   const { slug } = await params;
@@ -95,13 +101,17 @@ async function EventDetails({ params }: Pick<PageProps<"/events/[slug]">, "param
             </MonoLabel>
             <p className="mt-5 max-w-2xl text-lg">{event.summary}</p>
             {resolveFeatures(event.features).hub && (
-              // The event's own space: its lobby for visitors, the full hub for participants and the team.
+              // The event's portal, for people with a confirmed pass and the team. Visitors register in the side panel.
+              <Suspense fallback={null}>
+              <ForParticipants eventId={event.id}>
               <Link
                 href={`/e/${event.slug}`}
                 className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-g-yellow px-5 font-bold shadow-[4px_4px_0_0_var(--color-ink)] transition-[translate,box-shadow] duration-150 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_var(--color-ink)] active:translate-x-1 active:translate-y-1 active:shadow-none"
               >
-                Enter the {event.title} hub <LineIcon name="arrow" size={18} />
+                Open the {event.title} portal <LineIcon name="arrow" size={18} />
               </Link>
+              </ForParticipants>
+              </Suspense>
             )}
           </div>
         </div>
@@ -123,9 +133,12 @@ async function EventDetails({ params }: Pick<PageProps<"/events/[slug]">, "param
 
         <EventRecap clips={reelsForEvent(event.slug)} />
 
-        <PrepChecklist items={prepItems(event.prepMd)} />
+        {/* What to prepare and the slides, code and recordings are for registered people; visitors get the overview and schedule. */}
         <Suspense fallback={null}>
-          <Resources eventId={event.id} slug={event.slug} />
+          <ForParticipants eventId={event.id}>
+            <PrepChecklist items={prepItems(event.prepMd)} />
+            <Resources eventId={event.id} slug={event.slug} />
+          </ForParticipants>
         </Suspense>
 
         {event.agenda.length > 0 && (
@@ -184,6 +197,18 @@ async function EventDetails({ params }: Pick<PageProps<"/events/[slug]">, "param
       </aside>
     </article>
   );
+}
+
+/**
+ * Shows its children only to people with a confirmed pass for this event and to the event's team. Per-request, so it
+ * sits in a Suspense boundary and the rest of the page stays a cached shell.
+ */
+async function ForParticipants({ eventId, children }: { eventId: string; children: ReactNode }) {
+  await connection();
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const access = await getHubAccess(db, eventId, user.id, await getUserRoles(user.id));
+  return access.kind === "none" ? null : <>{children}</>;
 }
 
 /** "Before you come": what to install or bring, so the session isn't spent on setup. */

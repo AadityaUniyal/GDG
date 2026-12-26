@@ -18,7 +18,7 @@ const DATE = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", 
 export default function CertificatesPage(props: PageProps<"/admin/certificates">) {
   return (
     <>
-      <ConsoleHeader eyebrow="Run events" title="Certificates" description="Only people checked in at the door can get one, so a certificate always means they were there. Each has a public verify code." />
+      <ConsoleHeader eyebrow="Run events" title="Certificates" description="Only people who earned one can get it: checked in at the door, or for online events present at every session with every task accepted. Each has a public verify code." />
       <Suspense fallback={<div className="mt-8 h-96 skeleton rounded-2xl" aria-busy="true" />}>
         <Certificates searchParams={props.searchParams} />
       </Suspense>
@@ -64,13 +64,13 @@ async function Certificates({ searchParams }: Pick<PageProps<"/admin/certificate
                 <div>
                   <h2 className="text-lg font-medium">{event.title}</h2>
                   <p className="text-sm text-ink-muted">
-                    {rows.length} checked in · {rows.length - unissued} certificates
+                    {rows.length} earned · {rows.length - unissued} certificates
                   </p>
                 </div>
                 <IssueAllForm action={issueCertificatesAction.bind(null, event.id)} pending={unissued} />
               </div>
               {rows.length === 0 ? (
-                <EmptyState compact title="No one to certify yet">Certificates go to people checked in at the door, and nobody was checked in at this event.</EmptyState>
+                <EmptyState compact title="No one to certify yet">Certificates go to people checked in at the door, or for online events to people present at every session with every task accepted. Nobody qualifies yet.</EmptyState>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm">

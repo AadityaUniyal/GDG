@@ -28,6 +28,8 @@ export type EventFormValues = {
   isOnline: boolean;
   meetingUrl: string;
   externalUrl: string;
+  interestFormUrl: string;
+  communityUrl: string;
   capacity: string;
   waitlistEnabled: boolean;
   registrationOpensAt: string;
@@ -51,6 +53,8 @@ export const emptyEventValues: EventFormValues = {
   isOnline: false,
   meetingUrl: "",
   externalUrl: "",
+  interestFormUrl: "",
+  communityUrl: "",
   capacity: "",
   waitlistEnabled: true,
   registrationOpensAt: "",
@@ -327,6 +331,20 @@ export function EventForm({
                 <Err errors={errors} name="registrationClosesAt" />
               </div>
             </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="interestFormUrl" className="font-medium">Interest form (optional)</label>
+                <input id="interestFormUrl" name="interestFormUrl" type="url" defaultValue={defaults.interestFormUrl} placeholder="https://forms.gle/…" className={input} {...aria("interestFormUrl")} />
+                <p className={hint}>Step 1 on the event page. People fill it first, then register here to get their GDG Pass. Its answers stay in the form.</p>
+                <Err errors={errors} name="interestFormUrl" />
+              </div>
+              <div>
+                <label htmlFor="communityUrl" className="font-medium">Community group link (optional)</label>
+                <input id="communityUrl" name="communityUrl" type="url" defaultValue={defaults.communityUrl} placeholder="https://chat.whatsapp.com/…" className={input} {...aria("communityUrl")} />
+                <p className={hint}>Shown only to people with a confirmed pass, never on the public page.</p>
+                <Err errors={errors} name="communityUrl" />
+              </div>
+            </div>
             <div>
               <label htmlFor="externalUrl" className="font-medium">GDG community page (optional)</label>
               <input id="externalUrl" name="externalUrl" type="url" defaultValue={defaults.externalUrl} placeholder="https://gdg.community.dev/events/…" className={input} {...aria("externalUrl")} />
@@ -464,7 +482,7 @@ export function EventForm({
                     <label htmlFor="themeSkin" className="text-sm font-medium">Hub look</label>
                     <select id="themeSkin" name="themeSkin" defaultValue={defaults.theme.skin} className={input}>
                       <option value="gdg">Standard</option>
-                      <option value="git">Open source (branch lines, commit-graph journey, Pixel)</option>
+                      <option value="git">Open source (branch lines, commit-graph journey, Forky)</option>
                     </select>
                   </div>
                   <div>

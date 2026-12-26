@@ -4,6 +4,7 @@ import {
   listHubSessions,
   markPresentAction,
   MAX_HUB_SESSIONS,
+  passTail,
   removeSessionAction,
   saveSessionAction,
   sessionState,
@@ -12,6 +13,7 @@ import {
 } from "@gdg/core/modules/hub";
 import { formatEventDate } from "@gdg/core/lib/format";
 import { toZonedInput } from "@gdg/core/lib/time";
+import { RefreshEvery } from "@/components/hub/live";
 import { ActionButton, ActionForm } from "../kit";
 import { field, hint, label, panel } from "../styles";
 import type { HubEvent } from "../manager";
@@ -36,8 +38,11 @@ export async function SessionsSection({ event, canEdit }: { event: HubEvent; can
   const windowMin = toZonedInput(event.startsAt, tz);
   const windowMax = toZonedInput(event.endsAt, tz);
 
+  const anyOpen = sessions.some((x) => ["live", "joinable"].includes(sessionState(x, now)));
   return (
     <div className="space-y-6">
+      {/* While a call is open the verified list refreshes itself, so the host can admit people as they verify. */}
+      {anyOpen && <RefreshEvery ms={20_000} />}
       <div>
         <h2 className="text-xl font-medium">Sessions &amp; meeting links</h2>
         <p className="mt-1 text-ink-muted">
@@ -50,7 +55,7 @@ export async function SessionsSection({ event, canEdit }: { event: HubEvent; can
           ) : (
             " (none set yet)"
           )}
-          . The Join button appears 15 minutes before a session and goes 30 minutes after it ends. The stable link{" "}
+          . The Join button appears 15 minutes before a session. Participants verify their GDG Pass on the way in; keep &quot;host must let people in&quot; on in the meeting and admit the names on each session&apos;s verified list. The stable link{" "}
           <span className="font-mono text-sm">/e/{event.slug}/join</span> always opens the current session.
         </p>
       </div>
@@ -113,6 +118,8 @@ function SessionItem({
 }) {
   const st = STATE[state];
   const started = state === "live" || state === "ended" || s.startsAt <= new Date();
+  const callOpen = state === "live" || state === "joinable";
+  const verified = marks.filter((m) => m.verifiedAt).length;
   return (
     <li className={panel}>
       <div className="flex flex-wrap items-center gap-2">
@@ -154,27 +161,35 @@ function SessionItem({
         </details>
       )}
 
-      <details className="group/att mt-3 rounded-xl border-2 border-ink bg-off-white">
-        <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-sm font-medium">
+      {/* Open while the call is open: the host admits people from Meet's waiting room by the names verified here. */}
+      <details open={callOpen} className="group/att mt-3 rounded-xl border-2 border-ink bg-off-white">
+        <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 px-3 py-2 text-sm font-medium">
           <span aria-hidden className="inline-block transition-transform duration-150 group-open/att:rotate-90">▸</span>
-          Attendance
+          Verified passes and attendance
+          <span className="rounded-full border-2 border-ink bg-g-green-pastel px-2 font-mono text-xs tabular-nums">{verified} verified</span>
           <span className="rounded-full border-2 border-ink bg-white px-2 font-mono text-xs tabular-nums">
             {marks.length} of {confirmed}
           </span>
-          <span className="font-normal text-ink-muted">confirmed participants</span>
+          <span className="font-normal text-ink-muted">confirmed participants present</span>
         </summary>
         <div className="space-y-3 border-t-2 border-ink p-3">
           {marks.length === 0 ? (
-            <p className="text-sm text-ink-muted">{started ? "Nobody has marked themselves present yet." : "People can mark themselves present once the session starts."}</p>
+            <p className="text-sm text-ink-muted">{started ? "Nobody has verified their pass yet." : "People verify their GDG Pass on the way in, from 15 minutes before the start."}</p>
           ) : (
             <ul className="divide-y divide-ink/15">
               {marks.map((m) => (
                 <li key={m.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5 text-sm">
                   <span className="font-medium">{m.name}</span>
                   <span className="text-ink-muted">{m.email}</span>
-                  <span className="font-mono text-xs text-ink-muted">
-                    {m.by === "organiser" ? "marked by the team" : "self"} · {timeFmt.format(m.markedAt)}
-                  </span>
+                  {m.verifiedAt ? (
+                    <span className="inline-flex items-center gap-1 rounded-full border-2 border-g-green-text bg-g-green-pastel px-2 font-mono text-xs font-bold text-g-green-text">
+                      ✓ pass {passTail(m.ticketCode)} · {timeFmt.format(m.verifiedAt)}
+                    </span>
+                  ) : (
+                    <span className="font-mono text-xs text-ink-muted">
+                      {m.by === "organiser" ? "marked by the team" : "self, not verified"} · {timeFmt.format(m.markedAt)}
+                    </span>
+                  )}
                   {canEdit && (
                     <span className="ml-auto">
                       <ActionButton

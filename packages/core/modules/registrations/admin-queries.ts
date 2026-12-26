@@ -33,6 +33,7 @@ export async function listEventRegistrations(db: DbOrTx, eventId: string, f: Reg
       checkedInAt: registrations.checkedInAt,
       createdAt: registrations.createdAt,
       source: registrations.source,
+      formDoneAt: registrations.formDoneAt,
     })
     .from(registrations)
     .innerJoin(users, eq(users.id, registrations.userId))

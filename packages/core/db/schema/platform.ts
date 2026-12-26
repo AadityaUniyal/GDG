@@ -52,3 +52,16 @@ export const botUsage = pgTable("bot_usage", {
   inputTokens: integer("input_tokens").notNull().default(0),
   outputTokens: integer("output_tokens").notNull().default(0),
 });
+
+/**
+ * One row per day (IST) counting Forky's AI calls (the event hub mascot, on the Gemini API free tier). Same idea as
+ * bot_usage: the route takes a slot atomically and answers from a script once the daily cap is hit. `limited` counts
+ * answers Google refused (free-tier rate limit), so the Console shows when the cap is set too high.
+ */
+export const forkyUsage = pgTable("forky_usage", {
+  day: text("day").primaryKey(),
+  requests: integer("requests").notNull().default(0),
+  inputTokens: integer("input_tokens").notNull().default(0),
+  outputTokens: integer("output_tokens").notNull().default(0),
+  limited: integer("limited").notNull().default(0),
+});

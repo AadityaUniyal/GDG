@@ -30,6 +30,7 @@ export const SECTIONS: { title: string; items: Item[] }[] = [
       { href: "/admin/announcements", label: "Announcements", icon: "megaphone", perm: "announcements:manage", dot: "bg-g-yellow" },
       { href: "/admin/projects", label: "Projects", icon: "globe", perm: "events:manage", dot: "bg-g-yellow" },
       { href: "/admin/byte", label: "Byte control room", icon: "bot", perm: "buddy:manage", dot: "bg-g-yellow" },
+      { href: "/admin/forky", label: "Forky control room", icon: "fork", perm: "buddy:manage", dot: "bg-g-yellow" },
     ],
   },
   {

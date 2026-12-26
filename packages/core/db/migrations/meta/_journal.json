@@ -64,6 +64,27 @@
       "when": 1798183918696,
       "tag": "0008_event_head_role",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798226470348,
+      "tag": "0009_forky_usage",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798256258592,
+      "tag": "0010_attendance_verified",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798257810518,
+      "tag": "0011_event_interest_form",
+      "breakpoints": true
     }
   ]
 }

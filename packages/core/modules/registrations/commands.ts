@@ -25,6 +25,8 @@ export type RegisterInput = {
   userId: string;
   answers?: Record<string, unknown>;
   source?: string | null;
+  /** Ticked "I've filled the interest form" (step 1). Required when the event has an interest form. */
+  formDone?: boolean;
 };
 
 export type RegisterResult = {
@@ -45,6 +47,7 @@ export async function register(db: Db, input: RegisterInput, now: Date = new Dat
       registrationClosesAt: events.registrationClosesAt,
       waitlistEnabled: events.waitlistEnabled,
       registrationForm: events.registrationForm,
+      interestFormUrl: events.interestFormUrl,
     })
     .from(events)
     .where(eq(events.id, input.eventId))
@@ -59,6 +62,11 @@ export async function register(db: Db, input: RegisterInput, now: Date = new Dat
     throw new RegistrationError("invalid_answers", "Some answers need fixing", parsed.error.issues);
   }
   const answers = parsed.data as Record<string, string | boolean>;
+  // Step 1 comes first: an event with an interest form only takes portal registrations from people who filled it.
+  if (event.interestFormUrl && !input.formDone) {
+    throw new RegistrationError("form_first", "Fill the interest form first (step 1), then tick the box to confirm.");
+  }
+  const formDoneAt = event.interestFormUrl ? now : null;
 
   return db.transaction(async (tx) => {
     // 1b. Re-check under the event row lock: an organiser may have cancelled or closed the event since
@@ -84,6 +92,7 @@ export async function register(db: Db, input: RegisterInput, now: Date = new Dat
         answers,
         ticketCode: newTicketCode(),
         source: input.source ?? null,
+        formDoneAt,
       })
       .onConflictDoNothing({ target: [registrations.eventId, registrations.userId] })
       .returning({ id: registrations.id, ticketCode: registrations.ticketCode });
@@ -109,7 +118,7 @@ export async function register(db: Db, input: RegisterInput, now: Date = new Dat
       // Re-registering after cancelling: reuse the row, go to the back of the queue, new ticket.
       const [revived] = await tx
         .update(registrations)
-        .set({ status: "waitlisted", answers, ticketCode: newTicketCode(), createdAt: sql`now()`, checkedInAt: null })
+        .set({ status: "waitlisted", answers, ticketCode: newTicketCode(), createdAt: sql`now()`, checkedInAt: null, formDoneAt })
         .where(eq(registrations.id, existing.id))
         .returning({ id: registrations.id, ticketCode: registrations.ticketCode });
       regId = revived.id;

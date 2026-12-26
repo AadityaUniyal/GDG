@@ -82,6 +82,13 @@ export async function PointsSection({ event, features, canEdit }: { event: HubEv
                 <input id="mp-reason" name="reason" required maxLength={200} placeholder="Best question in Q&A" className={field} />
               </div>
             </div>
+            <label className={toggle}>
+              <input type="checkbox" name="helper" className="mt-0.5 size-5 shrink-0 accent-ink" />
+              <span>
+                They helped other participants
+                <span className={`${hint} block font-normal`}>Also gives them the Helper sticker on their laptop.</span>
+              </span>
+            </label>
             <p className={hint}>Use a negative number to take points away. Every change is logged.</p>
           </ActionForm>
           {manual.length > 0 && (

@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { db } from "@gdg/core/lib/db";
 import { getProject, listTasksForParticipant } from "@gdg/core/modules/hub";
 import { cn } from "@gdg/ui/ui/cn";
-import { CopyButton } from "@/components/pass/copy-button";
+import { HubCopy } from "@/components/hub/hub-copy";
 import { HealthChecks, issueCounts, Language } from "@/components/hub/project-bits";
 import { relative } from "@/lib/hub-format";
 import { requireHubPart } from "@/lib/hub";
@@ -142,7 +142,7 @@ async function Project({ params, searchParams }: Pick<PageProps<"/e/[slug]/proje
           <Step n={2} title="Clone your fork">
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <code className="rounded-lg border-2 border-ink bg-ink px-3 py-2 font-mono text-sm break-all text-white">git clone https://github.com/YOUR-USERNAME/{name}.git</code>
-              <CopyButton text={`git clone https://github.com/YOUR-USERNAME/${name}.git`} />
+              <HubCopy text={`git clone https://github.com/YOUR-USERNAME/${name}.git`} />
             </div>
             <p className="mt-2 text-sm text-ink-muted">Replace YOUR-USERNAME with your GitHub username.</p>
           </Step>

@@ -10,7 +10,7 @@ import { users } from "./auth";
 import { eventSessions, events } from "./events";
 import { registrations } from "./registrations";
 
-/** Pixel's moods. The day banner and pages pick one; the drawings live in the skin. */
+/** Forky's moods (the mascot was called Pixel; the type keeps that name so stored values stay valid). The day banner and pages pick one; the drawings live in the skin. */
 export const PIXEL_MOODS = [
   "happy",
   "stuck",
@@ -201,6 +201,8 @@ export const sessionAttendance = pgTable(
     by: attendanceByEnum("by").notNull().default("self"),
     markedBy: text("marked_by").references(() => users.id, { onDelete: "set null" }),
     markedAt: tstz("marked_at").notNull().defaultNow(),
+    /** When the person verified their GDG Pass on the way into the call (/e/slug/join). Null = not verified. */
+    verifiedAt: tstz("verified_at"),
   },
   (t) => [
     unique("session_attendance_once").on(t.sessionId, t.registrationId),

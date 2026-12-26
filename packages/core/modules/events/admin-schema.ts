@@ -142,6 +142,8 @@ export const eventInputSchema = z
     isOnline: z.boolean(),
     meetingUrl: meetingLink,
     externalUrl: optionalUrl,
+    interestFormUrl: optionalUrl,
+    communityUrl: optionalUrl,
     capacity: z.number().int().positive("Capacity must be at least 1").max(100_000).nullable(),
     waitlistEnabled: z.boolean(),
     registrationOpensAt: z.date().nullable(),

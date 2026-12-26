@@ -33,7 +33,7 @@ export async function GET(request: Request, ctx: RouteContext<"/admin/events/[id
     d ? new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(d) : "";
   const questions = event.registrationForm;
   const csv = toCsv([
-    ["name", "email", "status", "registered_at_ist", "checked_in_at_ist", "ticket_code", "source", ...questions.map((q) => q.label)],
+    ["name", "email", "status", "registered_at_ist", "checked_in_at_ist", "ticket_code", "source", "interest_form_confirmed_ist", ...questions.map((q) => q.label)],
     ...rows.map((r) => [
       r.name,
       r.email,
@@ -42,6 +42,7 @@ export async function GET(request: Request, ctx: RouteContext<"/admin/events/[id
       ist(r.checkedInAt),
       r.ticketCode,
       r.source,
+      ist(r.formDoneAt),
       ...questions.map((q) => {
         const v = r.answers[q.id];
         return v === true ? "yes" : v === false ? "no" : (v ?? "");

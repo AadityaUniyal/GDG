@@ -1,0 +1,425 @@
+/* Forky, the ZERO2PR mascot: motion from the FigJam board "ZERO2PR · Hub elements" (03 storyboards, 07 motion system).
+ * Tokens are scoped to Forky so the rest of the portal is untouched. Only transform and opacity animate.
+ * Parts: .forky (svg, hello tilt) > .forky-body (hop, celebrate, shake) > .forky-head (breathe) > .forky-face /
+ * .forky-blink / .forky-ears; .forky-prop sits beside the body so it can pop in on its own. */
+
+.forky-wrap {
+  --motion-instant: 80ms;
+  --motion-quick: 150ms;
+  --motion-base: 260ms;
+  --motion-slow: 420ms;
+  --motion-moment: 900ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --spring: linear(0, 0.6 18%, 1.06 38%, 0.99 60%, 1);
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+  vertical-align: middle;
+}
+.forky {
+  display: block;
+  overflow: visible;
+  transform-origin: 50% 88%;
+}
+/* Peek is cropped below the eyes, so it must clip (the other poses let props and confetti spill out). */
+.forky-peek {
+  overflow: hidden;
+}
+.forky-body,
+.forky-head,
+.forky-ear,
+.forky-prop > *,
+.forky-zs,
+.forky-waves,
+.forky-bubble,
+.forky-drop,
+.forky-crown {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.forky-body {
+  transform-origin: 50% 100%;
+}
+.forky-head {
+  transform-origin: 50% 90%;
+}
+
+.forky-button {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  border-radius: 9999px;
+}
+
+/* --- Idle: breathe 3% over 3.2 s, blink every 4–6 s (03 · Idle). --- */
+@keyframes forky-breathe {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.03;
+  }
+}
+@keyframes forky-blink-on {
+  0%,
+  96%,
+  100% {
+    opacity: 0;
+  }
+  96.5%,
+  98% {
+    opacity: 1;
+  }
+}
+@keyframes forky-blink-off {
+  0%,
+  96%,
+  100% {
+    opacity: 1;
+  }
+  96.5%,
+  98% {
+    opacity: 0;
+  }
+}
+.forky-loop .forky-head {
+  animation: forky-breathe 3.2s var(--ease-in-out) var(--forky-loops, infinite);
+}
+.forky-loop .forky-blink {
+  animation: forky-blink-on var(--forky-blink, 5s) steps(1, end) var(--forky-loops, infinite);
+}
+.forky-loop .forky-face {
+  animation: forky-blink-off var(--forky-blink, 5s) steps(1, end) var(--forky-loops, infinite);
+}
+
+/* --- Hello: hover or tap, 500 ms; tilt -10°, +6°, settle; ear rings spin 180° (03 · Hello). Two identical keyframes
+ * so a second tap restarts it from the start. --- */
+@keyframes forky-hello {
+  0% {
+    rotate: 0deg;
+  }
+  24% {
+    rotate: -10deg;
+  }
+  60% {
+    rotate: 6deg;
+  }
+  100% {
+    rotate: 0deg;
+  }
+}
+@keyframes forky-hello-again {
+  0% {
+    rotate: 0deg;
+  }
+  24% {
+    rotate: -10deg;
+  }
+  60% {
+    rotate: 6deg;
+  }
+  100% {
+    rotate: 0deg;
+  }
+}
+@keyframes forky-ear-spin {
+  from {
+    rotate: 0deg;
+  }
+  60%,
+  to {
+    rotate: 180deg;
+  }
+}
+@keyframes forky-ear-spin-again {
+  from {
+    rotate: 0deg;
+  }
+  60%,
+  to {
+    rotate: 180deg;
+  }
+}
+.forky-hello-a {
+  animation: forky-hello 500ms var(--spring);
+}
+.forky-hello-b {
+  animation: forky-hello-again 500ms var(--spring);
+}
+.forky-hello-a .forky-ear {
+  animation: forky-ear-spin 500ms var(--ease-out);
+}
+.forky-hello-b .forky-ear {
+  animation: forky-ear-spin-again 500ms var(--ease-out);
+}
+
+/* --- Mood change: 420 ms squash, hop, land; the face swaps mid-air, the prop pops in on landing (03). --- */
+@keyframes forky-hop {
+  0% {
+    translate: 0 0;
+    scale: 1.06 0.92;
+  }
+  33% {
+    translate: 0 -14px;
+    scale: 0.95 1.06;
+  }
+  52% {
+    translate: 0 -16px;
+    scale: 1 1;
+  }
+  85% {
+    translate: 0 0;
+    scale: 1.04 0.96;
+  }
+  100% {
+    translate: 0 0;
+    scale: 1 1;
+  }
+}
+.forky-hop .forky-body {
+  animation: forky-hop var(--motion-slow) var(--ease-out);
+}
+.forky-hop .forky-prop {
+  opacity: 0;
+}
+@keyframes forky-pop {
+  0% {
+    scale: 0;
+  }
+  70% {
+    scale: 1.1;
+  }
+  100% {
+    scale: 1;
+  }
+}
+.forky-prop > * {
+  animation: forky-pop var(--motion-slow) var(--spring) both;
+}
+
+/* --- Celebrate: 900 ms crouch, jump, second hop, settle; 12 confetti pieces gone by 1.4 s (03). --- */
+@keyframes forky-celebrate {
+  0% {
+    translate: 0 0;
+    scale: 1.05 0.92;
+  }
+  22% {
+    translate: 0 -22px;
+    scale: 0.96 1.05;
+  }
+  40% {
+    translate: 0 0;
+    scale: 1.03 0.97;
+  }
+  55% {
+    translate: 0 -8px;
+    scale: 1 1;
+  }
+  100% {
+    translate: 0 0;
+    scale: 1 1;
+  }
+}
+.forky-celebrate .forky-body {
+  animation: forky-celebrate var(--motion-moment) var(--ease-out);
+}
+.forky-confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.forky-confetti i {
+  position: absolute;
+  left: 50%;
+  top: 35%;
+  width: 7px;
+  height: 11px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: forky-confetti 1.15s cubic-bezier(0.2, 0.6, 0.4, 1) forwards;
+}
+@keyframes forky-confetti {
+  0% {
+    opacity: 1;
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  40% {
+    opacity: 1;
+    translate: var(--dx) var(--dy);
+  }
+  100% {
+    opacity: 0;
+    translate: calc(var(--dx) * 1.25) calc(var(--dy) + 96px);
+    rotate: var(--spin);
+  }
+}
+
+/* --- Check failed: 360 ms shake ±8 px, decaying; the sweat drop slides (03). Once per visit. --- */
+@keyframes forky-shake {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  17% {
+    translate: -8px 0;
+  }
+  50% {
+    translate: 8px 0;
+  }
+  75% {
+    translate: -4px 0;
+  }
+  90% {
+    translate: 2px 0;
+  }
+}
+.forky-shake .forky-body {
+  animation: forky-shake 360ms var(--ease-out);
+}
+@keyframes forky-drop {
+  from {
+    translate: 0 -4px;
+    opacity: 0;
+  }
+  to {
+    translate: 0 4px;
+    opacity: 1;
+  }
+}
+.forky-shake .forky-drop {
+  animation: forky-drop 360ms var(--ease-out) both;
+}
+
+/* --- Ambient loops, only on the mood that owns them and only with `loop` (03): sleepy Z's float up and fade over
+ * 2.4 s, listening waves pulse every 1.2 s, the typing bubble bobs. --- */
+@keyframes forky-zs {
+  0% {
+    translate: 0 6px;
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    translate: 6px -14px;
+    opacity: 0;
+  }
+}
+@keyframes forky-waves {
+  0%,
+  100% {
+    opacity: 0.35;
+    scale: 0.92;
+  }
+  50% {
+    opacity: 1;
+    scale: 1.04;
+  }
+}
+@keyframes forky-bob {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -5px;
+  }
+}
+.forky-loop .forky-zs {
+  animation: forky-zs 2.4s var(--ease-in-out) var(--forky-loops, infinite);
+}
+.forky-loop .forky-waves {
+  animation: forky-waves 1.2s var(--ease-in-out) var(--forky-loops, infinite);
+}
+.forky-loop .forky-bubble {
+  animation: forky-bob 1.6s var(--ease-in-out) var(--forky-loops, infinite);
+}
+
+/* --- Tip bubble (12 · "Click Pixel = a tip"): a sticker speech bubble that types. --- */
+.forky-tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  z-index: 20;
+  width: max-content;
+  max-width: 15rem;
+  translate: -50% 0;
+  padding: 0.6rem 0.8rem;
+  border: 2px solid #1e1e1e;
+  border-radius: 1rem;
+  background: #fffdf6;
+  box-shadow: 4px 4px 0 #1e1e1e;
+  color: #1e1e1e;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  text-align: left;
+  animation: forky-pop var(--motion-quick) var(--spring) both;
+}
+.forky-tip::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 12px;
+  height: 12px;
+  translate: -50% -6px;
+  rotate: 45deg;
+  border-right: 2px solid #1e1e1e;
+  border-bottom: 2px solid #1e1e1e;
+  background: #fffdf6;
+}
+.forky-tip-label {
+  display: block;
+  margin-bottom: 0.15rem;
+  font-family: var(--font-google-sans-code), ui-monospace, monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #1e7e3a;
+}
+.forky-caret {
+  display: inline-block;
+  width: 0.5ch;
+  height: 1em;
+  margin-left: 1px;
+  vertical-align: -0.15em;
+  background: currentColor;
+  animation: forky-caret 0.8s steps(1, end) infinite;
+}
+@keyframes forky-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Loops pause while the tab is hidden (07, rule 4). */
+html[data-motion-paused="true"] .forky-wrap * {
+  animation-play-state: paused !important;
+}
+
+/* Reduced motion: no movement; Forky shows the end pose with its prop (07, rule 6). */
+@media (prefers-reduced-motion: reduce) {
+  .forky,
+  .forky-wrap *,
+  .forky-confetti i {
+    animation: none !important;
+  }
+  .forky-blink {
+    opacity: 0 !important;
+  }
+  .forky-hop .forky-prop {
+    opacity: 1;
+  }
+  .forky-tip {
+    animation: forky-fade var(--motion-quick) linear both !important;
+  }
+}
+@keyframes forky-fade {
+  from {
+    opacity: 0;
+  }
+}

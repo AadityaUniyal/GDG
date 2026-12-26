@@ -92,7 +92,7 @@ function DayFields({
         </div>
         {showMood ? (
           <div>
-            <label htmlFor={`${id}-mood`} className={label}>Pixel&apos;s mood</label>
+            <label htmlFor={`${id}-mood`} className={label}>Forky&apos;s mood</label>
             <select id={`${id}-mood`} name="mood" defaultValue={d?.mood ?? "happy"} className={field}>
               {PIXEL_MOODS.map((m) => (
                 <option key={m} value={m}>{m.replace("-", " ")}</option>

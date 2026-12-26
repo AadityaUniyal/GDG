@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useRef } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import type { FormQuestion } from "@gdg/core/db/schema";
 import { confetti } from "@gdg/ui/motion/confetti";
 import { Button } from "@gdg/ui/ui/button";
@@ -12,13 +12,17 @@ export function RegisterForm({
   form,
   full,
   waitlist,
+  confirmForm = false,
 }: {
   registerAction: (prev: ActionState, formData: FormData) => Promise<ActionState>;
   form: FormQuestion[];
   full: boolean;
   waitlist: boolean;
+  /** The event has an interest form (step 1): ask people to confirm they filled it. The server checks it too. */
+  confirmForm?: boolean;
 }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(registerAction, null);
+  const [formDone, setFormDone] = useState(false);
   const submitRef = useRef<HTMLButtonElement>(null);
   const burstFrom = useRef<{ x: number; y: number } | null>(null);
 
@@ -95,13 +99,26 @@ export function RegisterForm({
         );
       })}
 
+      {confirmForm && (
+        <label className="flex items-start gap-2 rounded-xl border-2 border-dashed border-ink/40 p-3">
+          <input
+            name="formDone"
+            type="checkbox"
+            checked={formDone}
+            onChange={(e) => setFormDone(e.target.checked)}
+            className="mt-0.5 size-5 shrink-0 accent-ink"
+          />
+          <span className="text-sm">I&apos;ve filled the interest form (step 1).</span>
+        </label>
+      )}
+
       {state && !state.ok && (
         <p role="alert" className="text-sm font-medium text-g-red-text">
           {state.message}
         </p>
       )}
 
-      <Button ref={submitRef} type="submit" className="w-full" disabled={pending} aria-disabled={pending}>
+      <Button ref={submitRef} type="submit" className="w-full" disabled={pending || (confirmForm && !formDone)} aria-disabled={pending || (confirmForm && !formDone)}>
         {pending ? "Reserving your seat…" : full ? "Join the waitlist" : "Register"}
       </Button>
     </form>

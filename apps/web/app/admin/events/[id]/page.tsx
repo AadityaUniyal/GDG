@@ -46,6 +46,8 @@ async function Workspace({ params }: Pick<PageProps<"/admin/events/[id]">, "para
           isOnline: event.isOnline,
           meetingUrl: event.meetingUrl ?? "",
           externalUrl: event.externalUrl ?? "",
+          interestFormUrl: event.interestFormUrl ?? "",
+          communityUrl: event.communityUrl ?? "",
           capacity: event.capacity?.toString() ?? "",
           waitlistEnabled: event.waitlistEnabled,
           registrationOpensAt: toZonedInput(event.registrationOpensAt, tz),

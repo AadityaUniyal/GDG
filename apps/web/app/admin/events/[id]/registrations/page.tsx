@@ -110,6 +110,7 @@ async function Table({ params, searchParams }: Pick<PageProps<"/admin/events/[id
                     {event.registrationForm.map((qq) => (
                       <th key={qq.id} scope="col" className="max-w-40 p-3">{qq.label}</th>
                     ))}
+                    {event.interestFormUrl && <th scope="col" className="p-3">Interest form</th>}
                     <th scope="col" className="p-3">Registered</th>
                     <th scope="col" className="p-3">Checked in</th>
                     {canManage && <th scope="col" className="p-3"><span className="sr-only">Actions</span></th>}
@@ -132,6 +133,9 @@ async function Table({ params, searchParams }: Pick<PageProps<"/admin/events/[id
                           </td>
                         );
                       })}
+                      {event.interestFormUrl && (
+                        <td className="p-3 whitespace-nowrap">{r.formDoneAt ? "✓ Filled" : <span className="text-ink-muted">Not asked</span>}</td>
+                      )}
                       <td className="p-3 whitespace-nowrap">{dt.format(r.createdAt)}</td>
                       <td className="p-3 whitespace-nowrap">{r.checkedInAt ? dt.format(r.checkedInAt) : "—"}</td>
                       {canManage && (

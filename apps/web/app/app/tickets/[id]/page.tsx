@@ -14,6 +14,8 @@ import { feedbackStatus, setSessionDoneAction, studyJamChecklist, submitFeedback
 import { ScrollToHash } from "@/components/pass/scroll-to-hash";
 import { StudyJamTracker } from "@/components/pass/study-jam-tracker";
 import { FeedbackForm } from "@/components/pass/feedback-form";
+import { WelcomeBurst } from "@/components/pass/welcome-burst";
+import { resolveFeatures } from "@gdg/core/db/schema";
 
 /** Just the day for study-jam weeks, e.g. "Mon, 5 Jan". */
 const WEEK_DAY = (timeZone: string) => new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone });
@@ -25,14 +27,15 @@ export default function TicketPage(props: PageProps<"/app/tickets/[id]">) {
     <div className="mx-auto max-w-lg">
       <Link href="/app/tickets" className="inline-flex min-h-8 items-center gap-1 text-sm font-medium underline underline-offset-4">← All tickets</Link>
       <Suspense fallback={<p className="mt-6" aria-busy="true">Loading ticket…</p>}>
-        <Ticket params={props.params} />
+        <Ticket params={props.params} searchParams={props.searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function Ticket({ params }: Pick<PageProps<"/app/tickets/[id]">, "params">) {
+async function Ticket({ params, searchParams }: Pick<PageProps<"/app/tickets/[id]">, "params" | "searchParams">) {
   const { id } = await params;
+  const { welcome } = await searchParams;
   const user = await requireUser();
   if (!looksLikeId(id)) notFound();
   const now = new Date();
@@ -45,12 +48,32 @@ async function Ticket({ params }: Pick<PageProps<"/app/tickets/[id]">, "params">
   if (!t) notFound();
 
   const confirmed = t.status === "confirmed";
+  const hasHub = resolveFeatures(t.features).hub;
+  // Without a hub there's no verify screen, so the event's own link shows only while the call is open (15 min before
+  // the start until the end), never days ahead to be forwarded.
+  const callOpen = now.getTime() >= t.startsAt.getTime() - 15 * 60_000 && now < t.endsAt;
   // The QR holds only the random ticket code: no name, email or event data (DESIGN.md §8.3).
   const svg = confirmed
     ? await QRCode.toString(t.ticketCode, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#1e1e1e", light: "#ffffff" } })
     : null;
 
   return (
+    <>
+    {welcome === "1" && confirmed && (
+      // Straight after registering: the pass is ready, and the event portal lives under Events in the dashboard.
+      <section aria-labelledby="welcome-h" className="pop-in mt-6 rounded-[var(--radius-tile)] border-2 border-ink bg-g-green-pastel p-5 shadow-hard">
+        <WelcomeBurst />
+        <h2 id="welcome-h" className="text-xl font-bold">You&apos;re in! This is your GDG Pass.</h2>
+        <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm">
+          <li>Your pass and its QR are saved in your dashboard. It&apos;s yours only: don&apos;t share it.</li>
+          <li>Open <strong>Events</strong> in your dashboard to enter the {t.title} portal{hasHub ? ": sessions, tasks and points" : ""}.</li>
+          {t.isOnline && <li>Before each online session, you verify this pass on the way into the call.</li>}
+        </ol>
+        <a href="/app/events" className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-ink px-5 font-medium text-white">
+          Go to Events in my dashboard →
+        </a>
+      </section>
+    )}
     <NotchCard className="mt-6" fill="#c3ecf6" contentClassName="p-6 sm:p-8">
       <MonoLabel>GDG on Campus · Graphic Era University</MonoLabel>
       <h1 className="mt-2 text-3xl font-medium">{t.title}</h1>
@@ -79,7 +102,21 @@ async function Ticket({ params }: Pick<PageProps<"/app/tickets/[id]">, "params">
       )}
 
       {t.checkedInAt && <p className="mt-4 text-center font-medium">✓ Checked in</p>}
-      {confirmed && t.isOnline && t.meetingUrl && (
+      {confirmed && t.isOnline && hasHub && (
+        <p className="mt-4 text-center">
+          <a href={`/e/${t.slug}`} className="font-medium underline underline-offset-4">
+            Open the event portal
+          </a>
+        </p>
+      )}
+      {confirmed && t.communityUrl && (
+        <p className="mt-4 text-center">
+          <a href={t.communityUrl} target="_blank" rel="noopener noreferrer" className="font-medium underline underline-offset-4">
+            Join the event group <span aria-hidden>↗</span>
+          </a>
+        </p>
+      )}
+      {confirmed && t.isOnline && !hasHub && t.meetingUrl && callOpen && (
         <p className="mt-4 text-center">
           <a href={t.meetingUrl} className="font-medium underline underline-offset-4" rel="noopener noreferrer">
             Join the online session
@@ -89,7 +126,9 @@ async function Ticket({ params }: Pick<PageProps<"/app/tickets/[id]">, "params">
       {confirmed && !t.checkedInAt && (
         <p className="mt-6 text-sm text-ink-muted">
           {t.isOnline
-            ? "This is an online event, so there's no door to show the QR at. The join link appears here, or in the event's hub, once the organisers add it."
+            ? hasHub
+              ? "Online event: join each session from the event portal. Join checks this pass first, and that marks you present."
+              : "Online event: the join link appears here from 15 minutes before the start."
             : "Show this QR at the door. Turn your screen brightness up. A screenshot works too if the network is bad."}
         </p>
       )}
@@ -119,5 +158,6 @@ async function Ticket({ params }: Pick<PageProps<"/app/tickets/[id]">, "params">
         </section>
       )}
     </NotchCard>
+    </>
   );
 }

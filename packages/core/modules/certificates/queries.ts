@@ -1,4 +1,5 @@
-import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
+import { earnedCertificate } from "./eligibility";
 import { certificates, events, registrations, users } from "@gdg/core/db/schema";
 import type { DbOrTx } from "@gdg/core/lib/db/types";
 
@@ -43,7 +44,7 @@ export async function findByVerifyCode(db: DbOrTx, code: string) {
   return row ?? null;
 }
 
-/** Checked-in attendees of an event and their certificate, if any (admin issuing view). */
+/** Everyone who earned a certificate for the event (eligibility.ts) and their certificate, if any (admin issuing view). */
 export async function listEventCertificateRows(db: DbOrTx, eventId: string) {
   return db
     .select({
@@ -59,7 +60,7 @@ export async function listEventCertificateRows(db: DbOrTx, eventId: string) {
     .from(registrations)
     .innerJoin(users, eq(users.id, registrations.userId))
     .leftJoin(certificates, eq(certificates.registrationId, registrations.id))
-    .where(and(eq(registrations.eventId, eventId), isNotNull(registrations.checkedInAt)))
+    .where(and(eq(registrations.eventId, eventId), earnedCertificate))
     .orderBy(users.name);
 }
 
@@ -68,6 +69,6 @@ export async function countUnissued(db: DbOrTx, eventId: string) {
     .select({ id: registrations.id })
     .from(registrations)
     .leftJoin(certificates, eq(certificates.registrationId, registrations.id))
-    .where(and(eq(registrations.eventId, eventId), isNotNull(registrations.checkedInAt), isNull(certificates.id)));
+    .where(and(eq(registrations.eventId, eventId), earnedCertificate, isNull(certificates.id)));
   return rows.length;
 }

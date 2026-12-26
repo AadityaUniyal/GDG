@@ -50,7 +50,7 @@ export async function listPublicEvents(
 
 export async function getPublicEventBySlug(db: DbOrTx, slug: string) {
   const [event] = await db
-    .select({ ...publicEventColumns, bodyMd: events.bodyMd, registrationForm: events.registrationForm, externalUrl: events.externalUrl, prepMd: events.prepMd })
+    .select({ ...publicEventColumns, bodyMd: events.bodyMd, registrationForm: events.registrationForm, externalUrl: events.externalUrl, interestFormUrl: events.interestFormUrl, prepMd: events.prepMd })
     .from(events)
     .where(and(eq(events.slug, slug), ne(events.status, "draft")))
     .limit(1);

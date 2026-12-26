@@ -1,12 +1,31 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { db } from "@gdg/core/lib/db";
-import { attendedSessionIds, eventDayNumber, featuredSession, getHomeData, getLeaderboard, istDate, listHubSessions, pickBanner, pointsHistory, sessionState, standingFor, type BoardRow } from "@gdg/core/modules/hub";
+import {
+  attendedSessionIds,
+  eventDayNumber,
+  featuredSession,
+  forkyMood,
+  getBadges,
+  getHomeData,
+  getLeaderboard,
+  istDate,
+  listHubSessions,
+  listTasksForParticipant,
+  pickBanner,
+  pointsHistory,
+  sessionState,
+  standingFor,
+  type BoardRow,
+} from "@gdg/core/modules/hub";
 import { cn } from "@gdg/ui/ui/cn";
 import { DayBanner } from "@/components/hub/day-banner";
 import { SessionCard } from "@/components/hub/session-card";
 import { HubIcon } from "@/components/hub/icons";
-import { Pixel } from "@/components/hub/pixel";
+import { Forky } from "@/components/hub/forky";
+import { CountUp } from "@/components/hub/count-up";
+import { Laptop } from "@/components/hub/laptop";
+import { GsocBurst } from "@/components/hub/gsoc-burst";
 import { dayLabel, eventDates, relative, shortWhen } from "@/lib/hub-format";
 import { getHub } from "@/lib/hub";
 
@@ -73,11 +92,13 @@ async function HomeContent({ params, searchParams }: Pick<PageProps<"/e/[slug]">
   const showBoard = features.leaderboard && (features.leaderboardVisibility !== "hidden" || access.kind === "staff");
   const asOf = access.kind === "staff" ? null : features.leaderboardFrozenAt ? new Date(features.leaderboardFrozenAt) : null;
   const yesterday = new Date((asOf ?? now).getTime() - DAY_MS);
-  const [home, board, boardBefore, history] = await Promise.all([
+  const [home, board, boardBefore, history, myTasks, stickers] = await Promise.all([
     getHomeData(db, { eventId: event.id, userId: user.id, registrationId, sessionId: session?.id ?? null, now }),
     showBoard ? getLeaderboard(db, event.id, { asOf }) : Promise.resolve([]),
     showBoard && registrationId ? getLeaderboard(db, event.id, { asOf: yesterday }) : Promise.resolve([]),
     showBoard && registrationId ? pointsHistory(db, event.id, user.id) : Promise.resolve([]),
+    features.challenges && registrationId ? listTasksForParticipant(db, event.id, user.id, now) : Promise.resolve([]),
+    registrationId ? getBadges(db, { eventId: event.id, userId: user.id, registrationId, attendancePoints: features.attendancePoints }) : Promise.resolve(null),
   ]);
   const preview = access.kind === "staff" ? previewMoment((await searchParams).day, event) : null;
   const bannerAt = preview?.at ?? now;
@@ -90,6 +111,20 @@ async function HomeContent({ params, searchParams }: Pick<PageProps<"/e/[slug]">
   const toPass = ahead && standing.points !== null ? ahead.points - standing.points + 1 : null;
   const spark = sparkPath(history.filter((h) => !asOf || h.createdAt <= asOf));
   const git = theme.skin === "git";
+  // Forky reacts to this participant's own state; a team preview of another day shows that day's mood only.
+  const forky = git
+    ? preview
+      ? { mood: banner?.mood ?? "happy", why: "that day's mood" }
+      : forkyMood({
+          now,
+          event,
+          tasks: myTasks.filter((t) => !t.dueAt || t.dueAt > now).map((t) => ({ dueAt: t.dueAt, status: t.submission?.status ?? null })),
+          sessionLive: session ? sessionState(session, now) === "live" : false,
+          climbed,
+          latestPoints: history[0] ?? null,
+          dayMood: banner?.mood ?? null,
+        })
+    : null;
   const base = `/e/${slug}`;
   const dates = eventDates(event.startsAt, event.endsAt);
   const sessionDays = new Set(sessions.map((s) => istDate(s.startsAt)));
@@ -117,6 +152,7 @@ async function HomeContent({ params, searchParams }: Pick<PageProps<"/e/[slug]">
         banner={banner}
         day={day}
         git={git}
+        forky={forky ?? undefined}
         slug={slug}
         fallback={{ title: event.title, colour: theme.colour }}
         journey={{ dates, today: istDate(bannerAt), sessionDays }}
@@ -192,7 +228,7 @@ async function HomeContent({ params, searchParams }: Pick<PageProps<"/e/[slug]">
               ) : (
                 <div className="flex flex-1 flex-col">
                   <div className="flex items-center gap-3">
-                    {git && <Pixel mood="sleepy" pose="head" size={64} className="hub-nap shrink-0" />}
+                    {git && <Forky mood="sleepy" size={64} loop={3} className="shrink-0" />}
                     <div>
                       <p className="text-lg font-bold">All caught up</p>
                       <p className="text-sm text-ink-muted">New tasks show here when they open.</p>
@@ -222,7 +258,7 @@ async function HomeContent({ params, searchParams }: Pick<PageProps<"/e/[slug]">
                       <p className="text-6xl leading-none font-black tracking-tight tabular-nums">#{standing.rank}</p>
                       <p className="mt-2 text-sm text-ink-muted">of {standing.players} {standing.players === 1 ? "player" : "players"}</p>
                     </div>
-                    {git && <Pixel mood={climbed && climbed > 0 ? "celebrate" : "happy"} pose="head" size={64} />}
+                    {git && <Forky mood={climbed && climbed > 0 ? "climbing" : "happy"} size={64} />}
                   </div>
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     {climbed !== 0 && climbed !== null && (
@@ -230,7 +266,9 @@ async function HomeContent({ params, searchParams }: Pick<PageProps<"/e/[slug]">
                         {climbed > 0 ? "▲" : "▼"} {Math.abs(climbed)} today
                       </span>
                     )}
-                    <span className={cn(chip, "border-ink bg-white text-ink")}>{standing.points} pts</span>
+                    <span className={cn(chip, "border-ink bg-white text-ink")}>
+                      <CountUp value={standing.points} suffix=" pts" storageKey={`${slug}:${user.id}`} />
+                    </span>
                   </div>
                   {spark && (
                     <svg viewBox="-2 -2 104 36" className="mt-3 h-12 w-full overflow-visible" role="img" aria-label="Your points over the event">
@@ -330,6 +368,17 @@ async function HomeContent({ params, searchParams }: Pick<PageProps<"/e/[slug]">
           </section>
         )}
       </div>
+
+      {(stickers || git) && (
+        <div className="grid items-start gap-x-5 gap-y-8 lg:grid-cols-[1fr_auto]">
+          {stickers && <Laptop sheet={stickers} userId={user.id} slug={slug} git={git} />}
+          {git && (
+            <div className="justify-self-center pt-8 lg:col-start-2">
+              <GsocBurst year={event.startsAt.getUTCFullYear()} />
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

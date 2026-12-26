@@ -12,7 +12,7 @@ export type EventBanner = (typeof EVENT_BANNERS)[number];
 
 /**
  * Hub look. "gdg" is the standard hub; "git" adds the open-source look (commit-graph journey, branch lines and the
- * Pixel mascot). Any event can use either: the event itself is only data.
+ * Forky mascot). Any event can use either: the event itself is only data.
  */
 export const EVENT_SKINS = ["gdg", "git"] as const;
 export type EventSkin = (typeof EVENT_SKINS)[number];

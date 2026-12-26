@@ -4,11 +4,20 @@ import type { DbOrTx } from "@gdg/core/lib/db/types";
 
 export async function getMyRegistration(db: DbOrTx, eventId: string, userId: string) {
   const [row] = await db
-    .select({ id: registrations.id, status: registrations.status, ticketCode: registrations.ticketCode, checkedInAt: registrations.checkedInAt })
+    .select({
+      id: registrations.id,
+      status: registrations.status,
+      ticketCode: registrations.ticketCode,
+      checkedInAt: registrations.checkedInAt,
+      communityUrl: events.communityUrl,
+    })
     .from(registrations)
+    .innerJoin(events, eq(events.id, registrations.eventId))
     .where(and(eq(registrations.eventId, eventId), eq(registrations.userId, userId)))
     .limit(1);
-  return row ?? null;
+  if (!row) return null;
+  // The community group link is for confirmed pass holders only.
+  return { ...row, communityUrl: row.status === "confirmed" ? row.communityUrl : null };
 }
 
 export async function listMyRegistrations(db: DbOrTx, userId: string) {
@@ -45,6 +54,8 @@ export async function getMyTicket(db: DbOrTx, registrationId: string, userId: st
       venue: events.venue,
       isOnline: events.isOnline,
       meetingUrl: events.meetingUrl,
+      features: events.features,
+      communityUrl: events.communityUrl,
     })
     .from(registrations)
     .innerJoin(events, eq(events.id, registrations.eventId))

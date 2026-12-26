@@ -4,7 +4,7 @@ import { db } from "@gdg/core/lib/db";
 import { listTasksForParticipant } from "@gdg/core/modules/hub";
 import { cn } from "@gdg/ui/ui/cn";
 import { HubIcon } from "@/components/hub/icons";
-import { Pixel } from "@/components/hub/pixel";
+import { Forky } from "@/components/hub/forky";
 import { KIND_LABEL, TaskStateRow, taskBucket, taskLook, type TaskBucket } from "@/components/hub/task-status";
 import { relative, shortWhen } from "@/lib/hub-format";
 import { requireHubPart } from "@/lib/hub";
@@ -70,7 +70,7 @@ async function Tasks({ params }: Pick<PageProps<"/e/[slug]/tasks">, "params">) {
             {list.length === 0 ? (
               <div className="mt-3 rounded-[var(--radius-card)] border-2 border-dashed border-ink bg-white p-5">
                 <div className="flex items-center gap-4">
-                  <Pixel mood="sleepy" pose="head" size={52} className="hub-nap shrink-0" />
+                  <Forky mood="sleepy" size={52} loop={3} className="shrink-0" />
                   <div>
                     <p className="font-semibold">No open tasks</p>
                     <p className="text-sm text-ink-muted">New tasks appear here when they open.</p>

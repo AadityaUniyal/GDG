@@ -2,6 +2,41 @@
  * Rules from the board: motion explains (arrival, state change, feedback); loops are slow, faint and never sit behind
  * text; every effect has a reduced-motion version (the global block in brand.css plus the stills at the end here). */
 
+/* --- Tokens (07 · Motion system), scoped to the hub so the rest of the portal is untouched. --- */
+.hub-root {
+  --motion-instant: 80ms;
+  --motion-quick: 150ms;
+  --motion-base: 260ms;
+  --motion-slow: 420ms;
+  --motion-moment: 900ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --spring: linear(0, 0.6 18%, 1.06 38%, 0.99 60%, 1);
+  background-color: var(--color-off-white);
+}
+
+/* --- The green world (02 · Colour and type): the git skin only. --- */
+.hub-git {
+  --hub-ground: #ccf6c5;
+  --hub-paper: #fffdf6;
+  --hub-mint: #5cdb6d;
+  --color-g-yellow: var(--color-g-yellow-ht); /* Celebrate yellow #FFD427 */
+  background-color: var(--hub-ground);
+}
+.hub-root:not(.hub-git) .hub-git-only {
+  display: none;
+}
+.hub-git .bg-white {
+  background-color: var(--hub-paper);
+}
+.hub-git :is(h1, h2, h3) {
+  font-family: var(--font-google-sans-flex), var(--font-sans);
+}
+.hub-git :is(h1, h2) {
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
 /* --- Worlds (09 · Living backgrounds). One slow layer, behind the header only. --- */
 @keyframes commit-drift {
   to {
@@ -14,7 +49,7 @@
 
 /* --- Tabs are a branch (04). The HEAD node slides along the rail. --- */
 .hub-head {
-  transition: translate 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: translate var(--motion-base) var(--ease-out);
 }
 
 /* --- Live and today (05). Ring pulse every 1.6 s; today's journey node breathes. --- */
@@ -54,7 +89,7 @@
 }
 .hub-draw {
   stroke-dasharray: var(--len, 1000);
-  animation: draw-line 600ms cubic-bezier(0.65, 0, 0.25, 1) both;
+  animation: draw-line var(--motion-moment) var(--ease-in-out) both;
 }
 
 /* "I'm here" stamp: lands at -4° with a thud (04). */
@@ -75,7 +110,7 @@
   }
 }
 .hub-stamp {
-  animation: stamp 360ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  animation: stamp var(--motion-slow) cubic-bezier(0.3, 1.4, 0.5, 1) both;
   rotate: -4deg;
 }
 
@@ -91,7 +126,7 @@
   }
 }
 .hub-flap {
-  animation: flap 300ms ease-out both;
+  animation: flap var(--motion-base) var(--ease-out) both;
   transform-origin: 50% 0;
 }
 
@@ -103,7 +138,7 @@
 }
 .hub-podium {
   transform-origin: bottom;
-  animation: podium-grow 650ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: podium-grow var(--motion-slow) var(--ease-out) both;
   animation-delay: var(--d, 0ms);
 }
 @keyframes crown-drop {
@@ -122,7 +157,7 @@
   }
 }
 .hub-crown {
-  animation: crown-drop 600ms 500ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  animation: crown-drop var(--motion-slow) var(--motion-slow) cubic-bezier(0.3, 1.4, 0.5, 1) both;
 }
 
 /* Bars fill on entry (task time used, leaderboard points). */
@@ -133,7 +168,7 @@
 }
 .hub-bar {
   transform-origin: left;
-  animation: bar-fill 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: bar-fill var(--motion-slow) var(--ease-out) both;
   animation-delay: var(--d, 0ms);
 }
 
@@ -149,17 +184,18 @@
   animation: stripe 4s linear infinite;
 }
 
-/* Loading = commit pulse (16 · 13): a mint dot travels along the rail. */
+/* Loading = commit pulse (16 · 13): a mint dot travels along the rail. The track is as wide as the rail, so moving it
+ * by its own width (minus the dot) moves the dot end to end with transform only (07, rule 1). */
 @keyframes commit-travel {
   from {
-    left: 0%;
+    translate: 0 0;
   }
   to {
-    left: calc(100% - 0.75rem);
+    translate: calc(100% - 0.75rem) 0;
   }
 }
 .hub-commit-dot {
-  animation: commit-travel 1.2s ease-in-out infinite alternate;
+  animation: commit-travel 1.2s var(--ease-in-out, ease-in-out) infinite alternate;
 }
 
 /* Empty states (16 · 14): one slow loop, at most three cycles, then still. */
@@ -179,11 +215,98 @@
 /* Card hover: lift 2 px, shadow 4 → 6 (05). */
 .hub-lift {
   transition:
-    translate 150ms ease-out,
-    box-shadow 150ms ease-out;
+    translate var(--motion-quick) var(--ease-out),
+    box-shadow var(--motion-quick) var(--ease-out);
 }
 .hub-lift:hover {
   translate: 0 -2px;
+}
+
+/* Toasts and inline results slide up into place (12). */
+/* Ask Forky panel: rises in from below its corner (transform and opacity only). */
+@keyframes forky-panel-in {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+    scale: 0.98;
+  }
+}
+.forky-panel {
+  transform-origin: bottom right;
+  animation: forky-panel-in var(--motion-base, 260ms) var(--ease-out, ease-out) both;
+}
+
+@keyframes hub-toast-in {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+.hub-toast {
+  animation: hub-toast-in var(--motion-base, 260ms) var(--ease-out, ease-out) both;
+}
+
+/* "git push": the arrow rises while the work is sent (12). */
+@keyframes hub-push {
+  0% {
+    opacity: 0;
+    translate: 0 6px;
+  }
+  40% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+.hub-push {
+  animation: hub-push 0.9s var(--ease-out, ease-out) infinite;
+}
+
+/* Tapping a day on the journey pops its commit dot (12). */
+@keyframes hub-tap {
+  50% {
+    scale: 1.25;
+  }
+}
+.hub-tap {
+  animation: hub-tap var(--motion-base, 260ms) var(--spring, ease-out);
+}
+
+/* Forky peeks up from behind the tab bar (03 · peek): rises 420 ms on the spring, once. */
+@keyframes hub-peek {
+  from {
+    translate: 0 100%;
+  }
+}
+.hub-peek {
+  animation: hub-peek var(--motion-slow, 420ms) var(--spring, ease-out) both;
+}
+
+/* Loops pause while the tab is hidden (07, rule 4). */
+/* "Road to GSoC 2027 prep" starburst: slow ±3° wobble, 6 s loop, Home only (board 14). */
+@keyframes hub-wobble {
+  0%,
+  100% {
+    rotate: -3deg;
+  }
+  50% {
+    rotate: 3deg;
+  }
+}
+.hub-wobble {
+  animation: hub-wobble 6s ease-in-out infinite;
+}
+
+html[data-motion-paused="true"] :is(.hub-drift, .hub-ring, .hub-breathe, .hub-stripe, .hub-commit-dot, .hub-nap, .hub-wobble) {
+  animation-play-state: paused;
+}
+
+/* Entrances play the first time a page is seen in a visit, not on every way back to it (07, rule 5). */
+html[data-hub-seen="true"] .hub-root :is(.rise-in, .pop-in, .hub-draw, .hub-podium, .hub-crown, .hub-bar) {
+  animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -192,7 +315,13 @@
   .hub-breathe,
   .hub-stripe,
   .hub-commit-dot,
-  .hub-nap {
+  .hub-nap,
+  .hub-toast,
+  .forky-panel,
+  .hub-push,
+  .hub-tap,
+  .hub-peek,
+  .hub-wobble {
     animation: none !important;
   }
   .hub-ring {

@@ -21,7 +21,9 @@ export type HubIconName =
   | "external"
   | "more"
   | "play"
-  | "alert";
+  | "alert"
+  | "copy"
+  | "push";
 
 const PATHS: Record<HubIconName, string> = {
   home: "M3 10.5 12 3l9 7.5M5 9v11h5v-6h4v6h5V9",
@@ -41,6 +43,8 @@ const PATHS: Record<HubIconName, string> = {
   more: "M5 12h.01M12 12h.01M19 12h.01",
   play: "M8 5v14l11-7z",
   alert: "M12 3 2 20h20zM12 10v4M12 17h.01",
+  copy: "M9 9h11v11H9zM5 15H4V4h11v1",
+  push: "M12 19V5M6 11l6-6 6 6",
 };
 
 export function HubIcon({ name, size = 18, ...rest }: { name: HubIconName; size?: number } & SVGProps<SVGSVGElement>) {
