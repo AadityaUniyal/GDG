@@ -1,12 +1,13 @@
 /**
  * Outgoing email. Two transports:
  *  - "console" (default): prints the email to the server log. Local dev and tests, so nothing is sent by accident.
- *  - "ses": Amazon SES v2. Credentials come from the default AWS chain (the EC2 instance role in production),
- *    never from the repo. Needs a verified sender identity, and SES production access to email anyone.
+ *  - "ses": Amazon SES v2. On Vercel, AWS_ROLE_ARN switches to short-lived credentials from Vercel's OIDC token
+ *    (the same role Byte uses); elsewhere the default AWS chain. Never keys in the repo. Needs a verified sender identity, and SES production access to email anyone.
  *
  * No `server-only` import: the outbox runner script (tsx) uses this too.
  */
 import { SESv2Client, SendEmailCommand } from "@aws-sdk/client-sesv2";
+import { awsCredentialsProvider } from "@vercel/oidc-aws-credentials-provider";
 
 export type MailMessage = { to: string; subject: string; text: string; html: string };
 export type Mailer = { name: string; send(msg: MailMessage): Promise<{ id: string }> };
@@ -24,8 +25,12 @@ export function consoleMailer(log: (s: string) => void = console.log): Mailer {
 export function sesMailer(opts: { from: string; region?: string; configurationSet?: string }): Mailer {
   // Bounded: a hung SES call must not outlive the outbox row's lock (see outbox-worker.ts), or another
   // worker reclaims the row and the email goes out twice.
+  // The SES identities and the role's send permission live in ap-south-1; Vercel's own AWS_REGION is not that.
+  const region = opts.region ?? "ap-south-1";
+  const roleArn = process.env.AWS_ROLE_ARN;
   const client = new SESv2Client({
-    region: opts.region ?? process.env.AWS_REGION ?? "ap-south-1",
+    region,
+    ...(roleArn && process.env.VERCEL ? { credentials: awsCredentialsProvider({ roleArn, roleSessionName: "gdg-portal-mail", clientConfig: { region } }) } : {}),
     maxAttempts: 2,
     requestHandler: { connectionTimeout: 5_000, requestTimeout: 15_000 },
   });
