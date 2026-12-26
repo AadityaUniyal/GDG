@@ -53,11 +53,12 @@ export async function getProject(db: DbOrTx, eventId: string, projectId: string)
 }
 
 /** Fetches one project from GitHub and stores the result (or the error, keeping the last good data). */
-export async function refreshProject(db: DbOrTx, projectId: string): Promise<{ ok: boolean; message?: string }> {
+/** `eventId`, when given, must be the project's event (the staff action passes the hub it was pressed in). */
+export async function refreshProject(db: DbOrTx, projectId: string, eventId?: string): Promise<{ ok: boolean; message?: string }> {
   const [row] = await db
     .select({ repo: eventProjects.repo, issueLabel: eventProjects.issueLabel, github: eventProjects.github })
     .from(eventProjects)
-    .where(eq(eventProjects.id, projectId))
+    .where(and(eq(eventProjects.id, projectId), eventId ? eq(eventProjects.eventId, eventId) : undefined))
     .limit(1);
   if (!row) return { ok: false, message: "Project not found" };
   try {

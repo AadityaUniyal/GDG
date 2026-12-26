@@ -1,6 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { earnedCertificate } from "./eligibility";
-import { certificates, registrations } from "@gdg/core/db/schema";
+import { certificates, events, registrations } from "@gdg/core/db/schema";
 import { UserFacingError } from "@gdg/core/lib/errors";
 import { audit } from "@gdg/core/lib/audit";
 import { newVerifyCode } from "@gdg/core/lib/codes";
@@ -15,6 +15,9 @@ export const CERTIFICATE_KINDS = ["participation", "winner", "speaker", "volunte
  */
 export async function issueForEvent(db: Db, actorId: string, eventId: string, kind: CertificateKind = "participation") {
   return db.transaction(async (tx) => {
+    const [event] = await tx.select({ status: events.status }).from(events).where(eq(events.id, eventId)).limit(1);
+    if (!event) throw new UserFacingError("That event no longer exists.");
+    if (event.status === "cancelled") throw new UserFacingError("This event was cancelled, so it has no certificates.");
     const pending = await tx
       .select({ id: registrations.id })
       .from(registrations)

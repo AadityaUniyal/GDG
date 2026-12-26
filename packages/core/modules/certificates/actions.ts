@@ -17,7 +17,7 @@ export async function issueCertificatesAction(eventId: string, _prev: ActionStat
     if (!UUID.test(eventId) || !isKind(kind)) return { ok: false, message: "Pick a certificate type." };
     const n = await issueForEvent(db, user.id, eventId, kind);
     revalidatePath("/admin/certificates");
-    return { ok: true, message: n === 0 ? "Everyone checked in already has a certificate." : `Issued ${n} ${kind} certificate${n === 1 ? "" : "s"}.` };
+    return { ok: true, message: n === 0 ? "Everyone who has earned one already has a certificate." : `Issued ${n} ${kind} certificate${n === 1 ? "" : "s"}.` };
   } catch (err) {
     return actionError(err, "issue certificates");
   }

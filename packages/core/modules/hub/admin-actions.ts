@@ -250,7 +250,7 @@ export async function updateProjectAction(eventId: string, projectId: string, _p
 export async function refreshProjectAction(eventId: string, projectId: string): Promise<ActionState> {
   try {
     const { slug } = await requireHubStaff(eventId, "edit");
-    const res = await refreshProject(db, projectId);
+    const res = await refreshProject(db, projectId, eventId);
     refresh(eventId, slug);
     return res.ok ? { ok: true, message: "Fresh from GitHub." } : { ok: false, message: res.message ?? "Couldn't refresh" };
   } catch (err) {
