@@ -63,6 +63,19 @@ describe("reminder email", () => {
     expect(m.text).toContain("Before you come:");
   });
 
+  it("sends event-portal people to the portal, never the raw meeting link", () => {
+    const hubCtx = { ...ctx, event: { ...ctx.event, isOnline: true, venue: null, meetingUrl: "https://meet.google.com/abc-defg-hij", hub: true } };
+    for (const kind of ["confirmed", "promoted", "reminder"] as const) {
+      const m = renderEmail(kind, hubCtx);
+      expect(m.html).not.toContain("meet.google.com");
+      expect(m.text).not.toContain("meet.google.com");
+      expect(m.html).toContain("https://example.test/e/flutter-day");
+    }
+    // Other online events still get their join link.
+    const plainOnline = renderEmail("confirmed", { ...hubCtx, event: { ...hubCtx.event, hub: false } });
+    expect(plainOnline.html).toContain("meet.google.com/abc-defg-hij");
+  });
+
   it("leaves the checklist out when there is none", () => {
     const m = renderEmail("reminder", { ...ctx, event: { ...ctx.event, prepMd: "" } });
     expect(m.text).not.toContain("Before you come");

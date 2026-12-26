@@ -17,6 +17,8 @@ export type EmailContext = {
     venue: string | null;
     isOnline: boolean;
     meetingUrl: string | null;
+    /** Event-portal events: people join calls through the portal's pass check, so the email never carries the raw link. */
+    hub?: boolean;
     /** "Before you come" list, one item per line. Only the reminder uses it. */
     prepMd?: string;
   };
@@ -67,6 +69,17 @@ export function renderEmail(kind: EmailKind, ctx: EmailContext): MailMessage {
   const eventUrl = `${ctx.siteUrl}/events/${e.slug}`;
   const ticketUrl = `${ctx.siteUrl}/app/tickets/${ctx.registrationId}`;
   const whenWhere = `<strong>${esc(when(ctx))}</strong> · ${place}`;
+  const portalUrl = `${ctx.siteUrl}/e/${e.slug}`;
+  /** The join line for confirmed people: the portal for hub events, the meeting link for other online events. */
+  const joinLine = (fallback: string) =>
+    e.hub
+      ? "Everything happens in the event portal: sessions, tasks and your pass. To join a call, open the portal and tap Join."
+      : e.isOnline && e.meetingUrl
+        ? `Join link: <a href="${esc(e.meetingUrl)}">${esc(e.meetingUrl)}</a>`
+        : fallback;
+  const confirmedCta = e.hub
+    ? { label: "Open the event portal", href: portalUrl }
+    : { label: e.isOnline ? "View event" : "Show my QR ticket", href: e.isOnline ? eventUrl : ticketUrl };
 
   let subject: string;
   let heading: string;
@@ -81,12 +94,10 @@ export function renderEmail(kind: EmailKind, ctx: EmailContext): MailMessage {
       paras = [
         kind === "promoted" ? `Someone cancelled, so you've moved off the waitlist for <strong>${title}</strong>.` : `Hi ${first}, your seat for <strong>${title}</strong> is confirmed.`,
         whenWhere,
-        e.isOnline && e.meetingUrl
-          ? `Join link: <a href="${esc(e.meetingUrl)}">${esc(e.meetingUrl)}</a>`
-          : "Show the QR ticket at the door. It's on your dashboard, and a screenshot works too.",
+        joinLine("Show the QR ticket at the door. It's on your dashboard, and a screenshot works too."),
         "Can't make it? Please cancel from your dashboard so someone on the waitlist gets your seat.",
       ];
-      cta = { label: e.isOnline ? "View event" : "Show my QR ticket", href: e.isOnline ? eventUrl : ticketUrl };
+      cta = confirmedCta;
       break;
     case "reminder": {
       subject = `Tomorrow: ${e.title}`;
@@ -96,12 +107,10 @@ export function renderEmail(kind: EmailKind, ctx: EmailContext): MailMessage {
         `A quick reminder that <strong>${title}</strong> is coming up.`,
         whenWhere,
         ...(prep.length > 0 ? [`<strong>Before you come:</strong><br>${prep.map((p) => `• ${esc(p)}`).join("<br>")}`] : []),
-        e.isOnline && e.meetingUrl
-          ? `Join link: <a href="${esc(e.meetingUrl)}">${esc(e.meetingUrl)}</a>`
-          : "Have your QR ticket ready at the door. A screenshot works if the network is bad.",
+        joinLine("Have your QR ticket ready at the door. A screenshot works if the network is bad."),
         "Can't make it after all? Please cancel from your dashboard so someone on the waitlist gets your seat.",
       ];
-      cta = { label: e.isOnline ? "View event" : "Show my QR ticket", href: e.isOnline ? eventUrl : ticketUrl };
+      cta = confirmedCta;
       break;
     }
     case "waitlisted":

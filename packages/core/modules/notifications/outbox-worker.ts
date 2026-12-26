@@ -9,7 +9,7 @@
  * No `server-only` import: also runs from the `npm run jobs:outbox` script.
  */
 import { and, asc, eq, inArray, lt, lte, or, sql } from "drizzle-orm";
-import { events, outbox, registrations, users } from "@gdg/core/db/schema";
+import { events, outbox, registrations, resolveFeatures, users } from "@gdg/core/db/schema";
 import type { Db } from "@gdg/core/lib/db/types";
 import type { Mailer } from "@gdg/core/lib/mail";
 import { renderEmail, type EmailKind } from "./templates";
@@ -105,6 +105,7 @@ export async function drainOutbox(
             meetingUrl: events.meetingUrl,
             prepMd: events.prepMd,
           },
+          features: events.features,
           eventStatus: events.status,
         })
         .from(registrations)
@@ -127,7 +128,7 @@ export async function drainOutbox(
         continue;
       }
 
-      await mailer.send(renderEmail(spec.kind, { siteUrl, user: row.user, event: row.event, registrationId }));
+      await mailer.send(renderEmail(spec.kind, { siteUrl, user: row.user, event: { ...row.event, hub: resolveFeatures(row.features).hub }, registrationId }));
       await finish("done");
       result.sent++;
     } catch (err) {
