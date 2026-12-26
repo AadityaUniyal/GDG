@@ -38,13 +38,14 @@ export async function manualCheckInAction(eventId: string, registrationId: strin
   }
 }
 
-export async function undoCheckInAction(registrationId: string): Promise<{ ok: boolean; message: string }> {
+export async function undoCheckInAction(eventId: string, registrationId: string): Promise<{ ok: boolean; message: string }> {
   try {
     const { user } = await requirePermission("checkin");
-    const outcome = await undoCheckIn(db, { registrationId, staffId: user.id });
+    const outcome = await undoCheckIn(db, { registrationId, staffId: user.id, eventId });
     const message = {
       undone: "Check-in undone.",
       not_found: "Registration not found.",
+      not_checked_in: "That check-in was already undone.",
       has_certificate: "This person already has a certificate for this event. Revoke it first, then undo the check-in.",
     }[outcome];
     return { ok: outcome === "undone", message };

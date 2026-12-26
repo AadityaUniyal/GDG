@@ -117,5 +117,8 @@ describe("certificates", () => {
 
     // Once revoked, the check-in can be undone.
     expect(await undoCheckIn(t.db, { registrationId: ra.registrationId, staffId: staff })).toBe("undone");
+    // A second tap changes nothing and says so; another event's scanner can't touch it.
+    expect(await undoCheckIn(t.db, { registrationId: ra.registrationId, staffId: staff })).toBe("not_checked_in");
+    expect(await undoCheckIn(t.db, { registrationId: ra.registrationId, staffId: staff, eventId: "00000000-0000-0000-0000-000000000000" })).toBe("not_found");
   });
 });

@@ -286,6 +286,7 @@ export function Scanner({
                 <button
                   type="button"
                   className="mt-2 min-h-11 text-sm underline underline-offset-4"
+                  disabled={pending}
                   onClick={() => undoCheckIn(result.registrationId!)}
                 >
                   Undo (scanned by mistake)
@@ -390,6 +391,7 @@ export function Scanner({
                 <button
                   type="button"
                   className="mt-3 min-h-11 text-sm underline underline-offset-4"
+                  disabled={pending}
                   onClick={() => undoCheckIn(result.registrationId!)}
                 >
                   Undo (scanned by mistake)

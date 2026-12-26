@@ -41,7 +41,7 @@ async function Door({ params }: Pick<PageProps<"/admin/checkin/[id]/door">, "par
             scan={scanTicketAction.bind(null, event.id)}
             manual={manualCheckInAction.bind(null, event.id)}
             search={searchCheckInAction.bind(null, event.id)}
-            undo={undoCheckInAction}
+            undo={undoCheckInAction.bind(null, event.id)}
           />
         );
       }}

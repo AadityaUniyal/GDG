@@ -2,7 +2,7 @@
  * Door check-in (DESIGN.md §9.3). One conditional UPDATE marks the ticket, so two volunteers
  * scanning the same QR at the same moment can't both "succeed": the second sees "already".
  */
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { certificates, registrations, users } from "@gdg/core/db/schema";
 import { audit } from "@gdg/core/lib/audit";
 import type { Db } from "@gdg/core/lib/db/types";
@@ -82,9 +82,10 @@ export async function checkInById(db: Db, input: { eventId: string; registration
   return checkIn(db, { eventId: input.eventId, ticketCode: reg.ticketCode, staffId: input.staffId }, now);
 }
 
-export type UndoCheckInOutcome = "undone" | "not_found" | "has_certificate";
+export type UndoCheckInOutcome = "undone" | "not_found" | "not_checked_in" | "has_certificate";
 
-export async function undoCheckIn(db: Db, input: { registrationId: string; staffId: string }): Promise<UndoCheckInOutcome> {
+/** `eventId`, when given, must match (the scanner passes the event it is scanning for). Safe to send twice. */
+export async function undoCheckIn(db: Db, input: { registrationId: string; staffId: string; eventId?: string }): Promise<UndoCheckInOutcome> {
   return db.transaction(async (tx) => {
     // A valid certificate says the person was there. Undoing the check-in behind it would leave a
     // certificate for someone who, on record, never came: revoke the certificate first.
@@ -95,12 +96,17 @@ export async function undoCheckIn(db: Db, input: { registrationId: string; staff
       .limit(1);
     if (cert) return "has_certificate";
 
+    const scope = and(eq(registrations.id, input.registrationId), input.eventId ? eq(registrations.eventId, input.eventId) : undefined);
     const [row] = await tx
       .update(registrations)
       .set({ checkedInAt: null, checkedInBy: null })
-      .where(eq(registrations.id, input.registrationId))
+      .where(and(scope, isNotNull(registrations.checkedInAt)))
       .returning({ id: registrations.id });
-    if (!row) return "not_found";
+    if (!row) {
+      // Nothing to undo: tell a repeated tap (already undone) apart from a wrong id, and write no audit row.
+      const [exists] = await tx.select({ id: registrations.id }).from(registrations).where(scope).limit(1);
+      return exists ? "not_checked_in" : "not_found";
+    }
     await audit(tx, { actorId: input.staffId, action: "registration.checkin_undo", entity: "registration", entityId: row.id });
     return "undone";
   });

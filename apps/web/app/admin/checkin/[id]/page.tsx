@@ -49,7 +49,7 @@ async function Desk({ params }: Pick<PageProps<"/admin/checkin/[id]">, "params">
                 scan={scanTicketAction.bind(null, event.id)}
                 manual={manualCheckInAction.bind(null, event.id)}
                 search={searchCheckInAction.bind(null, event.id)}
-                undo={undoCheckInAction}
+                undo={undoCheckInAction.bind(null, event.id)}
               />
             </div>
           </>
